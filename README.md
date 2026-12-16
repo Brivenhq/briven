@@ -2,7 +2,136 @@
 
 Invariant checks a local API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
 
-**M2 local runner.** Use fake data and trusted local services only. The demo performs a real POST to a loopback port. It provides no evidence about an external provider.
+**M3 developer preview.** Local only. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published; you install from a checkout.
+
+## Quickstart: catch the 1000 vs 1001 regression
+
+You need two terminals in a clone of this repository. The mock invoice API runs in the first, and `invariant` runs in the second. The example contract creates an invoice for 1000 minor units and then checks that retrieving it returns the same amount. In regression mode, the mock returns 1001 with the same status and JSON shape.
+
+Prerequisites: Git, [rustup](https://rustup.rs/), network access to crates.io for the first build, and on Windows the GNU binutils described in [Prerequisites (Windows)](#prerequisites-windows). With those in place, the steps below take a few minutes. Measured on the Windows verification machine with crates already in the Cargo cache: installing both binaries from a fresh clone took 17.2 s and 15.2 s, and the two runs below took under 2 s together. Downloading the crates and toolchain for the first time is not included in that figure and depends on your connection.
+
+### Windows (PowerShell)
+
+Terminal 1: install both binaries from the checkout and start the healthy mock.
+
+```powershell
+git clone <repository-url> invariant
+cd invariant
+rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
+cargo install --locked --path crates/cli
+cargo install --locked --path crates/mock-api
+invariant-mock --mode healthy --port 8089
+```
+
+The mock prints its origin once it is listening, and keeps running:
+
+```text
+http://127.0.0.1:8089
+```
+
+Terminal 2, in the same `invariant` directory:
+
+```powershell
+invariant run examples/invoice.contract.json; $LASTEXITCODE
+```
+
+```text
+create: passed
+retrieve: passed
+run: passed in 3 ms
+0
+```
+
+Back in terminal 1, stop the mock with Ctrl+C and start it in regression mode:
+
+```powershell
+invariant-mock --mode regression --port 8089
+```
+
+Terminal 2, the same command again:
+
+```powershell
+invariant run examples/invoice.contract.json; $LASTEXITCODE
+```
+
+```text
+create: passed
+retrieve: assertion_failed
+  json_equals_capture "/amount_minor": value differs from the expected value
+run: assertion_failed in 3 ms
+1
+```
+
+That is the regression: both responses were HTTP 200 with the same fields and types, but the retrieved `amount_minor` no longer equals the created one. The output names the step, operator and pointer, never the values. Add `--format json` for the machine-readable result described in [docs/result-format.md](docs/result-format.md).
+
+Stop the mock with Ctrl+C when you are done. To remove the binaries: `cargo uninstall invariant` and `cargo uninstall invariant-mock`.
+
+### macOS and Linux (bash or zsh)
+
+`rust-toolchain.toml` pins the Windows GNU host toolchain used for local verification. On macOS and Linux, use the same Rust release for your own host by adding `+1.100.1` to each `cargo` command:
+
+```bash
+git clone <repository-url> invariant
+cd invariant
+rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+cargo +1.100.1 install --locked --path crates/cli
+cargo +1.100.1 install --locked --path crates/mock-api
+invariant-mock --mode healthy --port 8089
+```
+
+In terminal 2:
+
+```bash
+invariant run examples/invoice.contract.json; echo $?
+```
+
+Then restart the mock with `--mode regression` and run the same command. The output is the same as on Windows: exit 0, then exit 1. Only the durations differ. The Linux path is exercised by the CI demo job. It was not run locally, and macOS has not been verified.
+
+### One command instead of two terminals
+
+`scripts/demo.ps1` (verified with Windows PowerShell 5.1; PowerShell 7 is untested) and `scripts/demo.sh` (bash; verified in Git Bash on Windows) build both binaries with the lockfile, start the mock on a free port in each mode, run the example, print the outcomes and stop the mock. They exit 0 only if healthy exits 0 and regression exits 1.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo.ps1
+```
+
+```bash
+RUSTUP_TOOLCHAIN=1.100.1 bash scripts/demo.sh   # on Windows Git Bash, omit RUSTUP_TOOLCHAIN
+```
+
+Actual output of `scripts/demo.ps1` on Windows (build lines omitted; the ports are chosen by the system):
+
+```text
+== healthy: invariant-mock at http://127.0.0.1:58796
+> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:58796
+create: passed
+retrieve: passed
+run: passed in 4 ms
+exit code: 0
+
+== regression: invariant-mock at http://127.0.0.1:58800
+> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:58800
+create: passed
+retrieve: assertion_failed
+  json_equals_capture "/amount_minor": value differs from the expected value
+run: assertion_failed in 3 ms
+exit code: 1
+
+== outcomes
+healthy    exit 0 (expected 0) as expected
+regression exit 1 (expected 1) as expected
+demo passed: healthy exit 0, regression exit 1 (1000 created, 1001 retrieved)
+```
+
+### If something goes wrong
+
+| Output | Meaning |
+| --- | --- |
+| `run: execution_error (connection failed)`, exit 3 | Nothing is listening at the origin. Start the mock first, or pass its origin with `--base-url`. On Windows this takes about 2 seconds because Windows retries a refused connection. |
+| `run: invalid (contract file unreadable)`, exit 2 | The path does not name a readable local file. Run from the repository root. |
+| `run: invalid (invalid contract)`, exit 2 | Run `invariant validate <file>` to list the issues. |
+| `run: invalid (forbidden origin)`, exit 2 | `--base-url` must be `http://127.0.0.1:<port>` or `http://[::1]:<port>`. Hostnames such as `localhost` are rejected. |
+| `error: local mock server failed`, exit 3 | The mock could not bind, usually because port 8089 is in use. Start the mock with another port, for example `--port 8090`, and pass `--base-url http://127.0.0.1:8090` to `invariant run`. |
 
 ## Workspace layout
 
@@ -10,12 +139,12 @@ Invariant checks a local API against an explicit JSON contract. The demo catches
 | --- | --- | --- | --- |
 | `crates/contract` | `invariant-contract` | library | `serde` (derive), `serde_json` |
 | `crates/runner` | `invariant-runner` | library | `invariant-contract`, Tokio, Reqwest, Serde, serde_json, sha2, time, uuid |
-| `crates/cli` | `invariant` (binary `invariant`) | binary | `invariant-runner`, Tokio, serde_json |
-| `crates/mock-api` | `invariant-mock` (binary `invariant-mock`) | binary | Axum, Tokio, Serde, serde_json |
+| `crates/cli` | `invariant` (binary `invariant`) | binary | `invariant-runner`, Tokio, serde_json; tests only: `invariant-mock` |
+| `crates/mock-api` | `invariant-mock` (binary `invariant-mock`) | library and binary | Axum, Tokio, Serde, serde_json |
 
 All packages are version `0.1.0`, edition 2021, `publish = false`, and use workspace resolver 2. The toolchain is pinned in `rust-toolchain.toml` to `1.100.1-x86_64-pc-windows-gnu`, with `rustfmt` and `clippy`.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Invariant with existing tools.
 
 Decisions:
 
@@ -32,7 +161,7 @@ Decisions:
 rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
 ```
 
-- Install x86_64 MinGW-w64 GNU binutils with both `dlltool.exe` and `as.exe` on PATH. MSYS2 UCRT64 binutils 2.47 was tested. The pinned Rust distribution alone lacked the assembler on the verified machine. Check with `Get-Command dlltool.exe, as.exe`.
+- Install x86_64 MinGW-w64 GNU binutils with both `dlltool.exe` and `as.exe` on PATH. MSYS2 UCRT64 binutils 2.47 was tested. The pinned Rust distribution alone lacked the assembler on the verified machine. Check with `Get-Command dlltool.exe, as.exe`. If they are unpacked in a folder rather than installed, add that folder to `PATH` for the session, for example `$env:PATH += ';C:\path\to\ucrt64\bin'`.
 - The first build needs the crates listed in `Cargo.lock`. Cargo downloads them from crates.io unless they are already in the local Cargo cache.
 - Keep the checkout on a local drive letter such as `C:\`, not on a network share (`\\server\share`). Contract paths on a share are rejected by design, and a Windows CLI integration test fails with an explicit message if the repository is not on a drive letter.
 
@@ -60,7 +189,7 @@ cargo test --workspace --locked
 
 Each check exits with code 0 (`$LASTEXITCODE -eq 0`) when it succeeds.
 
-The workspace tests use fake responses and dynamic loopback ports. The demo test builds the CLI offline with the same lockfile and launches both binaries. Run the full workspace build first to populate the Cargo cache.
+The workspace tests use fake responses and dynamic loopback ports. No test runs a nested `cargo build`. The CLI end-to-end test (`crates/cli/tests/demo.rs`) runs the real `invariant` binary, which Cargo locates through `CARGO_BIN_EXE_invariant`, against the mock fixture served in-process on a fresh port. The mock's own test (`crates/mock-api/tests/demo.rs`) runs the real `invariant-mock` binary. The demo scripts and the CI demo job run both binaries together. The connection-failure test holds a bound, non-listening socket for its whole duration, so the refused port can never be reused by another process mid-test.
 
 Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
 
@@ -153,28 +282,13 @@ Ordinary local paths are passed to the operating system exactly as given, even i
 
 The check is lexical only. It cannot detect mapped drives, `subst` drives, symbolic links or junctions. Use a trusted local filesystem. The prefix rules apply on all platforms, so Unix paths starting with `//` or `/\` are also rejected.
 
-## Run the local demo
+## Run options
 
-In PowerShell, start the mock and wait for it to print its origin.
-
-```powershell
-.\target\debug\invariant-mock.exe --mode healthy --port 8089
+```text
+invariant run <contract.json> [--base-url <loopback-origin>] [--format text|json]
 ```
 
-In a second terminal at the repository root, run the example.
-
-```powershell
-.\target\debug\invariant.exe run examples/invoice.contract.json
-$LASTEXITCODE
-```
-
-Both steps pass and the exit code is 0. Stop the mock with Ctrl+C, start it with `--mode regression` on the same port and repeat the run. Creation still returns 1000. Retrieval returns 1001. The failed check is `json_equals_capture` at `/amount_minor`, exit 1. Both modes use HTTP 200 and the same response shape. A POST replaces the single invoice. The mock binds 127.0.0.1 only. Port 0 selects an available port.
-
-```powershell
-.\target\debug\invariant.exe run examples/invoice.contract.json --base-url http://127.0.0.1:8089 --format json
-```
-
-The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB.
+The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB. A response that arrives within the limits is always evaluated, so an assertion failure is reported as exit 1 even if the 30-second limit passes during evaluation. The mock binds 127.0.0.1 only. `--port 0` selects an available port and the mock prints the chosen origin. A POST replaces the single in-memory invoice.
 
 | Exit | Meaning |
 | --- | --- |
@@ -183,11 +297,9 @@ The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<po
 | 2 | Usage, invalid origin or invalid/unreadable input |
 | 3 | Execution error, cancellation during execution, server or output failure |
 
-### Result v1
+Text is the default output. With `--format json`, a parsed run command emits a single JSON document on stdout, including for invalid input and execution errors. Parser usage errors go to stderr. [docs/result-format.md](docs/result-format.md) documents result v1 field by field, with the exit codes and the proposed stability promise. No response bodies, headers, actual values or expected values are included. IDs and pointers are visible, so never put sensitive information in them.
 
-Text is the default. With `--format json`, a parsed run command emits a single stdout document. Parser usage errors go to stderr. The report includes `schema_version`, UUID `run_id`, `contract_id`, SHA-256 of exact contract bytes in `contract_sha256`, UTC `started_at`, `duration_ms`, `runner_version`, `environment`, `status`, `reason` and ordered `steps`. Status is `passed`, `assertion_failed`, `invalid` or `execution_error`. Invalid inputs have a null ID. Unreadable and oversized inputs have no complete hash.
-
-Steps report ID, status, duration, reason and ordered assertions with operator, applicable pointer, outcome and fixed failure reason. A failed step stops execution. Later steps are skipped and have no assertion results. No response bodies, headers, actual values or expected values are included. IDs and pointers are visible, so never put sensitive information in them.
+For invalid input, the text output names the category without echoing the input: `contract file unreadable`, `invalid contract` or `forbidden origin`, followed by a fixed hint.
 
 Commands are case-sensitive. Unknown commands and options, including command names that are not valid Unicode, are rejected without being echoed.
 
@@ -248,6 +360,8 @@ Only successful steps supply captures. Status-only assertions work even when the
 - A rejected network or device path reuses the generic "could not be read" message. This is less specific than a dedicated message, but the output stays fixed and the CLI is unchanged.
 - Shape and syntax errors report only the first problem. Their classification depends on the start of serde_json's error messages, which is stable while `Cargo.lock` is unchanged.
 - Duplicate keys nested inside an `expected` or `json` literal are not rejected; the last value wins.
-- Cargo license metadata was inspected locally. A review of license texts and distribution obligations remains open.
+- Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. The repository has no LICENSE file yet; choosing one is a founder decision.
+- `contract_sha256` hashes exact bytes, so a checkout that converts line endings reports a different hash for the same contract text.
+- Linux is covered only by the CI demo job, which has not run yet. macOS is unverified.
 
 - Local file loading assumes ordinary files on a trusted machine. Execution deadlines apply to the workflow after file loading. Hosted CI has not been verified.

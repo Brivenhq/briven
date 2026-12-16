@@ -34,6 +34,43 @@ impl Status {
     }
 }
 
+/// Why a run rejected its input before making any request.
+///
+/// Each category has a fixed reason and hint. Neither echoes the input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rejection {
+    /// The contract file could not be opened or read, or its path names a
+    /// network, device or verbatim location.
+    Unreadable,
+    /// The bytes are oversized or are not a valid v1 contract.
+    Contract,
+    /// `--base-url` is not a literal loopback origin.
+    Origin,
+}
+
+impl Rejection {
+    const ALL: [Self; 3] = [Self::Unreadable, Self::Contract, Self::Origin];
+
+    /// The fixed `reason` recorded in the result.
+    pub fn reason(self) -> &'static str {
+        match self {
+            Self::Unreadable => "contract file unreadable",
+            Self::Contract => "invalid contract",
+            Self::Origin => "forbidden origin",
+        }
+    }
+
+    fn hint(self) -> &'static str {
+        match self {
+            Self::Unreadable => "check that the contract path names a readable local file",
+            Self::Contract => "run `invariant validate <file>` to list the issues",
+            Self::Origin => {
+                "--base-url accepts only http://127.0.0.1:<port> or http://[::1]:<port>"
+            }
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct Check {
     pub operator: &'static str,
@@ -85,11 +122,11 @@ impl Report {
         Self {
             status: Status::ExecutionError,
             reason: Some("runtime unavailable"),
-            ..Self::invalid(None)
+            ..Self::invalid(None, Rejection::Contract)
         }
     }
 
-    pub(crate) fn invalid(input: Option<&[u8]>) -> Self {
+    pub(crate) fn invalid(input: Option<&[u8]>, rejection: Rejection) -> Self {
         Self {
             schema_version: 1,
             run_id: Uuid::new_v4().to_string(),
@@ -109,7 +146,7 @@ impl Report {
             environment: "local-demo",
             duration_ms: 0,
             status: Status::Invalid,
-            reason: Some("invalid contract or origin"),
+            reason: Some(rejection.reason()),
             steps: vec![],
         }
     }
@@ -133,6 +170,15 @@ impl std::fmt::Display for Report {
         if let Some(reason) = self.reason {
             write!(f, " ({reason})")?;
         }
-        writeln!(f, " in {} ms", self.duration_ms)
+        writeln!(f, " in {} ms", self.duration_ms)?;
+        if self.status == Status::Invalid {
+            let rejection = Rejection::ALL
+                .into_iter()
+                .find(|r| self.reason == Some(r.reason()));
+            if let Some(rejection) = rejection {
+                writeln!(f, "  hint: {}", rejection.hint())?;
+            }
+        }
+        Ok(())
     }
 }

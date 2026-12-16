@@ -3,7 +3,7 @@ name: Rust foundation
 on:
   push:
     branches: [main]
-    paths: ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**", ".github/workflows/ci.yml"]
+    paths: ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**", "examples/**", "scripts/**", ".github/workflows/ci.yml"]
   pull_request:
 
 permissions:
@@ -22,3 +22,30 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --locked
+
+  # M3 developer preview: build both binaries and run the two-mode demo script.
+  # Loopback only; the scripts fail unless healthy exits 0 and regression exits 1.
+  demo:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            # rust-toolchain.toml pins a Windows GNU host; pin the same release for Linux.
+            toolchain: 1.100.1
+            demo: bash scripts/demo.sh
+          - os: windows-2025
+            toolchain: 1.100.1-x86_64-pc-windows-gnu
+            demo: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo.ps1
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal --no-self-update
+      - name: Run demo
+        run: ${{ matrix.demo }}

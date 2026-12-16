@@ -410,6 +410,7 @@ dependencies = [
 name = "invariant"
 version = "0.1.0"
 dependencies = [
+ "invariant-mock",
  "invariant-runner",
  "serde_json",
  "tokio",

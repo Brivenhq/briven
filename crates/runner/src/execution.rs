@@ -7,7 +7,7 @@ use tokio::time::{sleep_until, Instant};
 
 use crate::{
     open_file, read_with,
-    result::{Check, Report, Status, StepResult},
+    result::{Check, Rejection, Report, Status, StepResult},
     transport::{Failure, Origin, Transport, MAX_RESPONSE_BYTES},
     validate_bytes, MAX_CONTRACT_BYTES,
 };
@@ -24,7 +24,7 @@ pub async fn run_file(
 ) -> Report {
     match read_with(path, open_file) {
         Ok(bytes) => run(&bytes, base, transport, cancel).await,
-        Err(_) => Report::invalid(None),
+        Err(_) => Report::invalid(None, Rejection::Unreadable),
     }
 }
 
@@ -38,13 +38,20 @@ pub async fn run(
     let start = Instant::now();
     let deadline = start + RUN_LIMIT;
     if bytes.len() > MAX_CONTRACT_BYTES {
-        return Report::invalid(None);
+        return Report::invalid(None, Rejection::Contract);
     }
-    let mut report = Report::invalid(Some(bytes));
-    let (Ok(contract), Some(origin)) = (validate_bytes(bytes), Origin::parse(base)) else {
+    let rejected = |rejection| {
+        let mut report = Report::invalid(Some(bytes), rejection);
         report.duration_ms = start.elapsed().as_millis();
-        return report;
+        report
     };
+    let Ok(contract) = validate_bytes(bytes) else {
+        return rejected(Rejection::Contract);
+    };
+    let Some(origin) = Origin::parse(base) else {
+        return rejected(Rejection::Origin);
+    };
+    let mut report = Report::invalid(Some(bytes), Rejection::Contract);
     report.contract_id = Some(contract.id().to_owned());
     report.status = Status::Passed;
     report.reason = None;
@@ -56,20 +63,21 @@ pub async fn run(
         if report.status == Status::Passed {
             let now = Instant::now();
             let request_end = now + REQUEST_LIMIT;
+            // The limits bound waiting only. A response that wins this race is
+            // always evaluated, so a deadline that passes during or after
+            // evaluation never replaces an observed outcome. A deadline that
+            // has already passed wins here, before a later step is sent. The
+            // explicit check does not rely on an expired timer firing at once.
+            let expired = now >= deadline;
             let response = tokio::select! {
                 biased;
                 _ = &mut cancel => Err(Failure::Cancelled),
+                _ = std::future::ready(()), if expired => Err(Failure::Deadline),
                 _ = sleep_until(deadline) => Err(Failure::Deadline),
                 _ = sleep_until(request_end) => Err(Failure::Timeout),
                 response = transport.send(origin,step) => response,
             };
             let outcome = response.and_then(|response| {
-                if Instant::now() >= deadline {
-                    return Err(Failure::Deadline);
-                }
-                if Instant::now() >= request_end {
-                    return Err(Failure::Timeout);
-                }
                 if response.bytes.len() > MAX_RESPONSE_BYTES {
                     return Err(Failure::BodyLimit);
                 }
@@ -82,9 +90,6 @@ pub async fn run(
                     && needs_capture(step.id(), &contract.steps()[index + 1..])
                 {
                     captures.record_passed_step(step.id(), &observation.body);
-                }
-                if Instant::now() >= deadline {
-                    return Err(Failure::Deadline);
                 }
                 Ok(())
             });

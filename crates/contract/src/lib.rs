@@ -8,7 +8,7 @@
 //! - [`assertions`]: pure evaluation of the four v1 assertion operators.
 //!
 //! The crate performs no I/O, network access or code execution. Transport and
-//! workflow execution belong to the runner and are planned for M2.
+//! workflow execution belong to the `invariant-runner` crate (implemented in M2).
 //!
 //! # JSON and numeric equality
 //!

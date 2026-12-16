@@ -33,13 +33,15 @@ fn json_run(file: &str, origin: &str, code: i32) -> Value {
 #[test]
 fn invalid_files_and_origins_are_sanitized() {
     let base = "http://127.0.0.1:8089";
-    for file in [
-        "missing-canary.json",
-        r"\\.\pipe\canary",
-        "../../examples/fixtures/invalid.json",
+    for (file, reason) in [
+        ("missing-canary.json", "contract file unreadable"),
+        // A device path is rejected before any open, in the same category.
+        (r"\\.\pipe\canary", "contract file unreadable"),
+        ("../../examples/fixtures/invalid.json", "invalid contract"),
     ] {
         let report = json_run(file, base, 2);
         assert_eq!(report["status"], "invalid");
+        assert_eq!(report["reason"], reason);
         assert!(report["contract_id"].is_null());
         assert_eq!(
             report["contract_sha256"].is_string(),
@@ -50,17 +52,33 @@ fn invalid_files_and_origins_are_sanitized() {
     let report = json_run(EXAMPLE, "http://canary@127.0.0.1:8089", 2);
     assert_eq!(report["status"], "invalid");
     assert_eq!(report["contract_sha256"].as_str().unwrap().len(), 64);
+    // The contract is checked before the origin.
+    let both = json_run(
+        "../../examples/fixtures/invalid.json",
+        "http://canary@127.0.0.1:8089",
+        2,
+    );
+    assert_eq!(both["reason"], "invalid contract");
 }
 
 #[test]
 fn connection_failure_skips_retrieve_and_omits_transport_details() {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let origin = format!("http://{}", listener.local_addr().unwrap());
-    drop(listener);
+    // Bind without listening and keep the socket for the whole test: the port
+    // refuses connections, and it is never freed for another socket to reuse.
+    let reserved = tokio::net::TcpSocket::new_v4().unwrap();
+    reserved.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let addr = reserved.local_addr().unwrap();
+    let origin = format!("http://{addr}");
+    // Nothing else may take the port while the run expects a refusal.
+    assert!(
+        TcpListener::bind(addr).is_err(),
+        "the closed port must stay reserved for the whole test"
+    );
     let report = json_run(EXAMPLE, &origin, 3);
     assert_eq!(report["status"], "execution_error");
     assert_eq!(report["reason"], "connection failed");
     assert_eq!(report["steps"][1]["status"], "skipped");
+    drop(reserved);
 }
 
 #[test]
@@ -129,4 +147,37 @@ fn malformed_body_fails_json_assertions_and_no_second_request_is_sent() {
         "response body is not valid JSON"
     );
     assert_eq!(report["steps"][1]["status"], "skipped");
+}
+
+#[test]
+fn text_output_names_the_invalid_input_category_without_echoing_input() {
+    let canary_file = "missing-canary.json";
+    let canary_origin = "http://canary@127.0.0.1:8089";
+    for (file, origin, category) in [
+        (
+            canary_file,
+            "http://127.0.0.1:8089",
+            "contract file unreadable",
+        ),
+        (
+            "../../examples/fixtures/invalid.json",
+            "http://127.0.0.1:8089",
+            "invalid contract",
+        ),
+        (EXAMPLE, canary_origin, "forbidden origin"),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_invariant"))
+            .args(["run", file, "--base-url", origin])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stderr.is_empty());
+        let text = String::from_utf8(output.stdout).unwrap();
+        let summary = format!("run: invalid ({category})");
+        assert!(text.contains(&summary), "{text}");
+        assert!(!text.contains("canary"), "{text}");
+        assert!(!text.contains(file), "{text}");
+        // JSON mode reports the same fixed category as its reason.
+        assert_eq!(json_run(file, origin, 2)["reason"], category);
+    }
 }

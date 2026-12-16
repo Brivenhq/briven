@@ -1,6 +1,9 @@
 # Invariant — Engineering and Validation Roadmap
 Version 0.1 | 2026-12-15
 
+## Status (2026-12-16)
+M0 and M1 accepted. M2 accepted by the founder at local commit 35ece6d. M3 developer preview authorized and in progress, local only. M4–M6 not started.
+
 Work in bounded milestones; the founder reviews each gate. Dates are target windows, not guarantees. AI can implement code rapidly but cannot substitute for market evidence or independent security review. Budget figures are planning caps, excluding founder labor and existing AI subscriptions.
 
 ## M0 — Foundation (day 1)

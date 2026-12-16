@@ -13,3 +13,8 @@ path = "src/main.rs"
 invariant-runner = { path = "../runner" }
 tokio = { workspace = true, features = ["signal"] }
 serde_json.workspace = true
+
+[dev-dependencies]
+# Workspace fixture only: the end-to-end test serves it in-process and runs the
+# real CLI binary, so no test has to build another package.
+invariant-mock = { path = "../mock-api" }

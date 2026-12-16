@@ -32,6 +32,9 @@ async fn full_validation_before_transport() {
     ] {
         let report = run(&bytes, DEFAULT_ORIGIN, &mut fake, pending()).await;
         assert_eq!(report.status.exit_code(), 2);
+        assert_eq!(report.reason, Some("invalid contract"));
+        // Oversized input is never hashed as if it were a complete file.
+        assert_eq!(report.contract_sha256.is_none(), bytes.len() > 65536);
         assert!(report.steps.is_empty());
     }
     for origin in [
@@ -398,4 +401,54 @@ async fn evidence_hashes_exact_read_bytes_and_escapes_terminal_controls() {
     assert!(!text.contains("canary"));
     assert_eq!(text.lines().count(), 3);
     assert!(!serde_json::to_string(&report).unwrap().contains("canary"));
+}
+
+/// Moves the paused clock past the run deadline in the same poll that returns
+/// the response. The response wins the race, and the deadline passes after it
+/// is received but before evaluation finishes.
+struct ArrivesAtDeadline(VecDeque<Response>);
+impl Transport for ArrivesAtDeadline {
+    async fn send(&mut self, _: Origin, _: &Step) -> Result<Response, Failure> {
+        let advance = tokio::time::advance(Duration::from_secs(31));
+        let mut advance = std::pin::pin!(advance);
+        // The first poll moves the clock synchronously; the remaining yield is irrelevant.
+        let _ = std::future::Future::poll(
+            advance.as_mut(),
+            &mut std::task::Context::from_waker(std::task::Waker::noop()),
+        );
+        Ok(self.0.pop_front().expect("unexpected request"))
+    }
+}
+
+fn reply(amount: u32) -> Response {
+    invoice(amount).unwrap()
+}
+
+#[tokio::test(start_paused = true)]
+async fn deadline_after_a_received_response_never_hides_an_assertion_failure() {
+    let mut late = ArrivesAtDeadline([reply(1001)].into());
+    let mut contract: serde_json::Value = serde_json::from_slice(EXAMPLE).unwrap();
+    // A single step whose own check fails: 1001 differs from the expected 1000.
+    contract["steps"].as_array_mut().unwrap().truncate(1);
+    let bytes = serde_json::to_vec(&contract).unwrap();
+    let report = run(&bytes, DEFAULT_ORIGIN, &mut late, pending()).await;
+    assert_eq!(report.status, Status::AssertionFailed);
+    assert_eq!(report.status.exit_code(), 1);
+    assert_eq!(report.steps[0].status, Status::AssertionFailed);
+    assert_eq!(report.steps[0].assertions[1].outcome, "failed");
+    assert!(report.duration_ms >= 30_000);
+}
+
+#[tokio::test(start_paused = true)]
+async fn deadline_that_prevents_evaluation_is_still_an_execution_error() {
+    // The first step passes but uses up the deadline. The second step is never
+    // sent or evaluated, so the run cannot pass and cannot claim a failure.
+    let mut late = ArrivesAtDeadline([reply(1000), reply(1001)].into());
+    let report = run(EXAMPLE, DEFAULT_ORIGIN, &mut late, pending()).await;
+    assert_eq!(report.steps[0].status, Status::Passed);
+    assert_eq!(report.steps[1].status, Status::ExecutionError);
+    assert!(report.steps[1].assertions.is_empty());
+    assert_eq!(report.status, Status::ExecutionError);
+    assert_eq!(report.reason, Some(Failure::Deadline.message()));
+    assert_eq!(late.0.len(), 1, "the second request must not be sent");
 }
