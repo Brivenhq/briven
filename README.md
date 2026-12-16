@@ -2,12 +2,12 @@
 
 Invariant is a planned local, deterministic runner that checks whether an API meets an explicit behavioral contract. `docs/SPEC.md` and `docs/ROADMAP.md` are the source of truth.
 
-**Status: M1 contract semantics, awaiting founder review.** This repository contains:
+**M1 contract semantics is awaiting founder acceptance.** This repository contains:
 
 - a Rust workspace with four crates
 - strict parsing and validation of contract format v1, with a 64 KiB input limit
 - RFC 6901 JSON pointers and pure evaluation of the four v1 assertion operators
-- `invariant validate <file>`
+- `invariant validate <file>`, which rejects Windows network and device paths before opening anything
 - `--help` and `--version` for both binaries
 
 It does **not** run workflows, send HTTP requests or serve the mock API. `invariant run` and `invariant-mock` serving are still explicitly unfinished. They are planned for M2, and this document does not authorize M2. The name "Invariant" is provisional.
@@ -28,7 +28,7 @@ The only third-party dependencies are `serde` 1.0.230 (with `derive`) and `serde
 Decisions:
 
 - [docs/decisions/0002-rust-foundation.md](docs/decisions/0002-rust-foundation.md): stack and M0 scope. This is the historical M0 record. Its "std only" statement is superseded for `invariant-contract` by the locked serde dependencies.
-- [docs/decisions/0003-contract-semantics.md](docs/decisions/0003-contract-semantics.md): M1 contract format, validation, pointer and equality semantics.
+- [docs/decisions/0003-contract-semantics.md](docs/decisions/0003-contract-semantics.md): M1 contract format, validation, pointer and equality semantics, and contract path locality.
 
 ## Prerequisites (Windows)
 
@@ -41,6 +41,7 @@ rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --compo
 ```
 
 - The first build needs the crates listed in `Cargo.lock`. Cargo downloads them from crates.io unless they are already in the local Cargo cache.
+- Keep the checkout on a local drive letter such as `C:\`, not on a network share (`\\server\share`). Contract paths on a share are rejected by design, and a Windows CLI integration test fails with an explicit message if the repository is not on a drive letter.
 
 Run every command below from the repository root. The root contains `Cargo.toml` and `rust-toolchain.toml`.
 
@@ -65,18 +66,23 @@ cargo test --workspace --locked
 
 Each check exits with code 0 (`$LASTEXITCODE -eq 0`) when it succeeds.
 
-These counts come from reading the source. They have not been confirmed by a test run. The CLI tests for non-Unicode paths are compiled only on Windows and Unix:
+The Windows suite contains 144 tests. Counts vary by platform. The non-Unicode path tests run on Windows and Unix, and each has a platform-specific CLI prefix test.
 
 | Crate | Inline unit tests | Integration tests |
 | --- | --- | --- |
 | contract | 46 (`lib`, `pointer`, `assertions`, `validation`) | 34 (`crates/contract/tests/contract.rs`) |
-| runner | 15 | none |
-| cli | 18 | 16 (`crates/cli/tests/validate.rs`, runs the real binary) |
+| runner | 19 on Windows, including reserved DOS devices | none |
+| cli | 18 | 19 on Windows or Unix (`crates/cli/tests/validate.rs`, runs the real binary) |
 | mock-api | 8 | none |
 
 Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
 
-**Verification status:** this README does not claim that any check passed. The controller runs the checks and records the real results in the M1 report for founder review. A Windows CI workflow (`.github/workflows/ci.yml`) is prepared separately. No hosted CI run is claimed.
+The network and device path tests use no network:
+
+- Runner unit tests pass synthetic host-named paths (for example `\\server\share\contract.json`) through an injected opener that panics if it is ever called. This proves rejection happens before any open.
+- CLI integration tests use the real local example file with and without verbatim, device, NT-object and mixed-separator prefixes. Host-named shares appear only in synthetic runner tests.
+
+The CLI suite also verifies exit 3 when a closed output pipe prevents writing either a valid result or an invalid contract diagnostic. Local verification is separate from hosted CI. The local handoff is in `.invariant-agents/handoff-2026-12-16.md` on the audited checkout.
 
 ## Validating a contract
 
@@ -110,10 +116,10 @@ error: contract is invalid
   - field /target: target must be `local-demo`
   - field /steps/1/id: step id repeats an earlier step id
   - field /steps/0/method: method must be GET or POST
-  - field /steps/0/path: path must be a literal relative path starting with `/` using only letters, digits, `-._~` and `/`, without empty or dot segments
+  - field /steps/0/path: path must be at most 1024 bytes, start with `/` and use only ASCII letters, digits, `-._~` and `/`, without empty interior or dot segments
   - field /steps/0/assertions/0/expected: expected status must be an integer from 100 to 599
-  - field /steps/1/assertions/0/pointer: invalid JSON pointer (RFC 6901)
-  - field /steps/1/assertions/0/from/pointer: invalid JSON pointer (RFC 6901)
+  - field /steps/1/assertions/0/pointer: JSON pointer must follow RFC 6901 and be at most 1024 bytes
+  - field /steps/1/assertions/0/from/pointer: JSON pointer must follow RFC 6901 and be at most 1024 bytes
   - field /steps/1/assertions/0/from/step: capture must refer to an earlier step
   - field /steps/2/assertions/0/from: field is not allowed for this operator
 ```
@@ -124,6 +130,7 @@ How error output is built:
 - A location is either `contract`, `line N, column M` (from the JSON parser), or `field <pointer>` built only from schema field names and array indexes.
 - Values, unknown field names and file paths from the input are never echoed.
 - At most 32 issues are listed. If there are more, the list ends with `  - further issues were omitted`.
+- Semantic checks report contract fields and step count first, then duplicate step IDs, then each step and its assertions in array order.
 - Malformed JSON, wrong types (including an array where an object is required, or `null` for `pointer` or `from`), unknown, missing and duplicate fields stop parsing. Only that first issue is reported, by line and column. Semantic issues (target, slugs, limits, paths, pointers, captures and similar) are all collected together.
 
 Other fixed outputs (stderr, exit 2):
@@ -131,10 +138,33 @@ Other fixed outputs (stderr, exit 2):
 | Situation | stderr |
 | --- | --- |
 | File missing, a directory, or unreadable | `error: the contract file could not be read; nothing was validated` |
+| Path names a network, device or verbatim location (see below) | `error: the contract file could not be read; nothing was validated` |
 | File larger than 65536 bytes | `error: contract is invalid` then `  - contract: contract exceeds the 65536-byte limit` |
 | Zero or more than one path | ``error: `validate` expects exactly one contract file path; see `invariant --help` `` |
 
-Validation only reads the file. It reads at most 65537 bytes, so oversized files are rejected without being read in full, and it never modifies the file. The contract path is passed to the operating system exactly as given, even if it is not valid Unicode; it is never converted, so it cannot be redirected to a similarly named file. M1 contains no transport code, so validation cannot make network requests.
+Validation only reads the file. It reads at most 65537 bytes, so oversized files are rejected without being read in full, and it never modifies the file. M1 contains no transport code, so validation cannot make HTTP requests.
+
+### Network and device paths are rejected
+
+Before any file is opened, the contract path is checked lexically, on its raw characters and without asking the operating system. It is rejected if:
+
+- its first two characters are both separators, `\` or `/`, in any combination. This covers UNC shares (`\\server\share\...`), extended UNC (`\\?\UNC\...`), verbatim paths (`\\?\C:\...`), the device namespace (`\\.\...`, for example `\\.\pipe\...`), and their forward-slash and mixed forms such as `//server/share`, `//?/C:/...`, `\/server` or `/\.\...`;
+- it starts with the NT object prefix `\??\` or `/??/`.
+
+On Windows, the loader also rejects path components named `CON`, `CONIN$`, `CONOUT$`, `PRN`, `AUX`, `NUL`, `COM1` through `COM9` or `LPT1` through `LPT9`, including superscript digits ¹, ² and ³. Case, trailing spaces, extensions and stream suffixes do not make these names safe to open.
+
+A rejected path produces the same fixed "could not be read" message and exit 2 as a missing file, and the path is never printed. Because no open is attempted, a rejected path never makes Windows contact a file server or open a device.
+
+Ordinary local paths are passed to the operating system exactly as given, even if they are not valid Unicode. They are never converted, so they cannot be redirected to a similarly named file. Accepted forms include `contract.json`, `.\contract.json`, `contracts\contract.json`, `C:\contracts\contract.json`, `C:/contracts/contract.json` and `\contracts\contract.json` (rooted on the current drive).
+
+```powershell
+# Rejected before any open; exit 2, fixed message, no network access:
+.\target\debug\invariant.exe validate "\\?\$PWD\examples\invoice.contract.json"; $LASTEXITCODE   # 2
+# Accepted: the same file through a plain path:
+.\target\debug\invariant.exe validate "$PWD\examples\invoice.contract.json"; $LASTEXITCODE        # 0
+```
+
+The check is lexical only. It cannot detect mapped drives, `subst` drives, symbolic links or junctions. Use a trusted local filesystem. The prefix rules apply on all platforms, so Unix paths starting with `//` or `/\` are also rejected.
 
 ### Unfinished commands
 
@@ -158,7 +188,7 @@ invariant-mock 0.1.0
 | --- | --- |
 | 0 | `--help`/`-h`, `--version`/`-V`, or `validate` found a valid contract |
 | 1 | Never produced in M1. Reserved for `run` assertion failures in M2 |
-| 2 | Invalid or unreadable contract; usage error (missing or unknown command, wrong argument count, extra arguments after help or version); unfinished `run` or mock serving |
+| 2 | Invalid or unreadable contract, including a rejected network or device path; usage error (missing or unknown command, wrong argument count, extra arguments after help or version); unfinished `run` or mock serving |
 | 3 | Writing to stdout or stderr failed |
 
 Commands are case-sensitive. Unknown commands and options, including command names that are not valid Unicode, are rejected without being echoed.
@@ -209,21 +239,22 @@ In M1 these semantics exist only as pure library functions with tests. Nothing e
 | `--locked` fails because the lock file needs updating | Do not regenerate `Cargo.lock`. Compare the manifests with the lockfile and report the difference for review. |
 | A contract you wrote reports `line 1, column 1: input is not well-formed UTF-8 JSON` | The file probably starts with a UTF-8 byte-order mark, or is UTF-16. Windows PowerShell 5.1 writes a BOM with `Set-Content -Encoding UTF8` and UTF-16 with `>`, and both are rejected. Re-save it without a BOM, for example `[System.IO.File]::WriteAllText("$PWD\my.contract.json", $text)`, or in PowerShell 7 use `Set-Content -Encoding utf8NoBOM`. |
 | `the contract file could not be read` | Check that the path exists, is a file rather than a directory, and is readable. The path is deliberately not printed. |
+| `could not be read` for a path that starts with `\\`, `//`, `\\?\` or `\??\` | This is intended. Copy the contract to a local drive and pass a plain path such as `C:\work\my.contract.json` or `.\my.contract.json`. If a tool produced a `\\?\` path, for example from path canonicalization, remove that prefix. Do not work around the guard. |
+| Windows CLI test fails with `the repository must be on a local drive letter` | Move the checkout from a network share to a local drive such as `C:\` and run the checks again. |
 | `cargo fmt --check` reports a diff | Run `cargo fmt --all`, review the diff, then check again. |
 | Clippy warnings | Fix the code. Do not add `allow` attributes or drop `-D warnings`. |
 
 ## Known M1 gaps
 
-- No check has been run yet. The test counts above come from reading the source.
 - There is no runtime proof that invalid input makes zero requests, because M1 has no transport. M2 must test this with a fake transport.
+- The lexical path checks rely on trusted local drives and links.
+- A rejected network or device path reuses the generic "could not be read" message. This is less specific than a dedicated message, but the output stays fixed and the CLI is unchanged.
 - Shape and syntax errors report only the first problem. Their classification depends on the start of serde_json's error messages, which is stable while `Cargo.lock` is unchanged.
 - Duplicate keys nested inside an `expected` or `json` literal are not rejected; the last value wins.
-- The exit 3 output-failure path has no automated test.
 - Some crate manifest descriptions and the `invariant-mock` help text still say "M0 foundation".
-- Licenses of the locked dependencies have not been reviewed in this milestone.
+- Cargo license metadata was inspected locally. A review of license texts and distribution obligations remains open.
 
 ## Still to do by hand
 
-- Controller: run the three gate checks, review the diff, and make a local commit only if the founder requests one.
-- Founder: review the M1 report, the diff, ADR 0003 (path character set, numeric semantics, error model), and the licenses of serde, serde_json and their transitive crates. Then decide whether to authorize M2. This README does not authorize any later milestone.
-- Before relying on CI: review and pin the actions in the separately prepared workflow, and confirm a real CI run.
+- Founder: review the M1 report, the diff, ADR 0003 (path character set, numeric semantics, error model, contract path locality and its lexical limits), and the licenses of serde, serde_json and their transitive crates. Then decide whether to authorize M2. This README does not authorize any later milestone.
+- Review the pinned checkout action and confirm a real CI run before relying on hosted CI.

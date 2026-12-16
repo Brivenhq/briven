@@ -213,15 +213,15 @@ impl IssueKind {
             Self::UnsupportedMethod => "method must be GET or POST",
             Self::BodyNotAllowed => "a json body is only allowed for POST",
             Self::InvalidPath => {
-                "path must be a literal relative path starting with `/` using only \
-                 letters, digits, `-._~` and `/`, without empty or dot segments"
+                "path must be at most 1024 bytes, start with `/` and use only ASCII \
+                 letters, digits, `-._~` and `/`, without empty interior or dot segments"
             }
             Self::AssertionCount => "assertions must contain 1 to 20 entries",
             Self::UnknownOperator => "unknown assertion operator",
             Self::FieldNotAllowed => "field is not allowed for this operator",
             Self::MissingOperatorField => "field is required for this operator",
             Self::StatusOutOfRange => "expected status must be an integer from 100 to 599",
-            Self::InvalidPointer => "invalid JSON pointer (RFC 6901)",
+            Self::InvalidPointer => "JSON pointer must follow RFC 6901 and be at most 1024 bytes",
             Self::UnknownCaptureStep => "capture refers to an unknown step",
             Self::ForwardCapture => "capture must refer to an earlier step",
         }
@@ -289,7 +289,8 @@ impl ValidationError {
         }
     }
 
-    /// The reported issues, in document order where possible.
+    /// Semantic checks report contract fields, then duplicate step IDs,
+    /// then each step and its assertions in array order.
     pub fn issues(&self) -> &[Issue] {
         &self.issues
     }

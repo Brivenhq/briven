@@ -3,6 +3,9 @@
 //! Fixtures are local and fake. Validation performs no requests; these tests
 //! use no network. They create temp files only with exclusive creation, so an
 //! existing file is never overwritten, and they remove only files they created.
+//!
+//! Network and device path tests point only at the local example file, never
+//! at a named host, so even a broken guard could not reach the network.
 
 use std::ffi::OsStr;
 use std::fs::{self, OpenOptions};
@@ -26,10 +29,10 @@ const INVALID_LINES: [&str; 9] = [
     "  - field /target: target must be `local-demo`",
     "  - field /steps/1/id: step id repeats an earlier step id",
     "  - field /steps/0/method: method must be GET or POST",
-    "  - field /steps/0/path: path must be a literal relative path starting with `/` using only letters, digits, `-._~` and `/`, without empty or dot segments",
+    "  - field /steps/0/path: path must be at most 1024 bytes, start with `/` and use only ASCII letters, digits, `-._~` and `/`, without empty interior or dot segments",
     "  - field /steps/0/assertions/0/expected: expected status must be an integer from 100 to 599",
-    "  - field /steps/1/assertions/0/pointer: invalid JSON pointer (RFC 6901)",
-    "  - field /steps/1/assertions/0/from/pointer: invalid JSON pointer (RFC 6901)",
+    "  - field /steps/1/assertions/0/pointer: JSON pointer must follow RFC 6901 and be at most 1024 bytes",
+    "  - field /steps/1/assertions/0/from/pointer: JSON pointer must follow RFC 6901 and be at most 1024 bytes",
     "  - field /steps/1/assertions/0/from/step: capture must refer to an earlier step",
     "  - field /steps/2/assertions/0/from: field is not allowed for this operator",
 ];
@@ -88,6 +91,15 @@ fn invalid_path() -> PathBuf {
     examples_dir().join("fixtures").join("invalid.json")
 }
 
+/// The example's absolute path as plain text, without a verbatim prefix.
+#[cfg(any(windows, unix))]
+fn absolute_example() -> String {
+    let canonical = fs::canonicalize(example_path()).expect("example path resolves");
+    let text = canonical.to_str().expect("example path is Unicode");
+    let plain = text.strip_prefix(r"\\?\").unwrap_or(text);
+    plain.to_owned()
+}
+
 /// `prefix`, one code unit or byte that is not valid Unicode, then `suffix`.
 #[cfg(windows)]
 fn with_invalid_unicode(prefix: &str, suffix: &str) -> std::ffi::OsString {
@@ -132,6 +144,30 @@ fn assert_invalid(output: &Output) -> String {
     let text = stderr(output);
     assert!(text.starts_with(HEADER), "unexpected stderr: {text}");
     text
+}
+
+/// The plain local path must validate, proving later rejections come from
+/// the prefix guard rather than from a missing or invalid file.
+#[cfg(any(windows, unix))]
+#[track_caller]
+fn assert_plain_path_is_valid(local: &str) {
+    let output = validate(Path::new(local));
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "control path did not validate"
+    );
+    assert_eq!(stdout(&output), VALID_EXAMPLE);
+    assert!(output.stderr.is_empty());
+}
+
+#[cfg(any(windows, unix))]
+#[track_caller]
+fn assert_rejected_as_unreadable(raw: &str) {
+    let output = validate(Path::new(raw));
+    assert_eq!(output.status.code(), Some(2), "not rejected: {raw}");
+    assert!(output.stdout.is_empty(), "stdout not empty for: {raw}");
+    assert_eq!(stderr(&output), UNREADABLE, "wrong stderr for: {raw}");
 }
 
 #[test]
@@ -312,6 +348,92 @@ fn directory_is_unreadable() {
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
     assert_eq!(stderr(&output), UNREADABLE);
+}
+
+/// Verbatim, device and NT object prefixes that would otherwise reach the real
+/// local example file are rejected before any open. No network host is named.
+#[cfg(windows)]
+#[test]
+fn windows_verbatim_and_device_paths_to_a_local_file_are_rejected() {
+    let local = absolute_example();
+    let drive_letter = local.as_bytes().get(1) == Some(&b':');
+    assert!(
+        drive_letter,
+        "the repository must be on a local drive letter"
+    );
+    assert_plain_path_is_valid(&local);
+    let forward = local.replace('\\', "/");
+    let variants = [
+        format!(r"\\?\{local}"),
+        format!(r"\\.\{local}"),
+        format!("//?/{forward}"),
+        format!("//./{forward}"),
+        format!(r"\/?\{local}"),
+        format!(r"/\.\{local}"),
+        format!(r"\??\{local}"),
+    ];
+    for raw in &variants {
+        assert_rejected_as_unreadable(raw);
+    }
+}
+
+/// A double leading separator is rejected on every platform. On Unix,
+/// `//<absolute>` would otherwise open the real local example file.
+#[cfg(unix)]
+#[test]
+fn double_leading_separator_to_a_local_file_is_rejected() {
+    let local = absolute_example();
+    let rest = local
+        .strip_prefix('/')
+        .expect("absolute path starts with /");
+    assert_plain_path_is_valid(&local);
+    let variants = [
+        format!("//{rest}"),
+        format!("/\\{rest}"),
+        format!("///{rest}"),
+    ];
+    for raw in &variants {
+        assert_rejected_as_unreadable(raw);
+    }
+}
+
+#[test]
+fn overlong_path_and_pointer_report_byte_limits_without_echoing_input() {
+    let long = format!("/{}", "a".repeat(1024));
+    let text = format!(
+        r#"{{"version":1,"id":"test","target":"local-demo","steps":[{{
+            "id":"get","method":"GET","path":"{long}",
+            "assertions":[{{"op":"json_exists","pointer":"{long}"}}]
+        }}]}}"#
+    );
+    let file = TempFile::new("field-limits", text.as_bytes());
+    let output = validate(&file.path);
+    let report = assert_invalid(&output);
+    for field in ["/steps/0/path", "/steps/0/assertions/0/pointer"] {
+        assert!(report
+            .lines()
+            .any(|line| line.contains(field) && line.contains("1024 bytes")));
+    }
+    assert!(!report.contains(&long));
+}
+
+#[test]
+fn validate_exits_3_when_the_result_pipe_is_closed() {
+    for (input, valid) in [(example_path(), true), (invalid_path(), false)] {
+        let (reader, writer) = io::pipe().expect("create output pipe");
+        drop(reader);
+        let mut command = Command::new(BIN);
+        command.arg("validate").arg(input);
+        if valid {
+            command.stdout(writer);
+        } else {
+            command.stderr(writer);
+        }
+        let output = command.output().expect("run validate");
+        assert_eq!(output.status.code(), Some(3));
+        assert!(output.stdout.is_empty());
+        assert!(output.stderr.is_empty());
+    }
 }
 
 #[test]

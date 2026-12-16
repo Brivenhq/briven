@@ -5,6 +5,11 @@
 //! size limit, validates the complete contract and never performs network
 //! access. Workflow execution, transport and `run` are planned for M2 and
 //! remain unfinished.
+//!
+//! Before any file is opened, contract paths that name a Windows network,
+//! device or verbatim location are rejected as unreadable. See
+//! [`is_network_or_device_path`]. The check is lexical, so validation never
+//! asks the operating system to contact a share or open a device by path.
 
 use std::fmt;
 use std::fs::File;
@@ -104,7 +109,8 @@ pub fn describe() -> String {
 /// Why a contract file could not be loaded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoadError {
-    /// The file could not be opened or read. OS details are not exposed.
+    /// The file could not be opened or read, or its path names a network,
+    /// device or verbatim location. OS details are not exposed.
     Unreadable,
     /// The bytes were read but are not a valid contract.
     Invalid(ValidationError),
@@ -121,6 +127,59 @@ impl fmt::Display for LoadError {
 
 impl std::error::Error for LoadError {}
 
+fn is_separator(byte: u8) -> bool {
+    byte == b'\\' || byte == b'/'
+}
+
+#[cfg(windows)]
+fn is_dos_device(name: &std::ffi::OsStr) -> bool {
+    // Check only the stem, even if the extension isn't valid Unicode.
+    let bytes = name.as_encoded_bytes();
+    let end = bytes
+        .iter()
+        .position(|b| matches!(b, b'.' | b':'))
+        .unwrap_or(bytes.len());
+    let Ok(stem) = std::str::from_utf8(&bytes[..end]) else {
+        return false;
+    };
+    let stem = stem.trim_end_matches(' ').to_ascii_uppercase();
+    match stem.as_str() {
+        "CON" | "CONIN$" | "CONOUT$" | "PRN" | "AUX" | "NUL" => true,
+        other => other
+            .strip_prefix("COM")
+            .or_else(|| other.strip_prefix("LPT"))
+            .is_some_and(|port| {
+                matches!(port.as_bytes(), [b'1'..=b'9']) || matches!(port, "¹" | "²" | "³")
+            }),
+    }
+}
+
+/// Whether `path` names a Windows network, device or verbatim location.
+///
+/// The check is lexical on the path's raw OS bytes and never touches the
+/// filesystem. It rejects:
+///
+/// - paths whose first two characters are both `\` or `/` in any combination,
+///   which covers UNC shares (`\\server\share`), extended UNC (`\\?\UNC\`),
+///   the device namespace (`\\.\`) and verbatim paths (`\\?\`), together
+///   with their forward-slash and mixed-separator forms;
+/// - NT object paths starting with `\??\` (or `/??/`).
+///
+/// Windows also rejects reserved DOS devices in ordinary path components.
+/// This cannot detect mapped network drives, symbolic links or junctions that
+/// redirect a local-looking path.
+pub fn is_network_or_device_path(path: &Path) -> bool {
+    #[cfg(windows)]
+    if path.components().any(
+        |component| matches!(component, std::path::Component::Normal(name) if is_dos_device(name)),
+    ) {
+        return true;
+    }
+    let bytes = path.as_os_str().as_encoded_bytes();
+    matches!(bytes, [a, b, ..] if is_separator(*a) && is_separator(*b))
+        || matches!(bytes, [a, b'?', b'?', d, ..] if is_separator(*a) && is_separator(*d))
+}
+
 /// Reads at most `MAX_CONTRACT_BYTES + 1` bytes, so oversized input is
 /// detected without reading it all.
 pub fn read_bounded<R: Read>(reader: R) -> io::Result<Vec<u8>> {
@@ -135,11 +194,30 @@ pub fn validate_bytes(bytes: &[u8]) -> Result<Contract, ValidationError> {
     parse_contract(bytes)
 }
 
-/// Reads a bounded contract file and validates it completely.
-pub fn load_contract(path: &Path) -> Result<Contract, LoadError> {
-    let file = File::open(path).map_err(|_| LoadError::Unreadable)?;
-    let bytes = read_bounded(file).map_err(|_| LoadError::Unreadable)?;
+fn open_file(path: &Path) -> io::Result<File> {
+    File::open(path)
+}
+
+/// Rejects network and device paths, then opens, reads and validates.
+fn load_with<R, F>(path: &Path, open: F) -> Result<Contract, LoadError>
+where
+    R: Read,
+    F: FnOnce(&Path) -> io::Result<R>,
+{
+    if is_network_or_device_path(path) {
+        return Err(LoadError::Unreadable);
+    }
+    let reader = open(path).map_err(|_| LoadError::Unreadable)?;
+    let bytes = read_bounded(reader).map_err(|_| LoadError::Unreadable)?;
     validate_bytes(&bytes).map_err(LoadError::Invalid)
+}
+
+/// Reads a bounded contract file and validates it completely.
+///
+/// Network, device and verbatim paths are rejected as
+/// [`LoadError::Unreadable`] before the file is opened.
+pub fn load_contract(path: &Path) -> Result<Contract, LoadError> {
+    load_with(path, open_file)
 }
 
 #[cfg(test)]
@@ -154,6 +232,36 @@ mod tests {
         {"id": "get", "method": "GET", "path": "/health",
          "assertions": [{"op": "status_is", "expected": 200}]}]}"#;
     const MAX_TEMP_ATTEMPTS: u32 = 100;
+
+    const FORBIDDEN: [&str; 14] = [
+        r"\\server\share\contract.json",
+        "//server/share/contract.json",
+        r"\/server\share\contract.json",
+        r"/\server/share/contract.json",
+        r"\\?\UNC\server\share\contract.json",
+        "//?/UNC/server/share/contract.json",
+        r"\\?\C:\contracts\contract.json",
+        "//?/C:/contracts/contract.json",
+        r"\\.\pipe\contract",
+        "//./pipe/contract",
+        r"\\.\C:\contracts\contract.json",
+        r"\??\C:\contracts\contract.json",
+        "/??/C:/contracts/contract.json",
+        r"\\",
+    ];
+
+    const LOCAL: [&str; 10] = [
+        "contract.json",
+        r"contracts\contract.json",
+        "./contract.json",
+        r".\contract.json",
+        "/tmp/contract.json",
+        r"\contracts\contract.json",
+        r"C:\contracts\contract.json",
+        "C:/contracts/contract.json",
+        "?/contract.json",
+        "/a//b.json",
+    ];
 
     fn temp_path(label: &str) -> PathBuf {
         let name = format!("invariant-runner-{label}-{}.json", std::process::id());
@@ -197,6 +305,29 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_file(&self.path);
         }
+    }
+
+    /// An opener that must never run; reaching it means the guard failed.
+    fn must_not_open(_: &Path) -> io::Result<Cursor<Vec<u8>>> {
+        panic!("a network or device path must be rejected before any open");
+    }
+
+    /// `prefix` followed by one code unit or byte that is not valid Unicode.
+    #[cfg(windows)]
+    fn non_unicode_after(prefix: &str) -> std::ffi::OsString {
+        use std::os::windows::ffi::OsStringExt;
+        let mut wide: Vec<u16> = prefix.encode_utf16().collect();
+        wide.push(0xD800);
+        std::ffi::OsString::from_wide(&wide)
+    }
+
+    /// `prefix` followed by one code unit or byte that is not valid Unicode.
+    #[cfg(unix)]
+    fn non_unicode_after(prefix: &str) -> std::ffi::OsString {
+        use std::os::unix::ffi::OsStringExt;
+        let mut bytes = prefix.as_bytes().to_vec();
+        bytes.push(0xff);
+        std::ffi::OsString::from_vec(bytes)
     }
 
     #[test]
@@ -302,6 +433,81 @@ mod tests {
         match load_contract(&file.path) {
             Err(LoadError::Invalid(error)) => assert!(error.has(IssueKind::MissingField)),
             other => panic!("expected invalid contract, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn network_and_device_paths_are_rejected_before_open() {
+        for raw in FORBIDDEN {
+            let path = Path::new(raw);
+            assert!(is_network_or_device_path(path), "not rejected: {raw}");
+            let loaded = load_with(path, must_not_open);
+            assert_eq!(loaded, Err(LoadError::Unreadable), "wrong error: {raw}");
+        }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn dos_devices_are_rejected_before_open_without_blocking_similar_files() {
+        let device = non_unicode_after("NUL.");
+        assert_eq!(
+            load_with(Path::new(&device), must_not_open),
+            Err(LoadError::Unreadable)
+        );
+        for raw in [
+            "CON",
+            "conin$",
+            "CONOUT$",
+            "nul.json",
+            "prn ",
+            "AUX:stream",
+            r"C:\dir\Com1 .json",
+            "C:lpt9",
+            "./COM².txt",
+            "dir/LPT³/file",
+        ] {
+            assert_eq!(
+                load_with(Path::new(raw), must_not_open),
+                Err(LoadError::Unreadable),
+                "{raw}"
+            );
+        }
+        for raw in [
+            "console",
+            "null.json",
+            "com10",
+            "lpt1a",
+            "a.con",
+            "auxiliary",
+        ] {
+            assert!(!is_network_or_device_path(Path::new(raw)), "{raw}");
+        }
+    }
+
+    #[test]
+    fn local_paths_are_opened_exactly_as_given() {
+        for raw in LOCAL {
+            let path = Path::new(raw);
+            assert!(!is_network_or_device_path(path), "rejected: {raw}");
+            let mut opened = None;
+            let loaded = load_with(path, |seen| {
+                opened = Some(seen.to_path_buf());
+                Ok(Cursor::new(MINIMAL.as_bytes()))
+            });
+            assert_eq!(loaded.expect("valid contract").id(), "ping");
+            assert_eq!(opened.as_deref(), Some(path));
+        }
+    }
+
+    #[cfg(any(windows, unix))]
+    #[test]
+    fn non_unicode_network_paths_are_rejected_before_open() {
+        for prefix in [r"\\server\share\", "//server/share/", r"\\?\UNC\server\"] {
+            let raw = non_unicode_after(prefix);
+            assert!(raw.to_str().is_none());
+            let path = Path::new(&raw);
+            assert!(is_network_or_device_path(path));
+            assert_eq!(load_with(path, must_not_open), Err(LoadError::Unreadable));
         }
     }
 

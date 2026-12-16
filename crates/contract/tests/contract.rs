@@ -218,7 +218,7 @@ fn example_file_matches_the_spec_example() {
 }
 
 #[test]
-fn invalid_fixture_reports_every_issue_in_document_order() {
+fn invalid_fixture_reports_duplicate_ids_before_per_step_issues() {
     let error = parse_contract(INVALID.as_bytes()).unwrap_err();
     let expected = [
         (K::InvalidTarget, "/target"),
