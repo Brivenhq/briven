@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { environment, execute } from './process.mjs';
 import { acquire, stateDir, withStore } from './store.mjs';
 import { capture, verifyCheckpoint } from './checkpoint.mjs';
 import { cancel, checked, current, reply, start } from './workflow.mjs';
@@ -51,6 +52,25 @@ function reason(error) {
     'agent-blocked', 'correction-limit', 'task-limit', 'provider-unavailable', 'approval-halted',
     'job-compile-failed', 'job-launch-failed', 'test-drift', 'checkpoint-or-check-error'];
   return categories.includes(error?.message) ? error.message : 'controller-error';
+}
+
+// Layout is mechanical, so the controller applies rustfmt to authored Rust files instead of
+// asking agents to reproduce it by hand. It runs before the snapshot, so reviewers see the
+// formatted bytes. Failures are ignored: the fmt check then reports them as usual.
+export function rustfmtBinary() {
+  if (process.platform !== 'win32') return 'rustfmt';
+  return join(process.env.USERPROFILE ?? '', '.cargo', 'bin', 'rustfmt.exe');
+}
+
+export async function formatRust(root, paths, controls, exe = rustfmtBinary()) {
+  const files = paths.filter(path => path.endsWith('.rs'));
+  if (!files.length) return;
+  try {
+    await execute(exe, ['--edition', '2021', '--', ...files], { ...controls, cwd: root,
+      env: environment(), deadline: Math.min(controls.deadline, Date.now() + 60000) });
+  } catch (error) {
+    if (['cancelled', 'deadline'].includes(error.message)) throw error;
+  }
 }
 
 export async function runSession(root, config, providers = adapter, onBoundary = () => {}) {
@@ -146,6 +166,7 @@ export async function runSession(root, config, providers = adapter, onBoundary =
           status: verdict, summary, findings, files: edits.map(e => e.path), tokens });
         guard();
         apply(root, edits);
+        await formatRust(root, edits.map(edit => edit.path), controls);
         active = reply(root, { id, actor, status: verdict, summary });
         record.cycles = active.cycles;
         record.digest = active.digest;

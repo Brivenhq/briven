@@ -236,3 +236,23 @@ test('claude subscription limit wording is classified as provider-limit', () => 
   assert.throws(() => decode('claude', { code: 1, stdout: 'Claude AI usage limit reached|1797400000' }),
     /^Error: provider-limit$/);
 });
+
+test('controller applies rustfmt to authored Rust files before the snapshot', async t => {
+  const { formatRust, rustfmtBinary } = await import('./session.mjs');
+  const { mkdtempSync, writeFileSync: write, readFileSync: read, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const probe = spawnSync(rustfmtBinary(), ['--version'], { env: environment(), windowsHide: true });
+  if (probe.status !== 0) return t.skip('rustfmt unavailable');
+  const dir = mkdtempSync(join(tmpdir(), 'invariant-fmt-'));
+  t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
+  write(join(dir, 'a.rs'), 'fn  main( ){let x=1;println!("{}",x);}\n');
+  write(join(dir, 'b.rs'), 'fn broken( {\n');
+  write(join(dir, 'c.md'), 'fn  untouched( ){}\n');
+  await formatRust(dir, ['a.rs'], { deadline: Date.now() + 60000 });
+  assert.equal(read(join(dir, 'a.rs'), 'utf8').replaceAll('\r\n', '\n'),
+    'fn main() {\n    let x = 1;\n    println!("{}", x);\n}\n');
+  await formatRust(dir, ['b.rs', 'c.md'], { deadline: Date.now() + 60000 });
+  assert.equal(read(join(dir, 'b.rs'), 'utf8'), 'fn broken( {\n');
+  assert.equal(read(join(dir, 'c.md'), 'utf8'), 'fn  untouched( ){}\n');
+  await assert.rejects(formatRust(dir, ['a.rs'], { deadline: Date.now() + 60000, stopped: () => true }), /cancelled/);
+});
