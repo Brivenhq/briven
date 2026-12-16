@@ -1,6 +1,6 @@
 {
-  "minutes": 25,
-  "maxAssignments": 12,
+  "minutes": 480,
+  "maxAssignments": 15,
   "maxTokens": 250000,
   "providerSeconds": 300,
   "roles": {
@@ -11,20 +11,5 @@
     "code-reviewer": "codex",
     "security-reviewer": "codex"
   },
-  "approvals": [
-    {
-      "id": "live-operator-card-001",
-      "approved": true,
-      "milestone": "tooling",
-      "goal": "Supervised tooling-only acceptance. Write docs/guides/autonomous-quickstart.md, a short Windows PowerShell operator card. Verified facts and final criteria: from a clean repo root with Node 26, Git and existing Codex login, run npm.cmd run autonomous:smoke (local fake providers, disposable Git), npm.cmd run autonomous:status (latest report), npm.cmd run autonomous (only founder-approved jobs in agents/autonomous.json, empty approvals idles), and npm.cmd run autonomous:stop (request cancellation, recheck status and Git before retry). Link ../../agents/AUTONOMOUS.md. Exercise a controlled editorial handoff: the cycle 0 documentation engineer drafts ONLY the first three commands and the link, explicitly leaving stop and recovery for correction. Reviewers independently compare the actual text against all four final requirements. Report changes with findings for any real omission. Correction engineer supplies the complete final card. No M0 or product work. Use the supplied verified facts, no tools. Keep report fields single-line, edits may be multiline.",
-      "files": ["docs/guides/autonomous-quickstart.md"]
-    },
-    {
-      "id": "live-report-guide-001",
-      "approved": true,
-      "milestone": "tooling",
-      "goal": "Supervised tooling-only acceptance. Write docs/guides/reading-reports.md, a short practical troubleshooting guide for Windows PowerShell. Verified facts and final criteria: in the repo root with Node 26 and npm use npm.cmd run autonomous:status. Inspect status, reason, assignments, tokens, jobs, logs. Local JSON reports in .invariant-agents/session.json and .invariant-agents/<session-id>.json are private and unencrypted. idle means no pending approvals. awaiting-founder means approved queue completed, review local commits before new approvals. For stopped inspect reason and Git status, never auto-retry uncertain work or reuse a halted approval ID. Link ../../agents/AUTONOMOUS.md. Documentation engineer writes a complete file on the first pass. Review against these supplied verified facts only. Do not claim product readiness. No product work or M0. No tools. Keep summaries and each finding single-line, edits may be multiline.",
-      "files": ["docs/guides/reading-reports.md"]
-    }
-  ]
+  "approvals": []
 }

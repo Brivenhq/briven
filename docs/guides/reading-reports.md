@@ -14,7 +14,7 @@ Inspect these six fields in the latest report.
 | --- | --- |
 | `status` | Current session state |
 | `reason` | Why the session reached that state |
-| `assignments` | Assigned work and reported outcomes |
+| `assignments` | Number of agent assignments dispatched |
 | `tokens` | Reported token usage |
 | `jobs` | Job progress and outcomes |
 | `logs` | Diagnostic details for troubleshooting |
