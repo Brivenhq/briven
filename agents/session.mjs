@@ -90,7 +90,13 @@ export async function runSession(root, config, providers = adapter, onBoundary =
       } else {
         if (read(root, 'current')?.status === 'running') throw Error('other-workflow');
         if (!clean(root)) throw Error('dirty-worktree');
-        active = start(root, { ...job, maxTasks: 15, minutes: config.minutes }, 'standalone');
+        // A normal sequence costs six calls, plus up to three to repair and re-review.
+        // Tooling policy permits only documentation edits. Avoid dispatching two
+        // empty author assignments when the queue has no room for a repair.
+        const remaining = config.approvals.filter(item => !s.completed.includes(item.id)).length;
+        const docsOnly = job.milestone === 'tooling' &&
+          config.maxAssignments - s.assignments < remaining * 6 + 3;
+        active = start(root, { ...job, docsOnly, maxTasks: 15, minutes: config.minutes }, 'standalone');
         s.active = active.runId;
         s.jobs.push({ ...job, runId: active.runId, head: active.head, reports: [], baseline: active.digest });
         save(root, s, 'milestone-start', { id: job.id });

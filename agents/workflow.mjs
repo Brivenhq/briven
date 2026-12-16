@@ -61,6 +61,7 @@ export function start(root, plan, provider = 'codex') {
     const prior = store.read('current');
     if (prior?.status === 'running') throw Error('Run already active');
     const s = { runId: randomUUID(), status: 'running', milestone, goal, files,
+      docsOnly: standalone && milestone === 'tooling' && plan.docsOnly === true,
       provider, maxTasks, used: 0, cycles: 0, deadline: Date.now() + minutes * 60000,
       events: [], memory: [] };
     const cp = snapshot(root, store, s);
@@ -125,6 +126,7 @@ function advance(root, store, s, answer) {
   s.events.push({ id, actor, role, status, summary, cycle: s.cycles, digest: s.digest });
   if (status === 'blocked') return stop(s, 'agent-blocked');
   if (status === 'changes') return repair(s);
+  if (role === 'lead-architect' && s.docsOnly) return assign(s, 'documentation-engineer');
   if (role === 'documentation-engineer' || (role === 'software-engineer' && s.cycles)) {
     return verify(root, store, s);
   }

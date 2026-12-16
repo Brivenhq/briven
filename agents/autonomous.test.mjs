@@ -120,6 +120,26 @@ for (const [code, change, override] of [
   });
 }
 
+test('two tooling jobs fit a constrained budget with a repair and both independent reviews', async t => {
+  const { root, config } = setup(t);
+  config.maxAssignments = 12;
+  config.approvals.push({ ...config.approvals[0], id: 'next', goal: 'Follow-up' });
+  const result = await runSession(root, config, mock((task, report) => {
+    if (task.role === 'code-reviewer' && !task.cycle && task.goal !== 'Follow-up') {
+      report.status = 'changes';
+      report.findings = ['Clarify the guide'];
+    }
+  }));
+  assert.equal(result.status, 'awaiting-founder');
+  assert.deepEqual(result.completed, ['synthetic-guide', 'next']);
+  assert.equal(result.jobs[0].cycles, 1);
+  assert.equal(result.assignments, 10);
+  for (const job of result.jobs) {
+    assert.deepEqual(job.reports.slice(-2).map(r => r.role), ['code-reviewer', 'security-reviewer']);
+    assert.ok(job.commit);
+  }
+});
+
 test('concurrent session excluded and emergency stop from a separate CLI interrupts dispatch', async t => {
   const { root, config } = setup(t);
   const cli = fileURLToPath(new URL('./autonomous.mjs', import.meta.url));
