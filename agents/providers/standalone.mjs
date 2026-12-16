@@ -14,8 +14,15 @@ export function codexBinary() {
   return existsSync(path) ? path : 'codex.exe';
 }
 
+export function claudeBinary() {
+  if (process.platform !== 'win32') return 'claude';
+  // Prefer the native installer's location so PATH order or the desktop app's alias can't intercept it.
+  const path = join(process.env.USERPROFILE ?? '', '.local', 'bin', 'claude.exe');
+  return existsSync(path) ? path : 'claude.exe';
+}
+
 export function decode(name, { code, stdout, stderr }) {
-  if (code !== 0 && /usage.limit|quota|rate.limit|too many requests|credit balance|insufficient_quota|429/i.test(stderr + stdout)) {
+  if (code !== 0 && /usage.limit|quota|rate.limit|too many requests|credit balance|insufficient_quota|429|hit your.{0,20}limit|limit reached/i.test(stderr + stdout)) {
     throw Error('provider-limit');
   }
   if (code !== 0 && /not logged in|login required|authentication|unauthorized|401|sign in/i.test(stderr + stdout)) {
@@ -37,7 +44,7 @@ export function decode(name, { code, stdout, stderr }) {
     } else {
       const event = JSON.parse(stdout);
       if (event.is_error) {
-        if (/quota|usage.limit|rate.limit|429/i.test(stdout)) throw Error('provider-limit');
+        if (/quota|usage.limit|rate.limit|429|hit your.{0,20}limit|limit reached/i.test(stdout)) throw Error('provider-limit');
         throw Error('provider-exit');
       }
       usage = event.usage;
@@ -59,7 +66,7 @@ export function adapter(name) {
     const cwd = mkdtempSync(join(tmpdir(), 'invariant-provider-'));
     try {
       const codex = name === 'codex';
-      const exe = codex ? codexBinary() : process.platform === 'win32' ? 'claude.exe' : 'claude';
+      const exe = codex ? codexBinary() : claudeBinary();
       const args = codex ? ['exec', '--sandbox', 'read-only', '--ephemeral', '--json',
         '--ignore-user-config', '--disable', 'shell_tool', '--skip-git-repo-check',
         '--output-schema', schema, '-'] :

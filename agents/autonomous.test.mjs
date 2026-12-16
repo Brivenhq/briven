@@ -229,3 +229,10 @@ test('unexpected staged transformation cannot enter a verified commit', async t 
   assert.equal(s.reason, 'index-drift');
   assert.equal(git(root, 'rev-parse', 'HEAD'), before);
 });
+
+test('claude subscription limit wording is classified as provider-limit', () => {
+  assert.throws(() => decode('claude', { code: 0,
+    stdout: '{"is_error":true,"result":"You\'ve hit your session limit · resets 3am"}' }), /provider-limit/);
+  assert.throws(() => decode('claude', { code: 1, stdout: 'Claude AI usage limit reached|1797400000' }),
+    /^Error: provider-limit$/);
+});

@@ -1,13 +1,13 @@
 {
   "minutes": 480,
-  "maxAssignments": 15,
-  "maxTokens": 250000,
-  "providerSeconds": 300,
+  "maxAssignments": 30,
+  "maxTokens": 1000000,
+  "providerSeconds": 600,
   "roles": {
-    "lead-architect": "codex",
-    "software-engineer": "codex",
-    "testing-engineer": "codex",
-    "documentation-engineer": "codex",
+    "lead-architect": "claude",
+    "software-engineer": "claude",
+    "testing-engineer": "claude",
+    "documentation-engineer": "claude",
     "code-reviewer": "codex",
     "security-reviewer": "codex"
   },

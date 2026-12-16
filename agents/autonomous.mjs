@@ -34,9 +34,15 @@ async function smoke(live) {
     if (stop()) throw Error('cancelled');
     if (result.status !== 'awaiting-founder' || !result.jobs[0].commit || !correction) throw Error('mock-failed');
     if (live) {
-      s.assignments++;
-      s.live = await probe(stop);
-      s.tokens = s.live.tokens;
+      // Probe every distinct provider assigned a role, so a Claude adapter is verified too.
+      const roles = JSON.parse(readFileSync(new URL('./autonomous.json', import.meta.url), 'utf8')).roles;
+      s.live = [];
+      for (const name of [...new Set(Object.values(roles))].sort()) {
+        s.assignments++;
+        const result = await probe(stop, name);
+        s.live.push(result);
+        s.tokens += result.tokens;
+      }
     }
     s.status = 'passed';
   } catch (error) {
