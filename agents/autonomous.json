@@ -11,5 +11,27 @@
     "code-reviewer": "codex",
     "security-reviewer": "codex"
   },
-  "approvals": []
+  "approvals": [
+    {
+      "id": "foundation-review-001",
+      "approved": true,
+      "milestone": "M0",
+      "goal": "M0 foundation ONLY per ROADMAP and SPEC. Four crates, real inline unit tests including failures, help/version, explicit non-success for unfinished commands, README and stack/scope ADR. No M1/M2, transport, external calls or new dependencies. Verified Windows Rust 1.100.1 GNU, edition 2021, resolver 2, all packages 0.1.0. Keep supplied rust-toolchain.toml and Cargo-generated Cargo.lock. Use std and local paths only: crates/cli binary invariant depends on invariant-runner in crates/runner, which depends on invariant-contract in crates/contract (both libraries). crates/mock-api binary invariant-mock is independent. Use each path dependency meaningfully. Software engineer writes all manifests and Rust including inline tests in authorized src files, testing engineer assesses coverage without file edits. Documentation engineer writes README and ADR. Protected .github/workflows/ci.yml is prepared separately for Windows fmt, clippy and locked tests, no hosted CI run claimed. Controller handles verification and local commit. Stop at M0 for founder review.",
+      "files": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "README.md",
+        "docs/decisions/0002-rust-foundation.md",
+        "crates/contract/Cargo.toml",
+        "crates/contract/src/lib.rs",
+        "crates/runner/Cargo.toml",
+        "crates/runner/src/lib.rs",
+        "crates/cli/Cargo.toml",
+        "crates/cli/src/main.rs",
+        "crates/mock-api/Cargo.toml",
+        "crates/mock-api/src/main.rs"
+      ]
+    }
+  ]
 }

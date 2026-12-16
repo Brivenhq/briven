@@ -64,12 +64,16 @@ export async function verify(root, job, controls) {
   try {
     if (!tests) copyCandidate(root, cwd, job.files);
     for (const [exe, ...args] of commands) {
+      // CreateProcessAsUserW does not resolve the rustup proxy through PATH.
+      const windowsCargo = !tests && process.platform === 'win32';
+      const cargo = windowsCargo ? join(process.env.USERPROFILE, '.cargo', 'bin', 'cargo.exe') : exe;
       const command = tests ? [exe, args] : [codexBinary(), ['sandbox', '-c',
         'sandbox_mode="workspace-write"', '-c', 'sandbox_workspace_write.network_access=false',
         '-c', 'sandbox_workspace_write.exclude_tmpdir_env_var=true',
-        '-c', 'sandbox_workspace_write.exclude_slash_tmp=true', '--', exe, ...args]];
+        '-c', 'sandbox_workspace_write.exclude_slash_tmp=true', '--', cargo, ...args]];
       const r = await execute(...command, { ...controls, cwd,
-        env: { ...environment(), CARGO_NET_OFFLINE: 'true' },
+        env: { ...environment(), CARGO_NET_OFFLINE: 'true',
+          ...(windowsCargo ? { TMP: cwd, TEMP: cwd, TMPDIR: cwd } : {}) },
         deadline: Math.min(controls.deadline, Date.now() + 120000) });
       results.push({ check: tests ? 'node --test agents/*.test.mjs' : 'cargo ' + args.join(' '), exit: r.code });
       if (r.code !== 0) {
