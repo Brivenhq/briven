@@ -56,6 +56,25 @@ function copyCandidate(root, dir, files) {
   }
 }
 
+// Structured, non-prose evidence so an agent can locate a failure without seeing tool output:
+// compiler codes, lint names, in-scope file locations and failing test names. Messages,
+// source lines and string literals are never included.
+export function diagnostics(text, files) {
+  const scope = new Set(files);
+  const out = new Set();
+  const add = value => { if (out.size < 24) out.add(value); };
+  for (const m of text.matchAll(/\berror\[(E\d{4})\]/g)) add(m[1]);
+  for (const m of text.matchAll(/`-D ([a-z0-9_:-]{1,80})` implied by|#\[(?:deny|warn|allow)\(([a-z0-9_:]{1,80})\)\]|rust-clippy\/[a-z]+\/index\.html#([a-z0-9_]{1,80})/g)) {
+    add('lint:' + (m[1] ?? m[2] ?? ('clippy::' + m[3])).replaceAll('-', '_'));
+  }
+  for (const m of text.matchAll(/(?:-->|panicked at) ([A-Za-z0-9_./\\-]{1,200}):(\d{1,6}):(\d{1,6})/g)) {
+    const path = m[1].replaceAll('\\', '/').replace(/^\.\//, '');
+    if (scope.has(path)) add('at:' + path + ':' + m[2] + ':' + m[3]);
+  }
+  for (const m of text.matchAll(/^test ([A-Za-z0-9_:]{1,200}) \.\.\. FAILED$/gm)) add('test-failed:' + m[1]);
+  return [...out];
+}
+
 export async function verify(root, job, controls) {
   const results = [];
   const { commands, tests } = checkPlan(root, job.milestone);
@@ -81,7 +100,7 @@ export async function verify(root, job, controls) {
           return { status: 'blocked', results };
         }
         // Keep identifiers only. Never include raw stdout, stderr or source lines.
-        results.at(-1).errors = [...new Set([...r.stderr.matchAll(/\berror\[(E\d{4})\]/g)].map(m => m[1]))].slice(0, 12);
+        results.at(-1).errors = diagnostics(r.stderr + '\n' + r.stdout, job.files);
         return { status: 'changes', results };
       }
       if (tests && !hasPassingTest(r.stdout, tests)) return { status: 'blocked', results };

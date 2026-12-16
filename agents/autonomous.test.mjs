@@ -256,3 +256,22 @@ test('controller applies rustfmt to authored Rust files before the snapshot', as
   assert.equal(read(join(dir, 'c.md'), 'utf8'), 'fn  untouched( ){}\n');
   await assert.rejects(formatRust(dir, ['a.rs'], { deadline: Date.now() + 60000, stopped: () => true }), /cancelled/);
 });
+
+test('failed checks expose only codes, lint names, in-scope locations and test names', async () => {
+  const { diagnostics } = await import('./verification.mjs');
+  const output = [
+    'error: unneeded `return` statement',
+    '  --> crates\\contract\\src\\lib.rs:12:5',
+    '12 |     return "secret token: abc";',
+    '   = help: for further information visit https://rust-lang.github.io/rust-clippy/master/index.html#needless_return',
+    'error[E0425]: cannot find value `x`',
+    ' --> C:/Users/someone/outside.rs:1:1',
+    '   = note: `-D unused-imports` implied by `-D warnings`',
+    'test validation::rejects_bom ... FAILED',
+    "thread 'x' panicked at crates/contract/tests/contract.rs:88:5:"].join('\n');
+  const found = diagnostics(output, ['crates/contract/src/lib.rs', 'crates/contract/tests/contract.rs']);
+  assert.deepEqual([...found].sort(), ['E0425', 'at:crates/contract/src/lib.rs:12:5',
+    'at:crates/contract/tests/contract.rs:88:5', 'lint:clippy::needless_return', 'lint:unused_imports',
+    'test-failed:validation::rejects_bom'].sort());
+  assert.doesNotMatch(JSON.stringify(found), /secret|outside|cannot find/);
+});
