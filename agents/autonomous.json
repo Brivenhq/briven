@@ -34,10 +34,10 @@
       ]
     },
     {
-      "id": "contract-review-001",
+      "id": "contract-review-002",
       "approved": true,
       "milestone": "M1",
-      "goal": "Contract semantics only per ROADMAP M1 and SPEC. Strict JSON v1 validation, pointers, pure assertions, example, invalid cases, CLI validate and failure tests with no transport. Document numeric semantics. Preserve approved foundation. No M2.",
+      "goal": "Contract semantics only per ROADMAP M1 and SPEC. Strict JSON v1 validation, pointers, pure assertions, example, invalid cases, CLI validate and failure tests with no transport. Document numeric semantics. Preserve approved foundation. No M2. Report rules: summary one line under 800 characters; put plan details in at most 8 single-line findings; never write the words token, password or api key directly followed by a colon or equals sign.",
       "files": [
         "Cargo.toml",
         "Cargo.lock",
@@ -66,7 +66,7 @@
       "id": "runner-review-001",
       "approved": true,
       "milestone": "M2",
-      "goal": "Local runner and demonstration only per ROADMAP M2 and SPEC. Implement injectable transport and bounded loopback behavior, healthy and regression mock, CLI and sanitized results. Verify success, assertion and execution failures, safety limits and end-to-end behavior. Record measured evidence only. No external requests or M3.",
+      "goal": "Local runner and demonstration only per ROADMAP M2 and SPEC. Implement injectable transport and bounded loopback behavior, healthy and regression mock, CLI and sanitized results. Verify success, assertion and execution failures, safety limits and end-to-end behavior. Record measured evidence only. No external requests or M3. Report rules: summary one line under 800 characters; put plan details in at most 8 single-line findings; never write the words token, password or api key directly followed by a colon or equals sign.",
       "files": [
         "Cargo.toml",
         "Cargo.lock",
