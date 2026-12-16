@@ -453,14 +453,18 @@ fn validate_requires_exactly_one_path() {
 }
 
 #[test]
-fn run_remains_unfinished_even_for_a_valid_contract() {
+fn run_rejects_invalid_origin_even_for_a_valid_contract() {
     let example = example_path();
-    let output = invariant(&[OsStr::new("run"), example.as_os_str()]);
+    let output = invariant(&[
+        OsStr::new("run"),
+        example.as_os_str(),
+        OsStr::new("--base-url"),
+        OsStr::new("http://example.invalid:80"),
+    ]);
     assert_eq!(output.status.code(), Some(2));
-    assert!(output.stdout.is_empty());
-    let text = stderr(&output);
-    assert!(text.contains("`run` is not implemented yet (planned for M2)"));
-    assert!(text.contains("no requests were made"));
+    assert!(output.stderr.is_empty());
+    assert!(stdout(&output).contains("run: invalid"));
+    assert!(!stdout(&output).contains("example.invalid"));
 }
 
 #[test]

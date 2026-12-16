@@ -1,9 +1,6 @@
 //! `invariant` command-line interface.
 //!
-//! M1: `--help`, `--version` and `validate <file>` work. `validate` reads a
-//! bounded file, validates the complete contract and exits 0 (valid) or 2
-//! (invalid, unreadable or usage error) without making any requests. `run`
-//! (M2) remains explicitly unfinished.
+//! Validate offline or run a contract against an explicit loopback origin.
 //!
 //! Arguments stay OS strings. A contract path is opened exactly as given, even
 //! when it is not valid Unicode, so it can never be redirected to a different
@@ -14,8 +11,12 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use invariant_runner::{describe, load_contract, unfinished, Command, LoadError};
-use invariant_runner::{Contract, Unfinished, ValidationError, MAX_CONTRACT_BYTES};
+use invariant_runner::{
+    describe, load_contract, run_file,
+    transport::{LoopbackHttp, DEFAULT_ORIGIN},
+    Command, LoadError,
+};
+use invariant_runner::{Contract, ValidationError, MAX_CONTRACT_BYTES};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SUCCESS_EXIT: u8 = 0;
@@ -63,9 +64,8 @@ impl Outcome {
 }
 
 fn help_text() -> String {
-    let run = Command::Run.planned_milestone();
     let lines = [
-        format!("invariant {VERSION} - local API contract runner (M1 contract validation)"),
+        format!("invariant {VERSION} - local API contract runner"),
         String::new(),
         String::from("Usage:"),
         String::from("  invariant <command> [arguments]"),
@@ -74,12 +74,13 @@ fn help_text() -> String {
         String::new(),
         String::from("Commands:"),
         format!("  validate <file>  Validate a contract file (at most {MAX_CONTRACT_BYTES} bytes)"),
-        format!("  run <file>       Unfinished (planned for {run}); exits 2"),
+        String::from("  run <file> [--base-url <loopback-origin>] [--format text|json]"),
         String::new(),
         String::from("Exit codes:"),
-        String::from("  0  help, version or valid contract"),
-        String::from("  2  usage error, invalid or unreadable contract, or unfinished command"),
-        String::from("  3  output failure"),
+        String::from("  0  help, version, valid contract or passed run"),
+        String::from("  1  assertion failure"),
+        String::from("  2  usage error, invalid contract or invalid origin"),
+        String::from("  3  execution or output failure"),
     ];
     let mut text = lines.join("\n");
     text.push('\n');
@@ -98,8 +99,68 @@ fn extra_arguments(flag: &str) -> Outcome {
     Outcome::usage_error(format!("error: {flag} takes no further arguments\n"))
 }
 
-fn unfinished_command(error: Unfinished) -> Outcome {
-    Outcome::usage_error(format!("error: {error}\n"))
+fn run_command(args: &[OsString]) -> Outcome {
+    let usage = || {
+        Outcome::usage_error(
+            "error: expected run <file> [--base-url <loopback-origin>] [--format text|json]\n"
+                .into(),
+        )
+    };
+    let Some((path, mut rest)) = args.split_first() else {
+        return usage();
+    };
+    if path.to_str().is_some_and(|p| p.starts_with("--")) {
+        return usage();
+    }
+    let mut base = None;
+    let mut json = None;
+    while !rest.is_empty() {
+        let [flag, value, tail @ ..] = rest else {
+            return usage();
+        };
+        match flag.to_str() {
+            Some("--base-url") if base.is_none() => base = Some(value.to_str().unwrap_or("")),
+            Some("--format") if json.is_none() => {
+                json = Some(match value.to_str() {
+                    Some("text") => false,
+                    Some("json") => true,
+                    _ => return usage(),
+                })
+            }
+            _ => return usage(),
+        }
+        rest = tail;
+    }
+    let report = match tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime.block_on(run_file(
+            Path::new(path),
+            base.unwrap_or(DEFAULT_ORIGIN),
+            &mut LoopbackHttp::default(),
+            async {
+                // A signal registration failure also stops execution.
+                match tokio::signal::ctrl_c().await {
+                    Ok(()) | Err(_) => (),
+                }
+            },
+        )),
+        Err(_) => invariant_runner::result::Report::runtime_unavailable(),
+    };
+    let stdout = if json.unwrap_or(false) {
+        format!(
+            "{}\n",
+            serde_json::to_string(&report).expect("serializable report fields")
+        )
+    } else {
+        report.to_string()
+    };
+    Outcome {
+        code: report.status.exit_code(),
+        stdout,
+        stderr: String::new(),
+    }
 }
 
 fn unrecognized() -> Outcome {
@@ -150,7 +211,7 @@ fn dispatch_with(args: &[OsString], load: Loader<'_>) -> Outcome {
         "-h" | "--help" | "-V" | "--version" => extra_arguments(name),
         _ => match Command::parse(name) {
             Some(Command::Validate) => validate_command(&args[1..], load),
-            Some(command) => unfinished(command).map_or_else(unrecognized, unfinished_command),
+            Some(Command::Run) => run_command(&args[1..]),
             None => unrecognized(),
         },
     }
@@ -243,7 +304,7 @@ mod tests {
     fn long_help_succeeds_on_stdout() {
         let outcome = dispatch(&args(&["--help"]));
         let validate = "validate <file>  Validate a contract file (at most 65536 bytes)";
-        let run = "run <file>       Unfinished (planned for M2)";
+        let run = "run <file> [--base-url <loopback-origin>] [--format text|json]";
         assert_eq!(outcome.code, 0);
         assert!(outcome.stdout.starts_with("invariant 0.1.0"));
         assert!(outcome.stdout.contains("Usage:"));
@@ -364,18 +425,29 @@ mod tests {
     }
 
     #[test]
-    fn run_is_explicitly_unfinished_and_emits_no_json() {
-        let values = args(&["run", "contract.json", "--format", "json"]);
-        let outcome = dispatch_with(&values, &must_not_load);
-        let expected = "`run` is not implemented yet (planned for M2)";
-        assert_eq!(outcome.code, 2);
-        assert!(outcome.stdout.is_empty());
-        assert!(outcome.stderr.contains(expected));
-        assert!(outcome.stderr.contains("no requests were made"));
+    fn run_rejects_bad_flags_before_opening_a_contract() {
+        for values in [
+            args(&["run", "contract.json", "--format", "xml"]),
+            args(&[
+                "run",
+                "contract.json",
+                "--format",
+                "json",
+                "--format",
+                "json",
+            ]),
+            args(&["run", "contract.json", "--base-url"]),
+            args(&["run", "--format", "json"]),
+        ] {
+            let outcome = dispatch_with(&values, &must_not_load);
+            assert_eq!(outcome.code, 2);
+            assert!(outcome.stdout.is_empty());
+            assert!(outcome.stderr.contains("expected run"));
+        }
     }
 
     #[test]
-    fn unfinished_run_never_reports_pass_or_assertion_failure() {
+    fn missing_run_input_never_reports_pass_or_assertion_failure() {
         let outcome = dispatch_with(&args(&["run"]), &must_not_load);
         assert_ne!(outcome.code, 0);
         assert_ne!(outcome.code, 1);

@@ -6,3 +6,8 @@ members = [
     "crates/cli",
     "crates/mock-api",
 ]
+
+[workspace.dependencies]
+tokio = { version = "1.54.2", features = ["rt", "time", "macros", "net"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"

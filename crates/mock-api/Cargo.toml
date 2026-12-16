@@ -3,10 +3,14 @@ name = "invariant-mock"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Invariant local demonstration API fixture (M0 foundation)"
+description = "Invariant local demonstration API fixture"
 
 [[bin]]
 name = "invariant-mock"
 path = "src/main.rs"
 
 [dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true

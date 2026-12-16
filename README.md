@@ -1,29 +1,21 @@
 # Invariant
 
-Invariant is a planned local, deterministic runner that checks whether an API meets an explicit behavioral contract. `docs/SPEC.md` and `docs/ROADMAP.md` are the source of truth.
+Invariant checks a local API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
 
-**M1 contract semantics is awaiting founder acceptance.** This repository contains:
-
-- a Rust workspace with four crates
-- strict parsing and validation of contract format v1, with a 64 KiB input limit
-- RFC 6901 JSON pointers and pure evaluation of the four v1 assertion operators
-- `invariant validate <file>`, which rejects Windows network and device paths before opening anything
-- `--help` and `--version` for both binaries
-
-It does **not** run workflows, send HTTP requests or serve the mock API. `invariant run` and `invariant-mock` serving are still explicitly unfinished. They are planned for M2, and this document does not authorize M2. The name "Invariant" is provisional.
+**M2 local runner.** Use fake data and trusted local services only. The demo performs a real POST to a loopback port. It provides no evidence about an external provider.
 
 ## Workspace layout
 
 | Path | Package | Kind | Depends on |
 | --- | --- | --- | --- |
 | `crates/contract` | `invariant-contract` | library | `serde` (derive), `serde_json` |
-| `crates/runner` | `invariant-runner` | library | `invariant-contract` (path) |
-| `crates/cli` | `invariant` (binary `invariant`) | binary | `invariant-runner` (path) |
-| `crates/mock-api` | `invariant-mock` (binary `invariant-mock`) | binary | none (std only) |
+| `crates/runner` | `invariant-runner` | library | `invariant-contract`, Tokio, Reqwest, Serde, serde_json, sha2, time, uuid |
+| `crates/cli` | `invariant` (binary `invariant`) | binary | `invariant-runner`, Tokio, serde_json |
+| `crates/mock-api` | `invariant-mock` (binary `invariant-mock`) | binary | Axum, Tokio, Serde, serde_json |
 
 All packages are version `0.1.0`, edition 2021, `publish = false`, and use workspace resolver 2. The toolchain is pinned in `rust-toolchain.toml` to `1.100.1-x86_64-pc-windows-gnu`, with `rustfmt` and `clippy`.
 
-The only third-party dependencies are `serde` 1.0.230 (with `derive`) and `serde_json` 1.0.157. The founder declared and locked them for `crates/contract` only. `Cargo.lock` also pins their transitive crates: `serde_core`, `serde_derive`, `proc-macro2`, `quote`, `syn`, `unicode-ident`, `itoa`, `memchr` and `zmij`. Do not add or change dependencies, and do not edit `Cargo.lock` by hand.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions.
 
 Decisions:
 
@@ -40,6 +32,7 @@ Decisions:
 rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
 ```
 
+- Install x86_64 MinGW-w64 GNU binutils with both `dlltool.exe` and `as.exe` on PATH. MSYS2 UCRT64 binutils 2.47 was tested. The pinned Rust distribution alone lacked the assembler on the verified machine. Check with `Get-Command dlltool.exe, as.exe`.
 - The first build needs the crates listed in `Cargo.lock`. Cargo downloads them from crates.io unless they are already in the local Cargo cache.
 - Keep the checkout on a local drive letter such as `C:\`, not on a network share (`\\server\share`). Contract paths on a share are rejected by design, and a Windows CLI integration test fails with an explicit message if the repository is not on a drive letter.
 
@@ -60,20 +53,14 @@ The gate checks from SPEC section 6:
 
 ```powershell
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo check --workspace --all-targets --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
 
 Each check exits with code 0 (`$LASTEXITCODE -eq 0`) when it succeeds.
 
-The Windows suite contains 144 tests. Counts vary by platform. The non-Unicode path tests run on Windows and Unix, and each has a platform-specific CLI prefix test.
-
-| Crate | Inline unit tests | Integration tests |
-| --- | --- | --- |
-| contract | 46 (`lib`, `pointer`, `assertions`, `validation`) | 34 (`crates/contract/tests/contract.rs`) |
-| runner | 19 on Windows, including reserved DOS devices | none |
-| cli | 18 | 19 on Windows or Unix (`crates/cli/tests/validate.rs`, runs the real binary) |
-| mock-api | 8 | none |
+The workspace tests use fake responses and dynamic loopback ports. The demo test builds the CLI offline with the same lockfile and launches both binaries. Run the full workspace build first to populate the Cargo cache.
 
 Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
 
@@ -142,7 +129,7 @@ Other fixed outputs (stderr, exit 2):
 | File larger than 65536 bytes | `error: contract is invalid` then `  - contract: contract exceeds the 65536-byte limit` |
 | Zero or more than one path | ``error: `validate` expects exactly one contract file path; see `invariant --help` `` |
 
-Validation only reads the file. It reads at most 65537 bytes, so oversized files are rejected without being read in full, and it never modifies the file. M1 contains no transport code, so validation cannot make HTTP requests.
+Validation only reads the file. It reads at most 65537 bytes, so oversized files are rejected without being read in full, and it never modifies the file. The validate command never constructs an HTTP client.
 
 ### Network and device paths are rejected
 
@@ -166,30 +153,41 @@ Ordinary local paths are passed to the operating system exactly as given, even i
 
 The check is lexical only. It cannot detect mapped drives, `subst` drives, symbolic links or junctions. Use a trusted local filesystem. The prefix rules apply on all platforms, so Unix paths starting with `//` or `/\` are also rejected.
 
-### Unfinished commands
+## Run the local demo
+
+In PowerShell, start the mock and wait for it to print its origin.
 
 ```powershell
-.\target\debug\invariant.exe run .\examples\invoice.contract.json; $LASTEXITCODE   # 2
-# stderr: error: `run` is not implemented yet (planned for M2); no contract was read and no requests were made
-.\target\debug\invariant-mock.exe --mode healthy --port 8089; $LASTEXITCODE           # 2
-# stderr: error: serving is not implemented yet (planned for M2); no port was bound
+.\target\debug\invariant-mock.exe --mode healthy --port 8089
 ```
 
-`--help` and `--version` for both binaries exit 0. Expected version output:
+In a second terminal at the repository root, run the example.
 
-```text
-invariant 0.1.0 (invariant-runner 0.1.0, contract format v1)
-invariant-mock 0.1.0
+```powershell
+.\target\debug\invariant.exe run examples/invoice.contract.json
+$LASTEXITCODE
 ```
 
-### Exit codes in M1
+Both steps pass and the exit code is 0. Stop the mock with Ctrl+C, start it with `--mode regression` on the same port and repeat the run. Creation still returns 1000. Retrieval returns 1001. The failed check is `json_equals_capture` at `/amount_minor`, exit 1. Both modes use HTTP 200 and the same response shape. A POST replaces the single invoice. The mock binds 127.0.0.1 only. Port 0 selects an available port.
 
-| Code | Meaning |
+```powershell
+.\target\debug\invariant.exe run examples/invoice.contract.json --base-url http://127.0.0.1:8089 --format json
+```
+
+The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB.
+
+| Exit | Meaning |
 | --- | --- |
-| 0 | `--help`/`-h`, `--version`/`-V`, or `validate` found a valid contract |
-| 1 | Never produced in M1. Reserved for `run` assertion failures in M2 |
-| 2 | Invalid or unreadable contract, including a rejected network or device path; usage error (missing or unknown command, wrong argument count, extra arguments after help or version); unfinished `run` or mock serving |
-| 3 | Writing to stdout or stderr failed |
+| 0 | Help, version, valid contract or passed run |
+| 1 | Assertion failure |
+| 2 | Usage, invalid origin or invalid/unreadable input |
+| 3 | Execution error, cancellation during execution, server or output failure |
+
+### Result v1
+
+Text is the default. With `--format json`, a parsed run command emits a single stdout document. Parser usage errors go to stderr. The report includes `schema_version`, UUID `run_id`, `contract_id`, SHA-256 of exact contract bytes in `contract_sha256`, UTC `started_at`, `duration_ms`, `runner_version`, `environment`, `status`, `reason` and ordered `steps`. Status is `passed`, `assertion_failed`, `invalid` or `execution_error`. Invalid inputs have a null ID. Unreadable and oversized inputs have no complete hash.
+
+Steps report ID, status, duration, reason and ordered assertions with operator, applicable pointer, outcome and fixed failure reason. A failed step stops execution. Later steps are skipped and have no assertion results. No response bodies, headers, actual values or expected values are included. IDs and pointers are visible, so never put sensitive information in them.
 
 Commands are case-sensitive. Unknown commands and options, including command names that are not valid Unicode, are rejected without being echoed.
 
@@ -227,7 +225,7 @@ JSON comparisons use `serde_json::Value` equality: structural and type-sensitive
 - `json_exists` passes for a JSON `null` and fails for a missing value. `json_equals` with `expected: null` fails on a missing value.
 - JSON assertions against an empty or non-JSON body fail with `response body is not valid JSON`. `status_is` does not need a JSON body.
 
-In M1 these semantics exist only as pure library functions with tests. Nothing evaluates them against a live response until M2.
+Only successful steps supply captures. Status-only assertions work even when the body is not JSON.
 
 ## Troubleshooting
 
@@ -244,17 +242,12 @@ In M1 these semantics exist only as pure library functions with tests. Nothing e
 | `cargo fmt --check` reports a diff | Run `cargo fmt --all`, review the diff, then check again. |
 | Clippy warnings | Fix the code. Do not add `allow` attributes or drop `-D warnings`. |
 
-## Known M1 gaps
+## Limitations
 
-- There is no runtime proof that invalid input makes zero requests, because M1 has no transport. M2 must test this with a fake transport.
 - The lexical path checks rely on trusted local drives and links.
 - A rejected network or device path reuses the generic "could not be read" message. This is less specific than a dedicated message, but the output stays fixed and the CLI is unchanged.
 - Shape and syntax errors report only the first problem. Their classification depends on the start of serde_json's error messages, which is stable while `Cargo.lock` is unchanged.
 - Duplicate keys nested inside an `expected` or `json` literal are not rejected; the last value wins.
-- Some crate manifest descriptions and the `invariant-mock` help text still say "M0 foundation".
 - Cargo license metadata was inspected locally. A review of license texts and distribution obligations remains open.
 
-## Still to do by hand
-
-- Founder: review the M1 report, the diff, ADR 0003 (path character set, numeric semantics, error model, contract path locality and its lexical limits), and the licenses of serde, serde_json and their transitive crates. Then decide whether to authorize M2. This README does not authorize any later milestone.
-- Review the pinned checkout action and confirm a real CI run before relying on hosted CI.
+- Local file loading assumes ordinary files on a trusted machine. Execution deadlines apply to the workflow after file loading. Hosted CI has not been verified.

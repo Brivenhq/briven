@@ -1,15 +1,17 @@
 //! Workflow runner for Invariant.
 //!
-//! M1: the runner exposes bounded contract loading and validation on top of
-//! `invariant-contract`. Loading reads at most one byte more than the contract
-//! size limit, validates the complete contract and never performs network
-//! access. Workflow execution, transport and `run` are planned for M2 and
-//! remain unfinished.
+//! Loading is bounded and offline. Execution uses an injectable transport
+//! after the entire contract and literal loopback origin have been validated.
 //!
 //! Before any file is opened, contract paths that name a Windows network,
 //! device or verbatim location are rejected as unreadable. See
 //! [`is_network_or_device_path`]. The check is lexical, so validation never
 //! asks the operating system to contact a share or open a device by path.
+
+mod execution;
+pub mod result;
+pub mod transport;
+pub use execution::{run, run_file};
 
 use std::fmt;
 use std::fs::File;
@@ -29,7 +31,7 @@ pub const RUNNER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub enum Command {
     /// Validate a contract file (implemented in M1).
     Validate,
-    /// Run a contract against the local demo target (planned for M2).
+    /// Run a contract against the local demo target.
     Run,
 }
 
@@ -61,7 +63,7 @@ impl Command {
 
     /// Whether this build implements the command.
     pub fn is_implemented(self) -> bool {
-        matches!(self, Self::Validate)
+        matches!(self, Self::Validate | Self::Run)
     }
 }
 
@@ -198,8 +200,7 @@ fn open_file(path: &Path) -> io::Result<File> {
     File::open(path)
 }
 
-/// Rejects network and device paths, then opens, reads and validates.
-fn load_with<R, F>(path: &Path, open: F) -> Result<Contract, LoadError>
+fn read_with<R, F>(path: &Path, open: F) -> Result<Vec<u8>, LoadError>
 where
     R: Read,
     F: FnOnce(&Path) -> io::Result<R>,
@@ -208,7 +209,14 @@ where
         return Err(LoadError::Unreadable);
     }
     let reader = open(path).map_err(|_| LoadError::Unreadable)?;
-    let bytes = read_bounded(reader).map_err(|_| LoadError::Unreadable)?;
+    read_bounded(reader).map_err(|_| LoadError::Unreadable)
+}
+
+fn load_with<R: Read>(
+    path: &Path,
+    open: impl FnOnce(&Path) -> io::Result<R>,
+) -> Result<Contract, LoadError> {
+    let bytes = read_with(path, open)?;
     validate_bytes(&bytes).map_err(LoadError::Invalid)
 }
 
@@ -365,19 +373,18 @@ mod tests {
     }
 
     #[test]
-    fn run_is_reported_unfinished_without_requests() {
-        assert!(!Command::Run.is_implemented());
-        let error = unfinished(Command::Run).expect("run is unfinished");
-        assert_eq!(error.command(), Command::Run);
-        let message = error.to_string();
-        let prefix = "`run` is not implemented yet (planned for M2)";
-        assert!(message.starts_with(prefix));
-        assert!(message.ends_with("no requests were made"));
+    fn run_is_implemented() {
+        assert!(Command::Run.is_implemented());
+        assert_eq!(unfinished(Command::Run), None);
     }
 
     #[test]
     fn unfinished_is_a_std_error() {
-        let error = unfinished(Command::Run).expect("run is unfinished");
+        let error = Unfinished {
+            command: Command::Run,
+        };
+        assert_eq!(error.command(), Command::Run);
+        assert!(error.to_string().ends_with("no requests were made"));
         let error: Box<dyn std::error::Error> = Box::new(error);
         assert!(error.to_string().contains("not implemented"));
     }
