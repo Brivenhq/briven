@@ -2,7 +2,7 @@
   "minutes": 480,
   "maxAssignments": 45,
   "maxTokens": 3000000,
-  "providerSeconds": 600,
+  "providerSeconds": 1800,
   "roles": {
     "lead-architect": "codex",
     "software-engineer": "claude",
@@ -34,10 +34,10 @@
       ]
     },
     {
-      "id": "contract-review-002",
+      "id": "contract-review-003",
       "approved": true,
       "milestone": "M1",
-      "goal": "Contract semantics only per ROADMAP M1 and SPEC. Strict JSON v1 validation, pointers, pure assertions, example, invalid cases, CLI validate and failure tests with no transport. Document numeric semantics. Preserve approved foundation. No M2. Report rules: summary one line under 800 characters; put plan details in at most 8 single-line findings; never write the words token, password or api key directly followed by a colon or equals sign.",
+      "goal": "Contract semantics only per ROADMAP M1 and SPEC. Strict JSON v1 validation, pointers, pure assertions, example, invalid cases, CLI validate and failure tests with no transport. Document numeric semantics. Preserve approved foundation. No M2. Founder already declared and locked serde (derive) and serde_json in crates/contract only; use them, do not add or change any other dependency or edit Cargo.lock. Report rules: summary one line under 800 characters; put plan details in at most 8 single-line findings; never write the words token, password or api key directly followed by a colon or equals sign.",
       "files": [
         "Cargo.toml",
         "Cargo.lock",
