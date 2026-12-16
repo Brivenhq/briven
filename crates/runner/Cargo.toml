@@ -1,0 +1,9 @@
+[package]
+name = "invariant-runner"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Invariant workflow runner (M0 foundation)"
+
+[dependencies]
+invariant-contract = { path = "../contract" }

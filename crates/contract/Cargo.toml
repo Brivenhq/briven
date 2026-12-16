@@ -1,0 +1,8 @@
+[package]
+name = "invariant-contract"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Invariant contract format types (M0 foundation)"
+
+[dependencies]

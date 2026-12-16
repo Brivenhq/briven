@@ -1,0 +1,13 @@
+[package]
+name = "invariant"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Invariant command-line interface (M0 foundation)"
+
+[[bin]]
+name = "invariant"
+path = "src/main.rs"
+
+[dependencies]
+invariant-runner = { path = "../runner" }

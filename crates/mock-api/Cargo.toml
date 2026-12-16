@@ -1,0 +1,12 @@
+[package]
+name = "invariant-mock"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Invariant local demonstration API fixture (M0 foundation)"
+
+[[bin]]
+name = "invariant-mock"
+path = "src/main.rs"
+
+[dependencies]
