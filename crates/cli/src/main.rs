@@ -1,19 +1,33 @@
 //! `invariant` command-line interface.
 //!
-//! M0 foundation: `--help` and `--version` work. `validate` (M1) and `run` (M2)
-//! are explicitly unfinished and exit with a usage error without reading files
-//! or making requests.
+//! M1: `--help`, `--version` and `validate <file>` work. `validate` reads a
+//! bounded file, validates the complete contract and exits 0 (valid) or 2
+//! (invalid, unreadable or usage error) without making any requests. `run`
+//! (M2) remains explicitly unfinished.
+//!
+//! Arguments stay OS strings. A contract path is opened exactly as given, even
+//! when it is not valid Unicode, so it can never be redirected to a different
+//! file by lossy conversion.
 
+use std::ffi::OsString;
 use std::io::{self, Write};
+use std::path::Path;
 use std::process::ExitCode;
 
-use invariant_runner::{describe, unfinished, Command};
+use invariant_runner::{describe, load_contract, unfinished, Command, LoadError};
+use invariant_runner::{Contract, Unfinished, ValidationError, MAX_CONTRACT_BYTES};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SUCCESS_EXIT: u8 = 0;
 const USAGE_EXIT: u8 = 2;
+const INVALID_EXIT: u8 = 2;
 const OUTPUT_ERROR_EXIT: u8 = 3;
 const UNRECOGNIZED: &str = "error: unrecognized command or option; see `invariant --help`\n";
+const VALIDATE_USAGE: &str =
+    "error: `validate` expects exactly one contract file path; see `invariant --help`\n";
+const UNREADABLE: &str = "error: the contract file could not be read; nothing was validated\n";
+
+type Loader<'a> = &'a dyn Fn(&Path) -> Result<Contract, LoadError>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Outcome {
@@ -38,13 +52,20 @@ impl Outcome {
             stderr,
         }
     }
+
+    fn invalid(stderr: String) -> Self {
+        Self {
+            code: INVALID_EXIT,
+            stdout: String::new(),
+            stderr,
+        }
+    }
 }
 
 fn help_text() -> String {
-    let validate = Command::Validate.planned_milestone();
     let run = Command::Run.planned_milestone();
     let lines = [
-        format!("invariant {VERSION} - local API contract runner (M0 foundation)"),
+        format!("invariant {VERSION} - local API contract runner (M1 contract validation)"),
         String::new(),
         String::from("Usage:"),
         String::from("  invariant <command> [arguments]"),
@@ -52,10 +73,13 @@ fn help_text() -> String {
         String::from("  invariant --version | -V"),
         String::new(),
         String::from("Commands:"),
-        format!("  validate <file>  Unfinished (planned for {validate}); exits 2"),
+        format!("  validate <file>  Validate a contract file (at most {MAX_CONTRACT_BYTES} bytes)"),
         format!("  run <file>       Unfinished (planned for {run}); exits 2"),
         String::new(),
-        String::from("Exit codes: 0 help/version, 2 usage or unfinished, 3 output failure"),
+        String::from("Exit codes:"),
+        String::from("  0  help, version or valid contract"),
+        String::from("  2  usage error, invalid or unreadable contract, or unfinished command"),
+        String::from("  3  output failure"),
     ];
     let mut text = lines.join("\n");
     text.push('\n');
@@ -74,28 +98,66 @@ fn extra_arguments(flag: &str) -> Outcome {
     Outcome::usage_error(format!("error: {flag} takes no further arguments\n"))
 }
 
-fn unfinished_command(command: Command) -> Outcome {
-    Outcome::usage_error(format!("error: {}\n", unfinished(command)))
+fn unfinished_command(error: Unfinished) -> Outcome {
+    Outcome::usage_error(format!("error: {error}\n"))
 }
 
 fn unrecognized() -> Outcome {
     Outcome::usage_error(UNRECOGNIZED.to_string())
 }
 
-fn dispatch(args: &[String]) -> Outcome {
+fn valid_report(contract: &Contract) -> String {
+    let id = contract.id();
+    let steps = contract.steps().len();
+    format!("valid: contract `{id}` with {steps} step(s)\n")
+}
+
+fn invalid_report(error: &ValidationError) -> String {
+    let mut report = String::from("error: contract is invalid\n");
+    for issue in error.issues() {
+        report.push_str("  - ");
+        report.push_str(&issue.to_string());
+        report.push('\n');
+    }
+    if error.truncated() {
+        report.push_str("  - further issues were omitted\n");
+    }
+    report
+}
+
+fn validate_command(rest: &[OsString], load: Loader<'_>) -> Outcome {
+    let [path] = rest else {
+        return Outcome::usage_error(VALIDATE_USAGE.to_string());
+    };
+    match load(Path::new(path)) {
+        Ok(contract) => Outcome::success(valid_report(&contract)),
+        Err(LoadError::Unreadable) => Outcome::invalid(UNREADABLE.to_string()),
+        Err(LoadError::Invalid(error)) => Outcome::invalid(invalid_report(&error)),
+    }
+}
+
+fn dispatch_with(args: &[OsString], load: Loader<'_>) -> Outcome {
     let Some(first) = args.first() else {
         return missing_command();
     };
+    let Some(name) = first.to_str() else {
+        return unrecognized();
+    };
     let has_extra = args.len() > 1;
-    match first.as_str() {
+    match name {
         "-h" | "--help" if !has_extra => Outcome::success(help_text()),
         "-V" | "--version" if !has_extra => Outcome::success(version_text()),
-        "-h" | "--help" | "-V" | "--version" => extra_arguments(first),
-        name => match Command::parse(name) {
-            Some(command) => unfinished_command(command),
+        "-h" | "--help" | "-V" | "--version" => extra_arguments(name),
+        _ => match Command::parse(name) {
+            Some(Command::Validate) => validate_command(&args[1..], load),
+            Some(command) => unfinished(command).map_or_else(unrecognized, unfinished_command),
             None => unrecognized(),
         },
     }
+}
+
+fn dispatch(args: &[OsString]) -> Outcome {
+    dispatch_with(args, &load_contract)
 }
 
 fn emit(outcome: &Outcome) -> io::Result<()> {
@@ -113,10 +175,7 @@ fn emit(outcome: &Outcome) -> io::Result<()> {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args_os()
-        .skip(1)
-        .map(|arg| arg.to_string_lossy().into_owned())
-        .collect();
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let outcome = dispatch(&args);
     match emit(&outcome) {
         Ok(()) => ExitCode::from(outcome.code),
@@ -128,14 +187,62 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
-    fn args(values: &[&str]) -> Vec<String> {
-        values.iter().copied().map(String::from).collect()
+    use std::cell::RefCell;
+
+    use invariant_runner::validate_bytes;
+
+    const MINIMAL: &str = r#"{"version": 1, "id": "ping", "target": "local-demo", "steps": [
+        {"id": "get", "method": "GET", "path": "/health",
+         "assertions": [{"op": "status_is", "expected": 200}]}]}"#;
+
+    fn args(values: &[&str]) -> Vec<OsString> {
+        values.iter().copied().map(OsString::from).collect()
+    }
+
+    #[cfg(windows)]
+    fn non_unicode(prefix: &str) -> OsString {
+        use std::os::windows::ffi::OsStringExt;
+        let mut wide: Vec<u16> = prefix.encode_utf16().collect();
+        wide.push(0xD800);
+        OsString::from_wide(&wide)
+    }
+
+    #[cfg(unix)]
+    fn non_unicode(prefix: &str) -> OsString {
+        use std::os::unix::ffi::OsStringExt;
+        let mut bytes = prefix.as_bytes().to_vec();
+        bytes.push(0xff);
+        OsString::from_vec(bytes)
+    }
+
+    fn load_text(text: &str) -> Result<Contract, LoadError> {
+        validate_bytes(text.as_bytes()).map_err(LoadError::Invalid)
+    }
+
+    fn valid_loader(_: &Path) -> Result<Contract, LoadError> {
+        load_text(MINIMAL)
+    }
+
+    fn wrong_target_loader(_: &Path) -> Result<Contract, LoadError> {
+        load_text(&MINIMAL.replace("local-demo", "production"))
+    }
+
+    fn canary_loader(_: &Path) -> Result<Contract, LoadError> {
+        load_text(&MINIMAL.replace("\"target\"", "\"canary_field_xyz\": 1, \"target\""))
+    }
+
+    fn unreadable_loader(_: &Path) -> Result<Contract, LoadError> {
+        Err(LoadError::Unreadable)
+    }
+
+    fn must_not_load(_: &Path) -> Result<Contract, LoadError> {
+        panic!("the loader must not be called")
     }
 
     #[test]
     fn long_help_succeeds_on_stdout() {
         let outcome = dispatch(&args(&["--help"]));
-        let validate = "validate <file>  Unfinished (planned for M1)";
+        let validate = "validate <file>  Validate a contract file (at most 65536 bytes)";
         let run = "run <file>       Unfinished (planned for M2)";
         assert_eq!(outcome.code, 0);
         assert!(outcome.stdout.starts_with("invariant 0.1.0"));
@@ -176,25 +283,90 @@ mod tests {
     }
 
     #[test]
-    fn validate_is_explicitly_unfinished() {
-        let outcome = dispatch(&args(&["validate", "contract.json"]));
-        let expected = "`validate` is not implemented yet (planned for M1)";
-        assert_eq!(outcome.code, 2);
-        assert!(outcome.stdout.is_empty());
-        assert!(outcome.stderr.contains(expected));
-        assert!(outcome.stderr.contains("no contract was read"));
+    fn validate_reports_valid_contract_on_stdout() {
+        let outcome = dispatch_with(&args(&["validate", "c.json"]), &valid_loader);
+        assert_eq!(outcome.code, 0);
+        assert_eq!(outcome.stdout, "valid: contract `ping` with 1 step(s)\n");
+        assert!(outcome.stderr.is_empty());
     }
 
     #[test]
-    fn validate_without_path_is_still_unfinished() {
-        let outcome = dispatch(&args(&["validate"]));
+    fn validate_reports_invalid_contract_with_exit_2() {
+        let outcome = dispatch_with(&args(&["validate", "c.json"]), &wrong_target_loader);
         assert_eq!(outcome.code, 2);
-        assert!(outcome.stderr.contains("not implemented yet"));
+        assert!(outcome.stdout.is_empty());
+        assert!(outcome.stderr.starts_with("error: contract is invalid\n"));
+        let issue = "  - field /target: target must be `local-demo`\n";
+        assert!(outcome.stderr.contains(issue));
+        assert!(!outcome.stderr.contains("production"));
+    }
+
+    #[test]
+    fn invalid_report_does_not_echo_input() {
+        let outcome = dispatch_with(&args(&["validate", "c.json"]), &canary_loader);
+        assert_eq!(outcome.code, 2);
+        assert!(outcome.stderr.contains("unknown field"));
+        assert!(!outcome.stderr.contains("canary"));
+    }
+
+    #[test]
+    fn unreadable_contract_exits_2() {
+        let outcome = dispatch_with(&args(&["validate", "c.json"]), &unreadable_loader);
+        assert_eq!(outcome.code, 2);
+        assert!(outcome.stdout.is_empty());
+        assert_eq!(outcome.stderr, UNREADABLE);
+    }
+
+    #[test]
+    fn missing_file_is_unreadable_with_real_loader() {
+        let path = "invariant-cli-test-file-that-does-not-exist.json";
+        let outcome = dispatch(&args(&["validate", path]));
+        assert_eq!(outcome.code, 2);
+        assert_eq!(outcome.stderr, UNREADABLE);
+        assert!(!outcome.stderr.contains(path));
+    }
+
+    #[cfg(any(windows, unix))]
+    #[test]
+    fn validate_passes_non_unicode_paths_through_unchanged() {
+        let raw = non_unicode("contract-");
+        assert!(raw.to_str().is_none());
+        let lossy = OsString::from(raw.to_string_lossy().into_owned());
+        assert_ne!(lossy, raw);
+        let seen = RefCell::new(None);
+        let record = |path: &Path| {
+            *seen.borrow_mut() = Some(path.as_os_str().to_os_string());
+            valid_loader(path)
+        };
+        let values = vec![OsString::from("validate"), raw.clone()];
+        let outcome = dispatch_with(&values, &record);
+        assert_eq!(outcome.code, 0);
+        assert_eq!(seen.into_inner(), Some(raw));
+    }
+
+    #[cfg(any(windows, unix))]
+    #[test]
+    fn non_unicode_command_is_unrecognized() {
+        let outcome = dispatch_with(&[non_unicode("validate")], &must_not_load);
+        assert_eq!(outcome.code, 2);
+        assert!(outcome.stdout.is_empty());
+        assert_eq!(outcome.stderr, UNRECOGNIZED);
+    }
+
+    #[test]
+    fn validate_requires_exactly_one_path() {
+        for values in [&["validate"][..], &["validate", "a.json", "b.json"][..]] {
+            let outcome = dispatch_with(&args(values), &must_not_load);
+            assert_eq!(outcome.code, 2);
+            assert!(outcome.stdout.is_empty());
+            assert_eq!(outcome.stderr, VALIDATE_USAGE);
+        }
     }
 
     #[test]
     fn run_is_explicitly_unfinished_and_emits_no_json() {
-        let outcome = dispatch(&args(&["run", "contract.json", "--format", "json"]));
+        let values = args(&["run", "contract.json", "--format", "json"]);
+        let outcome = dispatch_with(&values, &must_not_load);
         let expected = "`run` is not implemented yet (planned for M2)";
         assert_eq!(outcome.code, 2);
         assert!(outcome.stdout.is_empty());
@@ -203,12 +375,10 @@ mod tests {
     }
 
     #[test]
-    fn unfinished_commands_never_report_pass_or_assertion_failure() {
-        for name in ["validate", "run"] {
-            let outcome = dispatch(&args(&[name]));
-            assert_ne!(outcome.code, 0);
-            assert_ne!(outcome.code, 1);
-        }
+    fn unfinished_run_never_reports_pass_or_assertion_failure() {
+        let outcome = dispatch_with(&args(&["run"]), &must_not_load);
+        assert_ne!(outcome.code, 0);
+        assert_ne!(outcome.code, 1);
     }
 
     #[test]

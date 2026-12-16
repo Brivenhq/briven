@@ -34,10 +34,10 @@
       ]
     },
     {
-      "id": "contract-review-005",
+      "id": "contract-review-006",
       "approved": true,
       "milestone": "M1",
-      "goal": "Contract semantics only per ROADMAP M1 and SPEC. Strict JSON v1 validation, pointers, pure assertions, example, invalid cases, CLI validate and failure tests with no transport. Document numeric semantics. Preserve approved foundation. No M2. Founder already declared and locked serde (derive) and serde_json in crates/contract only; use them, do not add or change any other dependency or edit Cargo.lock. Report rules: summary one line under 800 characters; put plan details in at most 8 single-line findings; never write the words token, password or api key directly followed by a colon or equals sign.",
+      "goal": "Finish M1 from the committed work in progress, which already passes fmt, clippy and locked tests. Required fix from security review: in crates/runner, reject Windows network and device paths (\\\\server\\share, \\\\?\\UNC\\, \\\\.\\ and \\\\?\\ prefixes, also with forward slashes) before any file open, with synthetic tests that need no network. Reviewers must review every M1 file in full, because the baseline commit is unreviewed work in progress. Make only changes needed for the fix and for valid review findings. No M2. Founder already declared and locked serde (derive) and serde_json in crates/contract only; do not add or change any other dependency or edit Cargo.lock. Report rules: summary one line under 800 characters; put plan details in at most 8 single-line findings; never write the words token, password or api key directly followed by a colon or equals sign.",
       "files": [
         "Cargo.toml",
         "Cargo.lock",

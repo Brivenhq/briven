@@ -1,20 +1,28 @@
 //! Workflow runner for Invariant.
 //!
-//! M0 foundation only: this crate names the commands the runner will provide and
-//! reports them as unfinished. There is no transport, no file reading and no
-//! network access. Contract validation arrives in M1 and execution in M2.
+//! M1: the runner exposes bounded contract loading and validation on top of
+//! `invariant-contract`. Loading reads at most one byte more than the contract
+//! size limit, validates the complete contract and never performs network
+//! access. Workflow execution, transport and `run` are planned for M2 and
+//! remain unfinished.
 
 use std::fmt;
+use std::fs::File;
+use std::io::{self, Read};
+use std::path::Path;
 
-use invariant_contract::format_label;
+use invariant_contract::{format_label, parse_contract};
+
+pub use invariant_contract::validation::MAX_CONTRACT_BYTES;
+pub use invariant_contract::{Contract, Issue, IssueKind, ValidationError};
 
 /// Version of this runner crate.
 pub const RUNNER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Commands the runner is planned to support.
+/// Commands the runner provides or plans to provide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
-    /// Validate a contract file (planned for M1).
+    /// Validate a contract file (implemented in M1).
     Validate,
     /// Run a contract against the local demo target (planned for M2).
     Run,
@@ -38,12 +46,17 @@ impl Command {
         }
     }
 
-    /// The roadmap milestone planned to implement this command.
+    /// The roadmap milestone that implements this command.
     pub fn planned_milestone(self) -> &'static str {
         match self {
             Self::Validate => "M1",
             Self::Run => "M2",
         }
+    }
+
+    /// Whether this build implements the command.
+    pub fn is_implemented(self) -> bool {
+        matches!(self, Self::Validate)
     }
 }
 
@@ -62,10 +75,7 @@ impl Unfinished {
 
 impl fmt::Display for Unfinished {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let effect = match self.command {
-            Command::Validate => "no contract was read",
-            Command::Run => "no contract was read and no requests were made",
-        };
+        let effect = "no contract was read and no requests were made";
         let name = self.command.name();
         let milestone = self.command.planned_milestone();
         let status = format!("`{name}` is not implemented yet (planned for {milestone})");
@@ -75,10 +85,14 @@ impl fmt::Display for Unfinished {
 
 impl std::error::Error for Unfinished {}
 
-/// Reports that `command` is unfinished. In M0 every command is unfinished;
-/// nothing is read, executed or sent.
-pub fn unfinished(command: Command) -> Unfinished {
-    Unfinished { command }
+/// Reports that `command` is unfinished, or `None` if this build implements it.
+/// Nothing is read, executed or sent.
+pub fn unfinished(command: Command) -> Option<Unfinished> {
+    if command.is_implemented() {
+        None
+    } else {
+        Some(Unfinished { command })
+    }
 }
 
 /// Describes this runner and the contract format it targets.
@@ -87,9 +101,103 @@ pub fn describe() -> String {
     format!("invariant-runner {RUNNER_VERSION}, {format}")
 }
 
+/// Why a contract file could not be loaded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoadError {
+    /// The file could not be opened or read. OS details are not exposed.
+    Unreadable,
+    /// The bytes were read but are not a valid contract.
+    Invalid(ValidationError),
+}
+
+impl fmt::Display for LoadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unreadable => f.write_str("the contract file could not be read"),
+            Self::Invalid(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+impl std::error::Error for LoadError {}
+
+/// Reads at most `MAX_CONTRACT_BYTES + 1` bytes, so oversized input is
+/// detected without reading it all.
+pub fn read_bounded<R: Read>(reader: R) -> io::Result<Vec<u8>> {
+    let limit = MAX_CONTRACT_BYTES as u64 + 1;
+    let mut bytes = Vec::new();
+    reader.take(limit).read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// Validates contract bytes completely. Performs no I/O.
+pub fn validate_bytes(bytes: &[u8]) -> Result<Contract, ValidationError> {
+    parse_contract(bytes)
+}
+
+/// Reads a bounded contract file and validates it completely.
+pub fn load_contract(path: &Path) -> Result<Contract, LoadError> {
+    let file = File::open(path).map_err(|_| LoadError::Unreadable)?;
+    let bytes = read_bounded(file).map_err(|_| LoadError::Unreadable)?;
+    validate_bytes(&bytes).map_err(LoadError::Invalid)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use std::fs::{self, OpenOptions};
+    use std::io::{self, Cursor, ErrorKind, Write};
+    use std::path::{Path, PathBuf};
+
+    const MINIMAL: &str = r#"{"version": 1, "id": "ping", "target": "local-demo", "steps": [
+        {"id": "get", "method": "GET", "path": "/health",
+         "assertions": [{"op": "status_is", "expected": 200}]}]}"#;
+    const MAX_TEMP_ATTEMPTS: u32 = 100;
+
+    fn temp_path(label: &str) -> PathBuf {
+        let name = format!("invariant-runner-{label}-{}.json", std::process::id());
+        std::env::temp_dir().join(name)
+    }
+
+    /// Creates `path` only if it does not exist yet; never replaces a file.
+    /// If writing fails, removes only the file this call created.
+    fn create_exclusive(path: &Path, bytes: &[u8]) -> io::Result<()> {
+        let written = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)?
+            .write_all(bytes);
+        if written.is_err() {
+            let _ = fs::remove_file(path);
+        }
+        written
+    }
+
+    /// A temp file created by this test; only that file is removed on drop.
+    struct TempFile {
+        path: PathBuf,
+    }
+
+    impl TempFile {
+        fn new(label: &str, bytes: &[u8]) -> Self {
+            for attempt in 0..MAX_TEMP_ATTEMPTS {
+                let path = temp_path(&format!("{label}-{attempt}"));
+                match create_exclusive(&path, bytes) {
+                    Ok(()) => return Self { path },
+                    Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
+                    Err(error) => panic!("temp file could not be created: {error}"),
+                }
+            }
+            panic!("no unused temp file name was found");
+        }
+    }
+
+    impl Drop for TempFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.path);
+        }
+    }
 
     #[test]
     fn parses_known_commands() {
@@ -120,16 +228,17 @@ mod tests {
     }
 
     #[test]
-    fn validate_is_reported_unfinished() {
-        let error = unfinished(Command::Validate);
-        let expected = "`validate` is not implemented yet (planned for M1); no contract was read";
-        assert_eq!(error.command(), Command::Validate);
-        assert_eq!(error.to_string(), expected);
+    fn validate_is_implemented() {
+        assert!(Command::Validate.is_implemented());
+        assert_eq!(unfinished(Command::Validate), None);
     }
 
     #[test]
     fn run_is_reported_unfinished_without_requests() {
-        let message = unfinished(Command::Run).to_string();
+        assert!(!Command::Run.is_implemented());
+        let error = unfinished(Command::Run).expect("run is unfinished");
+        assert_eq!(error.command(), Command::Run);
+        let message = error.to_string();
         let prefix = "`run` is not implemented yet (planned for M2)";
         assert!(message.starts_with(prefix));
         assert!(message.ends_with("no requests were made"));
@@ -137,7 +246,8 @@ mod tests {
 
     #[test]
     fn unfinished_is_a_std_error() {
-        let error: Box<dyn std::error::Error> = Box::new(unfinished(Command::Run));
+        let error = unfinished(Command::Run).expect("run is unfinished");
+        let error: Box<dyn std::error::Error> = Box::new(error);
         assert!(error.to_string().contains("not implemented"));
     }
 
@@ -147,5 +257,65 @@ mod tests {
         assert_eq!(RUNNER_VERSION, "0.1.0");
         assert_eq!(describe(), expected);
         assert!(describe().ends_with(&format_label()));
+    }
+
+    #[test]
+    fn read_bounded_stops_one_byte_past_the_limit() {
+        let input = vec![b' '; MAX_CONTRACT_BYTES + 100];
+        let bytes = read_bounded(Cursor::new(input)).expect("in-memory read");
+        assert_eq!(bytes.len(), MAX_CONTRACT_BYTES + 1);
+        assert!(validate_bytes(&bytes).unwrap_err().has(IssueKind::TooLarge));
+    }
+
+    #[test]
+    fn read_bounded_keeps_small_input_intact() {
+        let bytes = read_bounded(Cursor::new(MINIMAL.as_bytes())).expect("in-memory read");
+        assert_eq!(bytes, MINIMAL.as_bytes());
+    }
+
+    #[test]
+    fn validate_bytes_accepts_minimal_contract() {
+        let contract = validate_bytes(MINIMAL.as_bytes()).expect("valid");
+        assert_eq!(contract.id(), "ping");
+        assert_eq!(contract.steps().len(), 1);
+    }
+
+    #[test]
+    fn load_contract_reports_missing_file_as_unreadable() {
+        let path = temp_path("missing-absent");
+        assert!(!path.exists());
+        assert_eq!(load_contract(&path), Err(LoadError::Unreadable));
+        let message = LoadError::Unreadable.to_string();
+        assert_eq!(message, "the contract file could not be read");
+    }
+
+    #[test]
+    fn load_contract_reads_and_validates_a_file() {
+        let file = TempFile::new("valid", MINIMAL.as_bytes());
+        let loaded = load_contract(&file.path);
+        assert_eq!(loaded.expect("valid contract").id(), "ping");
+    }
+
+    #[test]
+    fn load_contract_reports_invalid_content() {
+        let file = TempFile::new("invalid", b"{}");
+        match load_contract(&file.path) {
+            Err(LoadError::Invalid(error)) => assert!(error.has(IssueKind::MissingField)),
+            other => panic!("expected invalid contract, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn temp_files_never_replace_existing_files() {
+        let foreign = temp_path("foreign-0");
+        create_exclusive(&foreign, b"foreign").expect("foreign file is created");
+        let mine = TempFile::new("foreign", b"mine");
+        assert_ne!(mine.path, foreign);
+        let error = create_exclusive(&foreign, b"overwrite").unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::AlreadyExists);
+        drop(mine);
+        let survived = fs::read(&foreign);
+        let _ = fs::remove_file(&foreign);
+        assert_eq!(survived.expect("foreign file survives"), b"foreign");
     }
 }

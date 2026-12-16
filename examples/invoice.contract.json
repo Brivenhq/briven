@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "invoice-roundtrip",
+  "target": "local-demo",
+  "steps": [
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/invoices",
+      "json": {"amount_minor": 1000, "currency": "usd"},
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount_minor", "expected": 1000},
+        {"op": "json_equals", "pointer": "/currency", "expected": "usd"}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/invoices/demo",
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals_capture", "pointer": "/amount_minor", "from": {"step": "create", "pointer": "/amount_minor"}},
+        {"op": "json_equals_capture", "pointer": "/id", "from": {"step": "create", "pointer": "/id"}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "invalid-example",
+  "target": "production-canary",
+  "steps": [
+    {
+      "id": "create",
+      "method": "PUT",
+      "path": "/invoices/../canary-admin",
+      "json": {"amount_minor": 1000, "currency": "usd"},
+      "assertions": [
+        {"op": "status_is", "expected": 700}
+      ]
+    },
+    {
+      "id": "create",
+      "method": "GET",
+      "path": "/invoices/demo",
+      "assertions": [
+        {"op": "json_equals_capture", "pointer": "amount_minor", "from": {"step": "later", "pointer": "/a~2"}}
+      ]
+    },
+    {
+      "id": "later",
+      "method": "GET",
+      "path": "/invoices/demo",
+      "assertions": [
+        {"op": "json_exists", "pointer": "/id", "from": {"step": "ghost", "pointer": "/id"}}
+      ]
+    }
+  ]
+}

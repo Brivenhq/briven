@@ -1,8 +1,41 @@
-//! Contract data types for Invariant.
+//! Contract format v1 for Invariant.
 //!
-//! M0 foundation only: this crate defines the identity of the contract format.
-//! Strict JSON deserialization, validation, JSON pointers and assertions are
-//! planned for M1 and are intentionally absent.
+//! This crate implements the M1 contract semantics from `docs/SPEC.md`:
+//!
+//! - [`validation`]: bounded, strict parsing of contract JSON into typed,
+//!   validated [`Contract`] values with sanitized [`ValidationError`]s.
+//! - [`pointer`]: RFC 6901 JSON Pointer syntax and resolution.
+//! - [`assertions`]: pure evaluation of the four v1 assertion operators.
+//!
+//! The crate performs no I/O, network access or code execution. Transport and
+//! workflow execution belong to the runner and are planned for M2.
+//!
+//! # JSON and numeric equality
+//!
+//! JSON values compare with `serde_json::Value` equality: structural and
+//! type-sensitive, with no string/number coercion. Objects compare without
+//! regard to key order; arrays compare element by element in order.
+//!
+//! Numbers keep the representation serde_json parses. A number written without
+//! a fraction or exponent is an integer; any number with a fraction or exponent
+//! is a 64-bit float. Integers equal only integers and floats equal only floats:
+//! `1` does not equal `1.0`, `1.0` equals `1.00`, and `1e2` equals `100.0` but
+//! not `100`. Integers outside the 64-bit range are parsed as floats and may
+//! lose precision.
+//!
+//! One exception: serde_json parses `-0` (no fraction or exponent) as the float
+//! negative zero, not as an integer. Floats compare by IEEE value, so `-0`
+//! equals `0.0` and `-0.0`, but does not equal the integer `0`.
+//!
+//! Monetary values in v1 are integers in minor units; decimal rounding is not
+//! part of v0.1.
+
+pub mod assertions;
+pub mod pointer;
+pub mod validation;
+
+pub use pointer::JsonPointer;
+pub use validation::{parse_contract, Contract, Issue, IssueKind, ValidationError};
 
 /// The only contract format version defined by SPEC v0.1.
 pub const FORMAT_VERSION: u32 = 1;
