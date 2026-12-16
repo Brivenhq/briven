@@ -1,0 +1,15 @@
+{
+  "minutes": 480,
+  "maxAssignments": 15,
+  "maxTokens": 250000,
+  "providerSeconds": 300,
+  "roles": {
+    "lead-architect": "codex",
+    "software-engineer": "codex",
+    "testing-engineer": "codex",
+    "documentation-engineer": "codex",
+    "code-reviewer": "codex",
+    "security-reviewer": "codex"
+  },
+  "approvals": []
+}

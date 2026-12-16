@@ -1,0 +1,15 @@
+{
+  "name": "invariant-engineering",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "autonomous": "node agents/autonomous.mjs run",
+    "autonomous:smoke": "node agents/autonomous.mjs smoke",
+    "autonomous:status": "node agents/autonomous.mjs status",
+    "autonomous:stop": "node agents/autonomous.mjs stop",
+    "test": "node --test agents/*.test.mjs"
+  }
+}
