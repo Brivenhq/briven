@@ -1,5 +1,5 @@
-//! End-to-end: the real `plumb` binary (located by Cargo through
-//! `CARGO_BIN_EXE_plumb`, never by a nested build) against the demo
+//! End-to-end: the real `plumb-api` binary (located by Cargo through
+//! `CARGO_BIN_EXE_plumb-api`, never by a nested build) against the demo
 //! fixture served in-process on a fresh loopback port per mode.
 use plumb_mock::Mode;
 use serde_json::Value;
@@ -74,7 +74,7 @@ fn run(addr: SocketAddr, json: bool) -> (Option<i32>, String) {
 }
 
 fn run_contract(contract: &str, addr: SocketAddr, json: bool) -> (Option<i32>, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_plumb"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_plumb-api"));
     command.args(["run", contract, "--base-url", &format!("http://{addr}")]);
     if json {
         command.args(["--format", "json"]);

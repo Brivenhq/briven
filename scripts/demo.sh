@@ -12,9 +12,9 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 if [ "${1:-}" != "--no-build" ]; then
-  cargo build --locked -p plumb-cli -p plumb-mock
+  cargo build --locked -p plumb-api-cli -p plumb-mock
 fi
-cli=target/debug/plumb
+cli=target/debug/plumb-api
 mock=target/debug/plumb-mock
 
 # name|contract|regressed mode
@@ -56,7 +56,7 @@ run_scenario() {
   fi
   echo
   echo "== $mode: plumb-mock at $origin"
-  echo "> plumb run $contract --base-url $origin"
+  echo "> plumb-api run $contract --base-url $origin"
   set +e
   "$cli" run "$contract" --base-url "$origin"
   code=$?

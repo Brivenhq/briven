@@ -23,7 +23,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace --locked
 
-  # Build plumb and plumb-mock and run the demo script: every scenario against a
+  # Build plumb-api and plumb-mock and run the demo script: every scenario against a
   # healthy and a regressed mock. Loopback only; the script fails unless each
   # healthy run exits 0 and each regressed run exits 1.
   demo:

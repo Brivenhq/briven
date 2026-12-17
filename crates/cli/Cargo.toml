@@ -1,5 +1,5 @@
 [package]
-name = "plumb-cli"
+name = "plumb-api-cli"
 version = "0.1.0"
 edition = "2021"
 publish = false
@@ -7,7 +7,7 @@ description = "Plumb command-line interface"
 license = "MIT OR Apache-2.0"
 
 [[bin]]
-name = "plumb"
+name = "plumb-api"
 path = "src/main.rs"
 
 [dependencies]

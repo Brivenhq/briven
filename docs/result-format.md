@@ -1,6 +1,6 @@
 # Result format v1
 
-`plumb run <contract.json> --format json` writes exactly one JSON document, followed by a newline, to stdout on every run outcome once the arguments have been parsed. Usage errors in the arguments go to stderr instead, with exit 2 and no JSON document. The default `--format text` output is for people. It is not covered by the stability promise below.
+`plumb-api run <contract.json> --format json` writes exactly one JSON document, followed by a newline, to stdout on every run outcome once the arguments have been parsed. Usage errors in the arguments go to stderr instead, with exit 2 and no JSON document. The default `--format text` output is for people. It is not covered by the stability promise below.
 
 This document describes runner `0.1.0` (`schema_version` 1). SPEC section 5 is authoritative where they differ.
 
@@ -120,7 +120,7 @@ Reasons are fixed English strings chosen by the runner. They never contain input
 | Where | Status | Reason |
 | --- | --- | --- |
 | run | `invalid` | `contract file unreadable`: missing, a directory, unreadable, or a network, device or verbatim path |
-| run | `invalid` | `invalid contract`: over 65,536 bytes or not a valid v1 contract (`plumb validate <file>` lists the issues) |
+| run | `invalid` | `invalid contract`: over 65,536 bytes or not a valid v1 contract (`plumb-api validate <file>` lists the issues) |
 | run | `invalid` | `forbidden origin`: `--base-url` is not `http://127.0.0.1:<port>` or `http://[::1]:<port>` |
 | run and step | `execution_error` | `connection failed` |
 | run and step | `execution_error` | `request timed out` (5 seconds per request) |

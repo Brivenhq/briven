@@ -19,7 +19,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 $root = Split-Path -Parent $PSScriptRoot
 $exe = if ($env:OS -eq 'Windows_NT') { '.exe' } else { '' }
-$cli = Join-Path $root "target/debug/plumb$exe"
+$cli = Join-Path $root "target/debug/plumb-api$exe"
 $mock = Join-Path $root "target/debug/plumb-mock$exe"
 
 $scenarios = @(
@@ -48,7 +48,7 @@ function Invoke-Scenario([string]$Mode, [string]$Contract) {
         }
         Write-Host ""
         Write-Host "== $($Mode): plumb-mock at $origin"
-        Write-Host "> plumb run $Contract --base-url $origin"
+        Write-Host "> plumb-api run $Contract --base-url $origin"
         & $cli run (Join-Path $root $Contract) --base-url $origin | Out-Host
         $code = $LASTEXITCODE
         Write-Host "exit code: $code"
@@ -66,7 +66,7 @@ function Invoke-Scenario([string]$Mode, [string]$Contract) {
 Push-Location $root
 try {
     if (-not $NoBuild) {
-        cargo build --locked -p plumb-cli -p plumb-mock
+        cargo build --locked -p plumb-api-cli -p plumb-mock
         if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
     }
     foreach ($path in @($cli, $mock)) {

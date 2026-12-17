@@ -27,7 +27,7 @@ docs/
 crates/
   contract/       # data types, strict validation, selectors, assertions
   runner/         # workflow execution and injectable transport
-  cli/            # package plumb-cli, binary plumb
+  cli/            # package plumb-api-cli, binary plumb-api
   mock-api/       # local controlled demonstration, later kept as test fixture
 examples/
   invoice.contract.json
@@ -93,8 +93,8 @@ The mock stores a single test invoice in memory per instance. Healthy GET return
 5. Produce versioned result, sanitize errors, discard raw bodies after evaluation. No real customer data in fixtures. Cancellation releases resources and exits without a pass.
 
 ## 5. CLI and result contract
-- `plumb validate <contract.json>`: 0 valid, 2 invalid.
-- `plumb run <contract.json> [--base-url <loopback-origin>] [--format text|json]`: 0 pass, 1 assertion failure, 2 invalid input/usage, 3 execution error. JSON mode emits exactly one JSON document to stdout on all run outcomes after successful argument parsing; parser usage errors may emit stderr. Logs and diagnostics on stderr. Default human text lists step IDs, failed operator, pointer, reason and run summary. No colored output unless supported; no color in JSON. `--help`, `--version`.
+- `plumb-api validate <contract.json>`: 0 valid, 2 invalid.
+- `plumb-api run <contract.json> [--base-url <loopback-origin>] [--format text|json]`: 0 pass, 1 assertion failure, 2 invalid input/usage, 3 execution error. JSON mode emits exactly one JSON document to stdout on all run outcomes after successful argument parsing; parser usage errors may emit stderr. Logs and diagnostics on stderr. Default human text lists step IDs, failed operator, pointer, reason and run summary. No colored output unless supported; no color in JSON. `--help`, `--version`.
 - `plumb-mock --mode healthy|regression|duplicate-replay --port 8089`: local-only bind, deterministic fixture; no external effects.
 
 Result v1 fields: `schema_version`, `run_id` (UUID), `contract_id` (nullable for invalid input), `contract_sha256` (hash exact input bytes when read successfully), `started_at`, `duration_ms`, `status` (`passed`, `assertion_failed`, `invalid`, `execution_error`), `steps` (ordered list of ID, status, duration, assertions with operator, pointer if relevant, outcome, sanitized reason). No body, headers, or credentials; actual and expected values omitted by default, not merely redacted by keyword. Unknown errors converted to fixed categories. Evidence includes contract hash, runner version, environment label, timestamp; it describes an observation, not cryptographic proof of provider behavior. JSON invalid errors contain generic validation reason without echoing raw inputs. Exit code and result status agree. No secrets in command arguments.

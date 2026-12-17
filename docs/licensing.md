@@ -68,13 +68,13 @@ Alternatives considered:
 
 Separate decisions that a license does not settle:
 
-- **Trademark and names.** The name "Plumb" (formerly Invariant) has not been cleared (SPEC section 1). The crates.io name `plumb` already belongs to another project, which is why the CLI package is `plumb-cli` while the binary is `plumb`. No license grants trademark rights. Clear the name, including registry and domain conflicts, before any branding.
+- **Trademark and names.** The name "Plumb" (formerly Invariant) has not been cleared (SPEC section 1). The CLI package `plumb-api-cli` builds `plumb-api` to avoid a command collision with a design-system linter. No license grants trademark rights. Clear the name, including registry and domain conflicts, before any branding.
 - **Contributions.** Decide between a Developer Certificate of Origin and a contributor license agreement before accepting outside contributions.
 - **The contract format specification.** Consider a documentation license such as CC-BY-4.0 for the format text, so third parties can implement it.
 
 ## Full inventory
 
-"Platforms" shows where the crate is compiled: Windows (`x86_64-pc-windows-gnu`), Linux (`x86_64-unknown-linux-gnu`) and macOS (`aarch64-apple-darwin`). "Direct" names the workspace packages that depend on the crate directly. `(dev)` marks a test-only dependency. The `plumb-cli` package also has a test-only dependency on the workspace's own `plumb-mock`, which is not listed because it is not external.
+"Platforms" shows where the crate is compiled: Windows (`x86_64-pc-windows-gnu`), Linux (`x86_64-unknown-linux-gnu`) and macOS (`aarch64-apple-darwin`). "Direct" names the workspace packages that depend on the crate directly. `(dev)` marks a test-only dependency. The `plumb-api-cli` package also has a test-only dependency on the workspace's own `plumb-mock`, which is not listed because it is not external.
 
 | Crate | Version | Declared license | Relationship | Platforms |
 | --- | --- | --- | --- | --- |
@@ -139,7 +139,7 @@ Separate decisions that a license does not settle:
 | `serde` | 1.0.230 | `MIT OR Apache-2.0` | direct: `plumb-contract`, `plumb-mock`, `plumb-runner` | all three |
 | `serde_core` | 1.0.230 | `MIT OR Apache-2.0` | transitive | all three |
 | `serde_derive` | 1.0.230 | `MIT OR Apache-2.0` | transitive | all three |
-| `serde_json` | 1.0.157 | `MIT OR Apache-2.0` | direct: `plumb-cli`, `plumb-contract`, `plumb-mock`, `plumb-runner` | all three |
+| `serde_json` | 1.0.157 | `MIT OR Apache-2.0` | direct: `plumb-api-cli`, `plumb-contract`, `plumb-mock`, `plumb-runner` | all three |
 | `serde_path_to_error` | 0.1.20 | `MIT OR Apache-2.0` | transitive | all three |
 | `sha2` | 0.11.3 | `MIT OR Apache-2.0` | direct: `plumb-runner` | all three |
 | `signal-hook-registry` | 1.4.9 | `MIT OR Apache-2.0` | transitive | Linux, macOS only |
@@ -154,7 +154,7 @@ Separate decisions that a license does not settle:
 | `time-core` | 0.1.9 | `MIT OR Apache-2.0` | transitive | all three |
 | `time-macros` | 0.2.32 | `MIT OR Apache-2.0` | transitive | all three |
 | `tinystr` | 0.8.5 | `Unicode-3.0` | transitive | all three |
-| `tokio` | 1.54.2 | `MIT` | direct: `plumb-cli`, `plumb-mock`, `plumb-runner`, `plumb-runner` (dev) | all three |
+| `tokio` | 1.54.2 | `MIT` | direct: `plumb-api-cli`, `plumb-mock`, `plumb-runner`, `plumb-runner` (dev) | all three |
 | `tokio-macros` | 2.7.2 | `MIT` | transitive | all three |
 | `tower` | 0.5.3 | `MIT` | transitive | all three |
 | `tower-http` | 0.6.11 | `MIT` | transitive | all three |

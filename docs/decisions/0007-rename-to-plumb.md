@@ -10,16 +10,18 @@ Founder decision, 2026-12-16. Local only, not pushed or published.
 | Package `invariant-contract`, crate `invariant_contract` | `plumb-contract`, `plumb_contract` |
 | Package `invariant-runner`, crate `invariant_runner` | `plumb-runner`, `plumb_runner` |
 | Package `invariant-mock`, binary `invariant-mock`, crate `invariant_mock` | `plumb-mock`, binary `plumb-mock`, crate `plumb_mock` |
-| Package `invariant`, binary `invariant` | Package `plumb-cli`, binary `plumb` |
-| Repository URLs | `https://github.com/plumb-hq/plumb` (repository `plumb` in the `plumb-hq` organization; the founder confirmed the organization is registered) |
+| Package `invariant`, binary `invariant` | Package `plumb-api-cli`, binary `plumb-api` |
+| Repository URLs | `https://github.com/Plumb-hq/plumb` (repository `plumb` in the `Plumb-hq` organization; the founder confirmed the organization is registered) |
 
-The crates.io name `plumb` belongs to another project. The CLI package is therefore `plumb-cli`, and the installed command is still `plumb` (`cargo install --path crates/cli`). No crate is published (`publish = false`).
+The final preview names supersede the initial CLI names. Install from the checkout with `cargo install --locked --path crates/cli`. All packages keep `publish = false`.
+
+The [Plumb design-system linter](https://github.com/aram-devdocs/plumb) already uses the package `plumb-cli` and the command `plumb`. We kept the Plumb brand and chose an API-specific command so the two tools can coexist. We ship no `plumb` alias.
 
 ## What did not change
 
 - Directory names (`crates/cli`, `crates/runner`, `crates/contract`, `crates/mock-api`), versions (0.1.0), dependencies and their versions. `Cargo.lock` was regenerated offline by Cargo, and its only change is the four workspace package names.
 - Contract format, semantics, validation messages, result v1 fields and values, and exit codes. No result or JSON field contains the product name. `runner_version` holds only the version (`0.1.0`). `environment` is `local-demo`.
-- Human-readable text changed with the name: help and version output (`plumb 0.1.0 (plumb-runner 0.1.0, contract format v1)`), usage errors (``see `plumb --help` ``), the text-mode hint (``run `plumb validate <file>` ``) and mock help. None of these are covered by the result stability promise.
+- Human-readable text changed with the name: help and version output (`plumb-api 0.1.0 (plumb-runner 0.1.0, contract format v1)`), usage errors (``see `plumb-api --help` ``), the text-mode hint (``run `plumb-api validate <file>` ``) and mock help. None of these are covered by the result stability promise.
 - The engineering controller is untouched: `agents/`, `.invariant-agents/`, the `/.invariant-agents/` ignore rule, and the Node package `invariant-engineering` in `package.json` and `package-lock.json`, which runs the controller's tests. `agents/autonomous.json` still describes the M0 goal with the old crate names, as a historical record.
 - Historical documents keep the old name where they describe the past: ADRs 0002–0006 (each now carries a one-line pointer to this ADR), the `START_HERE.md` M0 brief, and the handoff notes.
 

@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through GitHub's private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/plumb-hq/plumb/security/advisories/new>.
+Report vulnerabilities privately through GitHub's private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/Plumb-hq/plumb/security/advisories/new>.
 
 Do not open a public issue, pull request or discussion for a suspected vulnerability.
 
@@ -25,7 +25,7 @@ Plumb is a 0.1 developer preview with no published releases. Only the latest com
 
 ## Scope
 
-In scope: the `plumb` command and its libraries (`plumb-contract`, `plumb-runner`), for example:
+In scope: the `plumb-api` command and its libraries (`plumb-contract`, `plumb-runner`), for example:
 
 - a request that leaves loopback or reaches an origin the runner should reject,
 - reading a file that the contract path guards should reject,
