@@ -12,13 +12,13 @@ Founder decision, 2026-12-17. Local only, not pushed or published.
 | Package `plumb-mock`, binary `plumb-mock`, crate `plumb_mock` | `briven-mock`, binary `briven-mock`, crate `briven_mock` |
 | Package `plumb-api-cli`, binary `plumb-api` | Package `briven`, binary `briven` |
 | Repository URLs `https://github.com/Plumb-hq/plumb` | `https://github.com/briven-hq/briven` |
-| No website | `https://briven.dev` |
+| No website | `https://briven.dev` (owned by the founder) |
 
 The founder's instruction named the CLI's old names as `plumb-cli` and `plumb`. Those were the initial Plumb names; commit d1946f1 had already changed them to `plumb-api-cli` and `plumb-api` (ADR 0007). Both map to `briven`.
 
-The `-api` suffix existed only to avoid the Plumb design-system linter's `plumb` command (ADR 0007). It is dropped. The founder reported the crates.io name `briven` as available. No registry, domain or command-collision check was made from this repository (no external calls during local preview). All packages keep `publish = false`.
+The `-api` suffix existed only to avoid the Plumb design-system linter's `plumb` command (ADR 0007). It is dropped. The founder checked that the crates.io name `briven` is free. All packages keep `publish = false`.
 
-The `briven-hq` GitHub organization does not exist yet. The URLs in the README and in [SECURITY.md](../../SECURITY.md) point to where the repository will be. The vulnerability-report link works only once the repository exists and private vulnerability reporting is enabled (ADR 0008).
+The founder registered the `briven-hq` GitHub organization (renamed from `Plumb-hq`) and purchased briven.dev. The README and [SECURITY.md](../../SECURITY.md) use `https://github.com/briven-hq/briven`.
 
 Install from the checkout with `cargo install --locked --path crates/cli` and `cargo install --locked --path crates/mock-api`. Remove the binaries with `cargo uninstall briven briven-mock`.
 
@@ -35,4 +35,4 @@ Install from the checkout with `cargo install --locked --path crates/cli` and `c
 
 - Anyone with the Plumb preview installed should run `cargo uninstall plumb-api-cli plumb-mock`, then install the new binaries.
 - The name "Briven" has not been trademark-cleared. See [licensing.md](../licensing.md).
-- Creating the `briven-hq` organization and repository, enabling private vulnerability reporting there, and any crates.io publication remain separate founder actions.
+- Publishing the repository, enabling private vulnerability reporting on it (ADR 0008) and any crates.io publication remain separate founder decisions.

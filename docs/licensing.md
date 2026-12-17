@@ -68,7 +68,7 @@ Alternatives considered:
 
 Separate decisions that a license does not settle:
 
-- **Trademark and names.** The name "Briven" (formerly Plumb, and before that Invariant) has not been trademark-cleared (SPEC section 1). The website is briven.dev. The founder reported the crates.io name `briven` as available; that was not checked from this repository, and the packages stay `publish = false`. No license grants trademark rights. Clear the name, including registry conflicts, before any branding.
+- **Trademark and names.** The name "Briven" (formerly Plumb, and before that Invariant) has not been trademark-cleared (SPEC section 1). The founder owns briven.dev, registered the `briven-hq` GitHub organization and checked that the crates.io name `briven` is free; the packages stay `publish = false`. No license grants trademark rights. Clear the trademark before any branding.
 - **Contributions.** Decide between a Developer Certificate of Origin and a contributor license agreement before accepting outside contributions.
 - **The contract format specification.** Consider a documentation license such as CC-BY-4.0 for the format text, so third parties can implement it.
 
