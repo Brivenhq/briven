@@ -63,7 +63,7 @@ impl Rejection {
     fn hint(self) -> &'static str {
         match self {
             Self::Unreadable => "check that the contract path names a readable local file",
-            Self::Contract => "run `plumb-api validate <file>` to list the issues",
+            Self::Contract => "run `briven validate <file>` to list the issues",
             Self::Origin => {
                 "--base-url accepts only http://127.0.0.1:<port> or http://[::1]:<port>"
             }

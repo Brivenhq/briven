@@ -37,7 +37,7 @@ Points worth attention:
 
 - **Rust standard library**, linked into every binary: `MIT OR Apache-2.0`.
 - **Windows GNU target runtime.** Binaries built with `x86_64-pc-windows-gnu` statically link parts of the MinGW-w64 runtime and `libgcc`. These ship with the Rust toolchain's `rust-mingw` component. `libgcc` is GPL-3.0 with the GCC Runtime Library Exception, which permits distribution of compiled programs under any license. The MinGW-w64 runtime is under a mix of permissive licenses (ZPL-2.1, MIT-style and public domain). Before distributing Windows binaries, confirm exactly what is linked and include the required notices.
-- **Build tools only.** `target/m2-tools` holds MSYS2 UCRT64 packages used to build on this machine: binutils (GPL-3.0-or-later and others), gettext runtime, libiconv (LGPL-2.1-or-later), zlib and zstd. They run the assembler and linker. They are not linked into Plumb binaries and are not part of the repository (`target/` is ignored), so they create no obligation for Plumb's source or binaries. Do not redistribute them with Plumb.
+- **Build tools only.** `target/m2-tools` holds MSYS2 UCRT64 packages used to build on this machine: binutils (GPL-3.0-or-later and others), gettext runtime, libiconv (LGPL-2.1-or-later), zlib and zstd. They run the assembler and linker. They are not linked into Briven binaries and are not part of the repository (`target/` is ignored), so they create no obligation for Briven's source or binaries. Do not redistribute them with Briven.
 
 ## What distribution would require
 
@@ -68,18 +68,18 @@ Alternatives considered:
 
 Separate decisions that a license does not settle:
 
-- **Trademark and names.** The name "Plumb" (formerly Invariant) has not been cleared (SPEC section 1). The CLI package `plumb-api-cli` builds `plumb-api` to avoid a command collision with a design-system linter. No license grants trademark rights. Clear the name, including registry and domain conflicts, before any branding.
+- **Trademark and names.** The name "Briven" (formerly Plumb, and before that Invariant) has not been trademark-cleared (SPEC section 1). The website is briven.dev. The founder reported the crates.io name `briven` as available; that was not checked from this repository, and the packages stay `publish = false`. No license grants trademark rights. Clear the name, including registry conflicts, before any branding.
 - **Contributions.** Decide between a Developer Certificate of Origin and a contributor license agreement before accepting outside contributions.
 - **The contract format specification.** Consider a documentation license such as CC-BY-4.0 for the format text, so third parties can implement it.
 
 ## Full inventory
 
-"Platforms" shows where the crate is compiled: Windows (`x86_64-pc-windows-gnu`), Linux (`x86_64-unknown-linux-gnu`) and macOS (`aarch64-apple-darwin`). "Direct" names the workspace packages that depend on the crate directly. `(dev)` marks a test-only dependency. The `plumb-api-cli` package also has a test-only dependency on the workspace's own `plumb-mock`, which is not listed because it is not external.
+"Platforms" shows where the crate is compiled: Windows (`x86_64-pc-windows-gnu`), Linux (`x86_64-unknown-linux-gnu`) and macOS (`aarch64-apple-darwin`). "Direct" names the workspace packages that depend on the crate directly. `(dev)` marks a test-only dependency. The `briven` package also has a test-only dependency on the workspace's own `briven-mock`, which is not listed because it is not external.
 
 | Crate | Version | Declared license | Relationship | Platforms |
 | --- | --- | --- | --- | --- |
 | `atomic-waker` | 1.1.2 | `Apache-2.0 OR MIT` | transitive | all three |
-| `axum` | 0.8.9 | `MIT` | direct: `plumb-mock` | all three |
+| `axum` | 0.8.9 | `MIT` | direct: `briven-mock` | all three |
 | `axum-core` | 0.5.6 | `MIT` | transitive | all three |
 | `base64` | 0.23.1 | `MIT OR Apache-2.0` | transitive | all three |
 | `bitflags` | 2.13.2 | `MIT OR Apache-2.0` | transitive | all three |
@@ -134,14 +134,14 @@ Separate decisions that a license does not settle:
 | `proc-macro2` | 1.0.107 | `MIT OR Apache-2.0` | transitive | all three |
 | `quote` | 1.0.47 | `MIT OR Apache-2.0` | transitive | all three |
 | `r-efi` | 7.2.0 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | transitive | none (WebAssembly or UEFI targets only) |
-| `reqwest` | 0.13.5 | `MIT OR Apache-2.0` | direct: `plumb-runner` | all three |
+| `reqwest` | 0.13.5 | `MIT OR Apache-2.0` | direct: `briven-runner` | all three |
 | `rustversion` | 1.0.23 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |
-| `serde` | 1.0.230 | `MIT OR Apache-2.0` | direct: `plumb-contract`, `plumb-mock`, `plumb-runner` | all three |
+| `serde` | 1.0.230 | `MIT OR Apache-2.0` | direct: `briven-contract`, `briven-mock`, `briven-runner` | all three |
 | `serde_core` | 1.0.230 | `MIT OR Apache-2.0` | transitive | all three |
 | `serde_derive` | 1.0.230 | `MIT OR Apache-2.0` | transitive | all three |
-| `serde_json` | 1.0.157 | `MIT OR Apache-2.0` | direct: `plumb-api-cli`, `plumb-contract`, `plumb-mock`, `plumb-runner` | all three |
+| `serde_json` | 1.0.157 | `MIT OR Apache-2.0` | direct: `briven`, `briven-contract`, `briven-mock`, `briven-runner` | all three |
 | `serde_path_to_error` | 0.1.20 | `MIT OR Apache-2.0` | transitive | all three |
-| `sha2` | 0.11.3 | `MIT OR Apache-2.0` | direct: `plumb-runner` | all three |
+| `sha2` | 0.11.3 | `MIT OR Apache-2.0` | direct: `briven-runner` | all three |
 | `signal-hook-registry` | 1.4.9 | `MIT OR Apache-2.0` | transitive | Linux, macOS only |
 | `slab` | 0.4.12 | `MIT` | transitive | all three |
 | `smallvec` | 1.16.6 | `MIT OR Apache-2.0` | transitive | all three |
@@ -150,11 +150,11 @@ Separate decisions that a license does not settle:
 | `syn` | 3.0.10 | `MIT OR Apache-2.0` | transitive | all three |
 | `sync_wrapper` | 1.0.3 | `Apache-2.0` | transitive | all three |
 | `synstructure` | 0.14.0 | `MIT` | transitive | all three |
-| `time` | 0.3.55 | `MIT OR Apache-2.0` | direct: `plumb-runner` | all three |
+| `time` | 0.3.55 | `MIT OR Apache-2.0` | direct: `briven-runner` | all three |
 | `time-core` | 0.1.9 | `MIT OR Apache-2.0` | transitive | all three |
 | `time-macros` | 0.2.32 | `MIT OR Apache-2.0` | transitive | all three |
 | `tinystr` | 0.8.5 | `Unicode-3.0` | transitive | all three |
-| `tokio` | 1.54.2 | `MIT` | direct: `plumb-api-cli`, `plumb-mock`, `plumb-runner`, `plumb-runner` (dev) | all three |
+| `tokio` | 1.54.2 | `MIT` | direct: `briven`, `briven-mock`, `briven-runner`, `briven-runner` (dev) | all three |
 | `tokio-macros` | 2.7.2 | `MIT` | transitive | all three |
 | `tower` | 0.5.3 | `MIT` | transitive | all three |
 | `tower-http` | 0.6.11 | `MIT` | transitive | all three |
@@ -168,7 +168,7 @@ Separate decisions that a license does not settle:
 | `url` | 2.5.9 | `MIT OR Apache-2.0` | transitive | all three |
 | `utf_types` | 1.0.0 | `Apache-2.0 OR MIT` | transitive | all three |
 | `utf8_iter` | 1.1.0 | `Apache-2.0 OR MIT` | transitive | all three |
-| `uuid` | 1.29.3 | `Apache-2.0 OR MIT` | direct: `plumb-runner` | all three |
+| `uuid` | 1.29.3 | `Apache-2.0 OR MIT` | direct: `briven-runner` | all three |
 | `want` | 0.3.2 | `MIT` | transitive | all three |
 | `wasi` | 0.11.1+wasi-snapshot-preview1 | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | transitive | none (WebAssembly or UEFI targets only) |
 | `wasm-bindgen` | 0.2.130 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |

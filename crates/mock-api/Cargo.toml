@@ -1,13 +1,13 @@
 [package]
-name = "plumb-mock"
+name = "briven-mock"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Plumb local demonstration API fixture"
+description = "Briven local demonstration API fixture"
 license = "MIT OR Apache-2.0"
 
 [[bin]]
-name = "plumb-mock"
+name = "briven-mock"
 path = "src/main.rs"
 
 [dependencies]

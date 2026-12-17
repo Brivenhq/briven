@@ -1,13 +1,13 @@
 [package]
-name = "plumb-runner"
+name = "briven-runner"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Plumb local workflow runner"
+description = "Briven local workflow runner"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-plumb-contract = { path = "../contract" }
+briven-contract = { path = "../contract" }
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true

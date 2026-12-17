@@ -3,15 +3,15 @@
 //! Inputs are fake, local fixtures. The contract crate has no transport, so
 //! every check here is pure: parse, validate and evaluate in memory.
 
-use plumb_contract::assertions::{
+use briven_contract::assertions::{
     evaluate, AssertionOutcome, Captures, FailureReason, Observation, ResponseBody,
 };
-use plumb_contract::pointer::{PointerError, MAX_POINTER_BYTES};
-use plumb_contract::validation::{
+use briven_contract::pointer::{PointerError, MAX_POINTER_BYTES};
+use briven_contract::validation::{
     is_slug, is_valid_path, Assertion, Capture, Location, Method, Step, MAX_ASSERTIONS,
     MAX_CONTRACT_BYTES, MAX_ISSUES, MAX_PATH_BYTES, MAX_SLUG_BYTES, MAX_STEPS,
 };
-use plumb_contract::{parse_contract, Contract, IssueKind as K, JsonPointer, ValidationError};
+use briven_contract::{parse_contract, Contract, IssueKind as K, JsonPointer, ValidationError};
 use serde_json::{json, Value};
 
 const EXAMPLE: &str = include_str!("../../../examples/invoice.contract.json");

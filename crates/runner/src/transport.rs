@@ -1,5 +1,5 @@
 //! Only a validated origin and contract step can reach a transport.
-pub use plumb_contract::validation::Step;
+pub use briven_contract::validation::Step;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 pub const MAX_RESPONSE_BYTES: usize = 256 * 1024;
@@ -81,7 +81,7 @@ pub struct LoopbackHttp(Option<reqwest::Client>);
 
 impl Transport for LoopbackHttp {
     async fn send(&mut self, origin: Origin, step: &Step) -> Result<Response, Failure> {
-        use plumb_contract::validation::Method;
+        use briven_contract::validation::Method;
         let client = match &self.0 {
             Some(client) => client,
             None => self.0.insert(

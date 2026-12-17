@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-Runs every Plumb demo scenario against a healthy and a regressed mock.
+Runs every Briven demo scenario against a healthy and a regressed mock.
 
 .DESCRIPTION
 Builds both binaries with the locked dependencies (unless -NoBuild). For each
-scenario, starts plumb-mock on a free loopback port in healthy mode and in
+scenario, starts briven-mock on a free loopback port in healthy mode and in
 the mode that breaks that scenario, runs the scenario's example contract
 against each, stops the mock and prints the outcomes side by side. Exits 0 only
 when every healthy run exits 0 and every regressed run exits 1.
@@ -19,8 +19,8 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 $root = Split-Path -Parent $PSScriptRoot
 $exe = if ($env:OS -eq 'Windows_NT') { '.exe' } else { '' }
-$cli = Join-Path $root "target/debug/plumb-api$exe"
-$mock = Join-Path $root "target/debug/plumb-mock$exe"
+$cli = Join-Path $root "target/debug/briven$exe"
+$mock = Join-Path $root "target/debug/briven-mock$exe"
 
 $scenarios = @(
     @{ Name = 'amount changes on read'; Contract = 'examples/invoice.contract.json'; Regressed = 'regression' },
@@ -40,15 +40,15 @@ function Invoke-Scenario([string]$Mode, [string]$Contract) {
         # The mock prints its origin only after it has bound the port.
         $ready = $server.StandardOutput.ReadLineAsync()
         if (-not $ready.Wait(10000) -or $null -eq $ready.Result) {
-            throw "plumb-mock ($Mode) did not report readiness within 10 s"
+            throw "briven-mock ($Mode) did not report readiness within 10 s"
         }
         $origin = $ready.Result.Trim()
         if ($origin -notmatch '^http://127\.0\.0\.1:[0-9]+$') {
-            throw "plumb-mock printed an unexpected readiness line"
+            throw "briven-mock printed an unexpected readiness line"
         }
         Write-Host ""
-        Write-Host "== $($Mode): plumb-mock at $origin"
-        Write-Host "> plumb-api run $Contract --base-url $origin"
+        Write-Host "== $($Mode): briven-mock at $origin"
+        Write-Host "> briven run $Contract --base-url $origin"
         & $cli run (Join-Path $root $Contract) --base-url $origin | Out-Host
         $code = $LASTEXITCODE
         Write-Host "exit code: $code"
@@ -66,7 +66,7 @@ function Invoke-Scenario([string]$Mode, [string]$Contract) {
 Push-Location $root
 try {
     if (-not $NoBuild) {
-        cargo build --locked -p plumb-api-cli -p plumb-mock
+        cargo build --locked -p briven -p briven-mock
         if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
     }
     foreach ($path in @($cli, $mock)) {

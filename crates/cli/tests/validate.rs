@@ -1,4 +1,4 @@
-//! End-to-end tests for `plumb-api validate` against the built binary.
+//! End-to-end tests for `briven validate` against the built binary.
 //!
 //! Fixtures are local and fake. Validation performs no requests; these tests
 //! use no network. They create temp files only with exclusive creation, so an
@@ -13,16 +13,16 @@ use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const BIN: &str = env!("CARGO_BIN_EXE_plumb-api");
+const BIN: &str = env!("CARGO_BIN_EXE_briven");
 const LIMIT: usize = 64 * 1024;
 const HEADER: &str = "error: contract is invalid\n";
 const UNREADABLE: &str = "error: the contract file could not be read; nothing was validated\n";
 const USAGE: &str =
-    "error: `validate` expects exactly one contract file path; see `plumb-api --help`\n";
+    "error: `validate` expects exactly one contract file path; see `briven --help`\n";
 const SYNTAX: &str = "input is not well-formed UTF-8 JSON";
 const TOO_LARGE: &str = "  - contract: contract exceeds the 65536-byte limit\n";
 const VALID_EXAMPLE: &str = "valid: contract `invoice-roundtrip` with 2 step(s)\n";
-const TEMP_PREFIX: &str = "plumb-api-cli-it-";
+const TEMP_PREFIX: &str = "briven-it-";
 const MAX_TEMP_ATTEMPTS: u32 = 100;
 
 const INVALID_LINES: [&str; 9] = [
@@ -120,13 +120,13 @@ fn with_invalid_unicode(prefix: &str, suffix: &str) -> std::ffi::OsString {
     std::ffi::OsString::from_vec(bytes)
 }
 
-fn plumb_api<S: AsRef<OsStr>>(args: &[S]) -> Output {
+fn briven<S: AsRef<OsStr>>(args: &[S]) -> Output {
     let output = Command::new(BIN).args(args).output();
-    output.expect("the plumb-api binary starts")
+    output.expect("the briven binary starts")
 }
 
 fn validate(path: &Path) -> Output {
-    plumb_api(&[OsStr::new("validate"), path.as_os_str()])
+    briven(&[OsStr::new("validate"), path.as_os_str()])
 }
 
 fn stdout(output: &Output) -> String {
@@ -439,8 +439,8 @@ fn validate_exits_3_when_the_result_pipe_is_closed() {
 #[test]
 fn validate_requires_exactly_one_path() {
     let example = example_path();
-    let none = plumb_api(&["validate"]);
-    let two = plumb_api(&[
+    let none = briven(&["validate"]);
+    let two = briven(&[
         OsStr::new("validate"),
         example.as_os_str(),
         example.as_os_str(),
@@ -455,7 +455,7 @@ fn validate_requires_exactly_one_path() {
 #[test]
 fn run_rejects_invalid_origin_even_for_a_valid_contract() {
     let example = example_path();
-    let output = plumb_api(&[
+    let output = briven(&[
         OsStr::new("run"),
         example.as_os_str(),
         OsStr::new("--base-url"),
@@ -469,10 +469,10 @@ fn run_rejects_invalid_origin_even_for_a_valid_contract() {
 
 #[test]
 fn help_documents_validate_and_exit_codes() {
-    let output = plumb_api(&["--help"]);
+    let output = briven(&["--help"]);
     assert_eq!(output.status.code(), Some(0));
     let text = stdout(&output);
-    assert!(text.contains("  plumb-api <command> [arguments]"));
+    assert!(text.contains("  briven <command> [arguments]"));
     assert!(text.contains("validate <file>"));
     assert!(text.contains("65536 bytes"));
     assert!(text.contains("Exit codes:"));

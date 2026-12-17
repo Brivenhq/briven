@@ -5,7 +5,7 @@
 //! different hash for the same contract. `.gitattributes` pins JSON under
 //! `examples/` and `*.contract.json` to LF; these tests fail in a checkout
 //! where it does not.
-use plumb_runner::{run, transport::*};
+use briven_runner::{run, transport::*};
 use std::{
     future::pending,
     path::{Path, PathBuf},

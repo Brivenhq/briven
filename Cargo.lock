@@ -78,6 +78,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "briven"
+version = "0.1.0"
+dependencies = [
+ "briven-mock",
+ "briven-runner",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "briven-contract"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "briven-mock"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "briven-runner"
+version = "0.1.0"
+dependencies = [
+ "briven-contract",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "time",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -493,48 +535,6 @@ name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
-
-[[package]]
-name = "plumb-api-cli"
-version = "0.1.0"
-dependencies = [
- "plumb-mock",
- "plumb-runner",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "plumb-contract"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "plumb-mock"
-version = "0.1.0"
-dependencies = [
- "axum",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "plumb-runner"
-version = "0.1.0"
-dependencies = [
- "plumb-contract",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "time",
- "tokio",
- "uuid",
-]
 
 [[package]]
 name = "potential_utf"

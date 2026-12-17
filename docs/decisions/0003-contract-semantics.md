@@ -1,6 +1,6 @@
 # ADR 0003: Contract format v1 semantics (M1)
 
-> Written before the project was renamed from Invariant to Plumb. Names below are historical; see [ADR 0007](0007-rename-to-plumb.md) for the current crate and binary names.
+> Written before the project was renamed from Invariant to Plumb ([ADR 0007](0007-rename-to-plumb.md)) and then to Briven. Names below are historical; see [ADR 0009](0009-rename-to-briven.md) for the current crate and binary names.
 
 - Status: proposed (awaiting founder review at the M1 gate)
 - Date: 2026-12-16 (decision 9 added on the same date after security review)

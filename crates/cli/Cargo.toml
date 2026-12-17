@@ -1,21 +1,21 @@
 [package]
-name = "plumb-api-cli"
+name = "briven"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Plumb command-line interface"
+description = "Briven command-line interface"
 license = "MIT OR Apache-2.0"
 
 [[bin]]
-name = "plumb-api"
+name = "briven"
 path = "src/main.rs"
 
 [dependencies]
-plumb-runner = { path = "../runner" }
+briven-runner = { path = "../runner" }
 tokio = { workspace = true, features = ["signal"] }
 serde_json.workspace = true
 
 [dev-dependencies]
 # Workspace fixture only: the end-to-end test serves it in-process and runs the
 # real CLI binary, so no test has to build another package.
-plumb-mock = { path = "../mock-api" }
+briven-mock = { path = "../mock-api" }

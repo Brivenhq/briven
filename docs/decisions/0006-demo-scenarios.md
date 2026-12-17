@@ -1,6 +1,6 @@
 # ADR 0006 — Demo scenario pack
 
-> Written before the project was renamed from Invariant to Plumb. Names below are historical; see [ADR 0007](0007-rename-to-plumb.md) for the current crate and binary names.
+> Written before the project was renamed from Invariant to Plumb ([ADR 0007](0007-rename-to-plumb.md)) and then to Briven. Names below are historical; see [ADR 0009](0009-rename-to-briven.md) for the current crate and binary names.
 
 Proposed for founder review, 2026-12-16. Its purpose is more convincing interview demos without new product scope. Contract format v1, runner semantics and result v1 are unchanged.
 

@@ -1,6 +1,6 @@
-# Contributing to Plumb
+# Contributing to Briven
 
-Plumb is an early developer preview (v0.1, local only). Small, focused pull requests are the easiest to review.
+Briven is an early developer preview (v0.1, local only). Small, focused pull requests are the easiest to review.
 
 ## Before you start
 

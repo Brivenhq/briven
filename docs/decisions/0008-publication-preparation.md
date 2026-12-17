@@ -1,5 +1,7 @@
 # ADR 0008 — Preparing the repository for publication
 
+> The project has since been renamed from Plumb to Briven. Names, URLs and package details below are historical; see [ADR 0009](0009-rename-to-briven.md) for the current ones.
+
 Founder-authorized, 2026-12-16. Local only, not pushed.
 
 ## Decisions

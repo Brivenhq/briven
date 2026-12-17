@@ -1,4 +1,4 @@
-use plumb_contract::{
+use briven_contract::{
     assertions::{evaluate, AssertionOutcome, Captures, Observation, ResponseBody},
     validation::{Assertion, Step},
 };

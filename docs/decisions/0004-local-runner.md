@@ -1,6 +1,6 @@
 # ADR 0004 — Local workflow execution and evidence
 
-> Written before the project was renamed from Invariant to Plumb. Names below are historical; see [ADR 0007](0007-rename-to-plumb.md) for the current crate and binary names.
+> Written before the project was renamed from Invariant to Plumb ([ADR 0007](0007-rename-to-plumb.md)) and then to Briven. Names below are historical; see [ADR 0009](0009-rename-to-briven.md) for the current crate and binary names.
 
 M2, proposed for founder review. M1 contract semantics and the existing CLI validation interface stay intact.
 

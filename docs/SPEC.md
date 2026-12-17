@@ -1,8 +1,8 @@
-# Plumb — Master Product and Engineering Specification
+# Briven — Master Product and Engineering Specification
 Version 0.1 | 2026-12-15 | Status: proposed, pre-validation
 
 ## 1. Mission and boundaries
-Plumb (formerly Invariant) continuously measures whether external APIs satisfy explicit behavioral contracts. The long-term thesis is a shared, independent compatibility evidence network. The v0.1 product is a local, deterministic test runner; it is not a proof of arbitrary software correctness, a production proxy, a security scanner, or an AI wrapper. All tests target owned or explicitly authorized systems. The name is provisional and has not been trademark- or domain-cleared.
+Briven (formerly Plumb, and before that Invariant) continuously measures whether external APIs satisfy explicit behavioral contracts. The long-term thesis is a shared, independent compatibility evidence network. The v0.1 product is a local, deterministic test runner; it is not a proof of arbitrary software correctness, a production proxy, a security scanner, or an AI wrapper. All tests target owned or explicitly authorized systems. The name is provisional and has not been trademark-cleared. The website is briven.dev.
 
 ### Customer and hypothesis
 Initial customer: a small B2B SaaS integration team maintaining a billing integration. Buyer: engineering lead. User: integration engineer. Hypothesis: versioned, reusable behavioral contracts and reproducible evidence reduce integration investigation time beyond existing CI and synthetic monitoring. Checkly already offers multistep checks and monitoring as code; contract testing tools also exist. A test runner alone is not a defensible business. Test whether reuse and independently confirmed observations create incremental value.
@@ -27,7 +27,7 @@ docs/
 crates/
   contract/       # data types, strict validation, selectors, assertions
   runner/         # workflow execution and injectable transport
-  cli/            # package plumb-api-cli, binary plumb-api
+  cli/            # package briven, binary briven
   mock-api/       # local controlled demonstration, later kept as test fixture
 examples/
   invoice.contract.json
@@ -93,9 +93,9 @@ The mock stores a single test invoice in memory per instance. Healthy GET return
 5. Produce versioned result, sanitize errors, discard raw bodies after evaluation. No real customer data in fixtures. Cancellation releases resources and exits without a pass.
 
 ## 5. CLI and result contract
-- `plumb-api validate <contract.json>`: 0 valid, 2 invalid.
-- `plumb-api run <contract.json> [--base-url <loopback-origin>] [--format text|json]`: 0 pass, 1 assertion failure, 2 invalid input/usage, 3 execution error. JSON mode emits exactly one JSON document to stdout on all run outcomes after successful argument parsing; parser usage errors may emit stderr. Logs and diagnostics on stderr. Default human text lists step IDs, failed operator, pointer, reason and run summary. No colored output unless supported; no color in JSON. `--help`, `--version`.
-- `plumb-mock --mode healthy|regression|duplicate-replay --port 8089`: local-only bind, deterministic fixture; no external effects.
+- `briven validate <contract.json>`: 0 valid, 2 invalid.
+- `briven run <contract.json> [--base-url <loopback-origin>] [--format text|json]`: 0 pass, 1 assertion failure, 2 invalid input/usage, 3 execution error. JSON mode emits exactly one JSON document to stdout on all run outcomes after successful argument parsing; parser usage errors may emit stderr. Logs and diagnostics on stderr. Default human text lists step IDs, failed operator, pointer, reason and run summary. No colored output unless supported; no color in JSON. `--help`, `--version`.
+- `briven-mock --mode healthy|regression|duplicate-replay --port 8089`: local-only bind, deterministic fixture; no external effects.
 
 Result v1 fields: `schema_version`, `run_id` (UUID), `contract_id` (nullable for invalid input), `contract_sha256` (hash exact input bytes when read successfully), `started_at`, `duration_ms`, `status` (`passed`, `assertion_failed`, `invalid`, `execution_error`), `steps` (ordered list of ID, status, duration, assertions with operator, pointer if relevant, outcome, sanitized reason). No body, headers, or credentials; actual and expected values omitted by default, not merely redacted by keyword. Unknown errors converted to fixed categories. Evidence includes contract hash, runner version, environment label, timestamp; it describes an observation, not cryptographic proof of provider behavior. JSON invalid errors contain generic validation reason without echoing raw inputs. Exit code and result status agree. No secrets in command arguments.
 

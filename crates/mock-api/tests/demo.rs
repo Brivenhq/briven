@@ -21,7 +21,7 @@ impl Drop for Mock {
 
 fn start(mode: &str) -> (Mock, SocketAddr) {
     let mut mock = Mock(
-        Command::new(env!("CARGO_BIN_EXE_plumb-mock"))
+        Command::new(env!("CARGO_BIN_EXE_briven-mock"))
             .args(["--mode", mode, "--port", "0"])
             .stdout(Stdio::piped())
             .spawn()

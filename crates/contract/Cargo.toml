@@ -1,9 +1,9 @@
 [package]
-name = "plumb-contract"
+name = "briven-contract"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Plumb contract format v1: strict validation, JSON pointers and pure assertions"
+description = "Briven contract format v1: strict validation, JSON pointers and pure assertions"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
