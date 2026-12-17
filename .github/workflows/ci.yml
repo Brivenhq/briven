@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths: ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**", "examples/**", "scripts/**", ".gitattributes", ".github/workflows/ci.yml"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

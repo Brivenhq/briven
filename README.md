@@ -17,7 +17,7 @@ Prerequisites: Git, [rustup](https://rustup.rs/), network access to crates.io fo
 Terminal 1: install both binaries from the checkout and start the healthy mock.
 
 ```powershell
-git clone https://github.com/briven-hq/briven.git briven
+git clone https://github.com/brivenhq/briven.git briven
 cd briven
 rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
 cargo install --locked --path crates/cli
@@ -73,7 +73,7 @@ Stop the mock with Ctrl+C when you are done. To remove the binaries: `cargo unin
 `rust-toolchain.toml` pins the Windows GNU host toolchain used for local verification. On macOS and Linux, use the same Rust release for your own host by adding `+1.100.1` to each `cargo` command:
 
 ```bash
-git clone https://github.com/briven-hq/briven.git briven
+git clone https://github.com/brivenhq/briven.git briven
 cd briven
 rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
 cargo +1.100.1 install --locked --path crates/cli

@@ -1,6 +1,6 @@
 # ADR 0009 — Rename the project from Plumb to Briven
 
-Founder decision, 2026-12-17. Local only, not pushed or published.
+Founder decision, 2026-12-17. Local only, not pushed or published, when decided. The repository has since been pushed, private, to <https://github.com/brivenhq/briven>.
 
 ## Decision
 
@@ -11,14 +11,14 @@ Founder decision, 2026-12-17. Local only, not pushed or published.
 | Package `plumb-runner`, crate `plumb_runner` | `briven-runner`, `briven_runner` |
 | Package `plumb-mock`, binary `plumb-mock`, crate `plumb_mock` | `briven-mock`, binary `briven-mock`, crate `briven_mock` |
 | Package `plumb-api-cli`, binary `plumb-api` | Package `briven`, binary `briven` |
-| Repository URLs `https://github.com/Plumb-hq/plumb` | `https://github.com/briven-hq/briven` |
+| Repository URLs `https://github.com/Plumb-hq/plumb` | `https://github.com/brivenhq/briven` |
 | No website | `https://briven.dev` (owned by the founder) |
 
 The founder's instruction named the CLI's old names as `plumb-cli` and `plumb`. Those were the initial Plumb names; commit d1946f1 had already changed them to `plumb-api-cli` and `plumb-api` (ADR 0007). Both map to `briven`.
 
 The `-api` suffix existed only to avoid the Plumb design-system linter's `plumb` command (ADR 0007). It is dropped. The founder checked that the crates.io name `briven` is free. All packages keep `publish = false`.
 
-The founder registered the `briven-hq` GitHub organization (renamed from `Plumb-hq`) and purchased briven.dev. The README and [SECURITY.md](../../SECURITY.md) use `https://github.com/briven-hq/briven`.
+The founder registered the `brivenhq` GitHub organization (no dash; renamed from `Plumb-hq`) and purchased briven.dev. The README and [SECURITY.md](../../SECURITY.md) use `https://github.com/brivenhq/briven`.
 
 Install from the checkout with `cargo install --locked --path crates/cli` and `cargo install --locked --path crates/mock-api`. Remove the binaries with `cargo uninstall briven briven-mock`.
 

@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through GitHub's private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/briven-hq/briven/security/advisories/new>.
+Report vulnerabilities privately through GitHub's private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability**, or go to <https://github.com/brivenhq/briven/security/advisories/new>.
 
 Do not open a public issue, pull request or discussion for a suspected vulnerability.
 
