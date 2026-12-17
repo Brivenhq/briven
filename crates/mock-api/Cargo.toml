@@ -1,12 +1,12 @@
 [package]
-name = "invariant-mock"
+name = "plumb-mock"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Invariant local demonstration API fixture"
+description = "Plumb local demonstration API fixture"
 
 [[bin]]
-name = "invariant-mock"
+name = "plumb-mock"
 path = "src/main.rs"
 
 [dependencies]

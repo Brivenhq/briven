@@ -1,4 +1,4 @@
-//! `invariant` command-line interface.
+//! `plumb` command-line interface.
 //!
 //! Validate offline or run a contract against an explicit loopback origin.
 //!
@@ -11,21 +11,21 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
-use invariant_runner::{
+use plumb_runner::{
     describe, load_contract, run_file,
     transport::{LoopbackHttp, DEFAULT_ORIGIN},
     Command, LoadError,
 };
-use invariant_runner::{Contract, ValidationError, MAX_CONTRACT_BYTES};
+use plumb_runner::{Contract, ValidationError, MAX_CONTRACT_BYTES};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const SUCCESS_EXIT: u8 = 0;
 const USAGE_EXIT: u8 = 2;
 const INVALID_EXIT: u8 = 2;
 const OUTPUT_ERROR_EXIT: u8 = 3;
-const UNRECOGNIZED: &str = "error: unrecognized command or option; see `invariant --help`\n";
+const UNRECOGNIZED: &str = "error: unrecognized command or option; see `plumb --help`\n";
 const VALIDATE_USAGE: &str =
-    "error: `validate` expects exactly one contract file path; see `invariant --help`\n";
+    "error: `validate` expects exactly one contract file path; see `plumb --help`\n";
 const UNREADABLE: &str = "error: the contract file could not be read; nothing was validated\n";
 
 type Loader<'a> = &'a dyn Fn(&Path) -> Result<Contract, LoadError>;
@@ -65,12 +65,12 @@ impl Outcome {
 
 fn help_text() -> String {
     let lines = [
-        format!("invariant {VERSION} - local API contract runner"),
+        format!("plumb {VERSION} - local API contract runner"),
         String::new(),
         String::from("Usage:"),
-        String::from("  invariant <command> [arguments]"),
-        String::from("  invariant --help | -h"),
-        String::from("  invariant --version | -V"),
+        String::from("  plumb <command> [arguments]"),
+        String::from("  plumb --help | -h"),
+        String::from("  plumb --version | -V"),
         String::new(),
         String::from("Commands:"),
         format!("  validate <file>  Validate a contract file (at most {MAX_CONTRACT_BYTES} bytes)"),
@@ -88,7 +88,7 @@ fn help_text() -> String {
 }
 
 fn version_text() -> String {
-    format!("invariant {VERSION} ({})\n", describe())
+    format!("plumb {VERSION} ({})\n", describe())
 }
 
 fn missing_command() -> Outcome {
@@ -146,7 +146,7 @@ fn run_command(args: &[OsString]) -> Outcome {
                 }
             },
         )),
-        Err(_) => invariant_runner::result::Report::runtime_unavailable(),
+        Err(_) => plumb_runner::result::Report::runtime_unavailable(),
     };
     let stdout = if json.unwrap_or(false) {
         format!(
@@ -250,7 +250,7 @@ mod tests {
 
     use std::cell::RefCell;
 
-    use invariant_runner::validate_bytes;
+    use plumb_runner::validate_bytes;
 
     const MINIMAL: &str = r#"{"version": 1, "id": "ping", "target": "local-demo", "steps": [
         {"id": "get", "method": "GET", "path": "/health",
@@ -306,7 +306,7 @@ mod tests {
         let validate = "validate <file>  Validate a contract file (at most 65536 bytes)";
         let run = "run <file> [--base-url <loopback-origin>] [--format text|json]";
         assert_eq!(outcome.code, 0);
-        assert!(outcome.stdout.starts_with("invariant 0.1.0"));
+        assert!(outcome.stdout.starts_with("plumb 0.1.0"));
         assert!(outcome.stdout.contains("Usage:"));
         assert!(outcome.stdout.contains(validate));
         assert!(outcome.stdout.contains(run));
@@ -322,7 +322,7 @@ mod tests {
     #[test]
     fn version_reports_cli_runner_and_contract_format() {
         let outcome = dispatch(&args(&["--version"]));
-        let expected = "invariant 0.1.0 (invariant-runner 0.1.0, contract format v1)\n";
+        let expected = "plumb 0.1.0 (plumb-runner 0.1.0, contract format v1)\n";
         assert_eq!(outcome.code, 0);
         assert_eq!(outcome.stdout, expected);
         assert!(outcome.stderr.is_empty());
@@ -380,7 +380,7 @@ mod tests {
 
     #[test]
     fn missing_file_is_unreadable_with_real_loader() {
-        let path = "invariant-cli-test-file-that-does-not-exist.json";
+        let path = "plumb-cli-test-file-that-does-not-exist.json";
         let outcome = dispatch(&args(&["validate", path]));
         assert_eq!(outcome.code, 2);
         assert_eq!(outcome.stderr, UNREADABLE);

@@ -1,4 +1,4 @@
-//! Local demonstration API fixture for Invariant.
+//! Local demonstration API fixture for Plumb.
 //!
 //! Each instance keeps fake, in-memory state and serves two scenarios:
 //!
@@ -15,7 +15,7 @@
 //! Each mode breaks at most one scenario, so a contract fails only in the mode
 //! that breaks what it checks. State is bounded: one invoice and one payment.
 //!
-//! The binary `invariant-mock` binds 127.0.0.1 and calls [`serve`]. Tests in
+//! The binary `plumb-mock` binds 127.0.0.1 and calls [`serve`]. Tests in
 //! other packages can call [`serve`] on their own loopback listener.
 
 use axum::{

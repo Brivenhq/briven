@@ -1,4 +1,4 @@
-use invariant_contract::{
+use plumb_contract::{
     assertions::{evaluate, AssertionOutcome, Captures, Observation, ResponseBody},
     validation::{Assertion, Step},
 };

@@ -1,4 +1,4 @@
-use invariant_runner::{run, transport::*};
+use plumb_runner::{run, transport::*};
 use std::{collections::VecDeque, future::pending};
 
 const EXAMPLE: &[u8] = include_bytes!("../../../examples/invoice.contract.json");
@@ -64,7 +64,7 @@ async fn full_validation_before_transport() {
     assert!(fake.requests.is_empty());
 }
 
-use invariant_runner::result::Status;
+use plumb_runner::result::Status;
 use serde_json::json;
 use std::time::Duration;
 
@@ -205,7 +205,7 @@ use tokio::{
 };
 const STATUS_ONLY:&[u8]=br#"{"version":1,"id":"test","target":"local-demo","steps":[{"id":"first","method":"GET","path":"/","assertions":[{"op":"status_is","expected":200}]}]}"#;
 
-async fn exchange(headers: &str, body: &[u8]) -> invariant_runner::result::Report {
+async fn exchange(headers: &str, body: &[u8]) -> plumb_runner::result::Report {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = async {
@@ -379,7 +379,7 @@ async fn evidence_hashes_exact_read_bytes_and_escapes_terminal_controls() {
     assert!(oversized.contract_sha256.is_none());
     assert_ne!(report.run_id, oversized.run_id);
     assert_eq!(
-        invariant_runner::result::Report::runtime_unavailable()
+        plumb_runner::result::Report::runtime_unavailable()
             .status
             .exit_code(),
         3

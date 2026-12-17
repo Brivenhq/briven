@@ -1,4 +1,4 @@
-//! Contract format v1 for Invariant.
+//! Contract format v1 for Plumb.
 //!
 //! This crate implements the M1 contract semantics from `docs/SPEC.md`:
 //!
@@ -8,7 +8,7 @@
 //! - [`assertions`]: pure evaluation of the four v1 assertion operators.
 //!
 //! The crate performs no I/O, network access or code execution. Transport and
-//! workflow execution belong to the `invariant-runner` crate (implemented in M2).
+//! workflow execution belong to the `plumb-runner` crate (implemented in M2).
 //!
 //! # JSON and numeric equality
 //!

@@ -1,6 +1,6 @@
-# Contract bytes are hashed exactly (result v1 `contract_sha256`), so the
-# examples and every contract file are checked out with LF on all platforms,
-# whatever core.autocrlf says. crates/runner/tests/examples.rs checks this.
-# Mark any future binary file under examples/ with -text so it is not converted.
-examples/** text eol=lf
+# Contract bytes are hashed exactly (result v1 `contract_sha256`), so JSON
+# under examples/ and every contract file are checked out with LF on all
+# platforms, whatever core.autocrlf says. crates/runner/tests/examples.rs
+# checks this. Other files under examples/ are not affected.
+examples/**/*.json text eol=lf
 *.contract.json text eol=lf

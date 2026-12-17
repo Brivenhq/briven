@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs every Invariant demo scenario against a healthy and a regressed mock.
+# Runs every Plumb demo scenario against a healthy and a regressed mock.
 #
 # Builds both binaries with the locked dependencies (unless --no-build). For
-# each scenario, starts invariant-mock on a free loopback port in healthy mode
+# each scenario, starts plumb-mock on a free loopback port in healthy mode
 # and in the mode that breaks that scenario, runs the scenario's example
 # contract against each, stops the mock and prints the outcomes side by side.
 # Exits 0 only when every healthy run exits 0 and every regressed run exits 1.
@@ -12,10 +12,10 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 if [ "${1:-}" != "--no-build" ]; then
-  cargo build --locked -p invariant -p invariant-mock
+  cargo build --locked -p plumb-cli -p plumb-mock
 fi
-cli=target/debug/invariant
-mock=target/debug/invariant-mock
+cli=target/debug/plumb
+mock=target/debug/plumb-mock
 
 # name|contract|regressed mode
 scenarios=(
@@ -51,12 +51,12 @@ run_scenario() {
     sleep 0.1
   done
   if ! [[ "$origin" =~ ^http://127\.0\.0\.1:[0-9]+$ ]]; then
-    echo "error: invariant-mock ($mode) did not report readiness" >&2
+    echo "error: plumb-mock ($mode) did not report readiness" >&2
     exit 1
   fi
   echo
-  echo "== $mode: invariant-mock at $origin"
-  echo "> invariant run $contract --base-url $origin"
+  echo "== $mode: plumb-mock at $origin"
+  echo "> plumb run $contract --base-url $origin"
   set +e
   "$cli" run "$contract" --base-url "$origin"
   code=$?

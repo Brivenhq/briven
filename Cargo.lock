@@ -407,48 +407,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "invariant"
-version = "0.1.0"
-dependencies = [
- "invariant-mock",
- "invariant-runner",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "invariant-contract"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "invariant-mock"
-version = "0.1.0"
-dependencies = [
- "axum",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "invariant-runner"
-version = "0.1.0"
-dependencies = [
- "invariant-contract",
- "reqwest",
- "serde",
- "serde_json",
- "sha2",
- "time",
- "tokio",
- "uuid",
-]
-
-[[package]]
 name = "ipnet"
 version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -535,6 +493,48 @@ name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
+
+[[package]]
+name = "plumb-cli"
+version = "0.1.0"
+dependencies = [
+ "plumb-mock",
+ "plumb-runner",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "plumb-contract"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "plumb-mock"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "plumb-runner"
+version = "0.1.0"
+dependencies = [
+ "plumb-contract",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "time",
+ "tokio",
+ "uuid",
+]
 
 [[package]]
 name = "potential_utf"

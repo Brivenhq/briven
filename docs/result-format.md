@@ -1,12 +1,12 @@
 # Result format v1
 
-`invariant run <contract.json> --format json` writes exactly one JSON document, followed by a newline, to stdout on every run outcome once the arguments have been parsed. Usage errors in the arguments go to stderr instead, with exit 2 and no JSON document. The default `--format text` output is for people. It is not covered by the stability promise below.
+`plumb run <contract.json> --format json` writes exactly one JSON document, followed by a newline, to stdout on every run outcome once the arguments have been parsed. Usage errors in the arguments go to stderr instead, with exit 2 and no JSON document. The default `--format text` output is for people. It is not covered by the stability promise below.
 
 This document describes runner `0.1.0` (`schema_version` 1). SPEC section 5 is authoritative where they differ.
 
 ## Example from an actual run
 
-This is the regression run from the README quickstart. It was captured on 2026-12-16 on Windows against `invariant-mock --mode regression --port 8089`. It is pretty-printed here; the CLI writes it on one line. The process exited with code 1.
+This is the regression run from the README quickstart. It was captured on 2026-12-16 on Windows against `plumb-mock --mode regression --port 8089`. It is pretty-printed here; the CLI writes it on one line. The process exited with code 1.
 
 ```json
 {
@@ -68,7 +68,7 @@ All fields are always present. A field that has no value is `null`, never missin
 | `contract_id` | string or `null` | The contract's `id`. `null` whenever `status` is `invalid`, even if the file parsed. |
 | `contract_sha256` | string or `null` | Lowercase hex SHA-256 of the exact bytes read from the contract file, including whitespace and line endings. `null` when the file could not be read or was larger than 65,536 bytes. Present for invalid contracts and forbidden origins. |
 | `started_at` | string | UTC wall-clock start time in RFC 3339, ending in `Z`. The number of fractional-second digits varies by platform. Use it for display and ordering, not for duration. |
-| `runner_version` | string | Version of the `invariant-runner` crate that produced the result. |
+| `runner_version` | string | Version of the `plumb-runner` crate that produced the result. |
 | `environment` | string | Always `local-demo` in v0.1. It labels where the observation was made. |
 | `duration_ms` | integer | Whole milliseconds from a monotonic clock, from just after the file was read to the end of the run. |
 | `status` | string | `passed`, `assertion_failed`, `invalid` or `execution_error`. See [Run status and exit codes](#run-status-and-exit-codes). |
@@ -120,7 +120,7 @@ Reasons are fixed English strings chosen by the runner. They never contain input
 | Where | Status | Reason |
 | --- | --- | --- |
 | run | `invalid` | `contract file unreadable`: missing, a directory, unreadable, or a network, device or verbatim path |
-| run | `invalid` | `invalid contract`: over 65,536 bytes or not a valid v1 contract (`invariant validate <file>` lists the issues) |
+| run | `invalid` | `invalid contract`: over 65,536 bytes or not a valid v1 contract (`plumb validate <file>` lists the issues) |
 | run | `invalid` | `forbidden origin`: `--base-url` is not `http://127.0.0.1:<port>` or `http://[::1]:<port>` |
 | run and step | `execution_error` | `connection failed` |
 | run and step | `execution_error` | `request timed out` (5 seconds per request) |

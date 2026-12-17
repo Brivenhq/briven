@@ -1,5 +1,7 @@
 # ADR 0002: Rust foundation stack and M0 scope
 
+> Written before the project was renamed from Invariant to Plumb. Names below are historical; see [ADR 0007](0007-rename-to-plumb.md) for the current crate and binary names.
+
 - Status: proposed (awaiting founder review at the M0 gate)
 - Date: 2026-12-15
 - Milestone: M0 only

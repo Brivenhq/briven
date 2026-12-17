@@ -1,4 +1,4 @@
-//! Workflow runner for Invariant.
+//! Workflow runner for Plumb.
 //!
 //! Loading is bounded and offline. Execution uses an injectable transport
 //! after the entire contract and literal loopback origin have been validated.
@@ -18,10 +18,10 @@ use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
-use invariant_contract::{format_label, parse_contract};
+use plumb_contract::{format_label, parse_contract};
 
-pub use invariant_contract::validation::MAX_CONTRACT_BYTES;
-pub use invariant_contract::{Contract, Issue, IssueKind, ValidationError};
+pub use plumb_contract::validation::MAX_CONTRACT_BYTES;
+pub use plumb_contract::{Contract, Issue, IssueKind, ValidationError};
 
 /// Version of this runner crate.
 pub const RUNNER_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -105,7 +105,7 @@ pub fn unfinished(command: Command) -> Option<Unfinished> {
 /// Describes this runner and the contract format it targets.
 pub fn describe() -> String {
     let format = format_label();
-    format!("invariant-runner {RUNNER_VERSION}, {format}")
+    format!("plumb-runner {RUNNER_VERSION}, {format}")
 }
 
 /// Why a contract file could not be loaded.
@@ -272,7 +272,7 @@ mod tests {
     ];
 
     fn temp_path(label: &str) -> PathBuf {
-        let name = format!("invariant-runner-{label}-{}.json", std::process::id());
+        let name = format!("plumb-runner-{label}-{}.json", std::process::id());
         std::env::temp_dir().join(name)
     }
 
@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn describe_uses_runner_version_and_contract_format() {
-        let expected = "invariant-runner 0.1.0, contract format v1";
+        let expected = "plumb-runner 0.1.0, contract format v1";
         assert_eq!(RUNNER_VERSION, "0.1.0");
         assert_eq!(describe(), expected);
         assert!(describe().ends_with(&format_label()));

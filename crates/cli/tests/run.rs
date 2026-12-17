@@ -8,7 +8,7 @@ use std::{
 
 const EXAMPLE: &str = "../../examples/invoice.contract.json";
 fn json_run(file: &str, origin: &str, code: i32) -> Value {
-    let output = Command::new(env!("CARGO_BIN_EXE_invariant"))
+    let output = Command::new(env!("CARGO_BIN_EXE_plumb"))
         .args(["run", file, "--format", "json", "--base-url", origin])
         .output()
         .unwrap();
@@ -87,7 +87,7 @@ fn malformed_body_fails_json_assertions_and_no_second_request_is_sent() {
     let origin = format!("http://{}", listener.local_addr().unwrap());
     let proxy = TcpListener::bind("127.0.0.1:0").unwrap();
     proxy.set_nonblocking(true).unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_invariant"));
+    let mut child = Command::new(env!("CARGO_BIN_EXE_plumb"));
     let trap = format!("http://{}", proxy.local_addr().unwrap());
     child
         .env("HTTP_PROXY", &trap)
@@ -166,7 +166,7 @@ fn text_output_names_the_invalid_input_category_without_echoing_input() {
         ),
         (EXAMPLE, canary_origin, "forbidden origin"),
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_invariant"))
+        let output = Command::new(env!("CARGO_BIN_EXE_plumb"))
             .args(["run", file, "--base-url", origin])
             .output()
             .unwrap();

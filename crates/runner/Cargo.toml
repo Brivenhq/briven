@@ -1,12 +1,12 @@
 [package]
-name = "invariant-runner"
+name = "plumb-runner"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Invariant local workflow runner"
+description = "Plumb local workflow runner"
 
 [dependencies]
-invariant-contract = { path = "../contract" }
+plumb-contract = { path = "../contract" }
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true

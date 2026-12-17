@@ -1,15 +1,15 @@
-//! `invariant-mock`: local demonstration API fixture. See the library docs.
+//! `plumb-mock`: local demonstration API fixture. See the library docs.
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-use invariant_mock::Mode;
+use plumb_mock::Mode;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const SUCCESS_EXIT: u8 = 0;
 const USAGE_EXIT: u8 = 2;
 const OUTPUT_ERROR_EXIT: u8 = 3;
-const UNRECOGNIZED: &str = "error: unrecognized option; see `invariant-mock --help`\n";
+const UNRECOGNIZED: &str = "error: unrecognized option; see `plumb-mock --help`\n";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Outcome {
@@ -38,12 +38,12 @@ impl Outcome {
 
 fn help_text() -> String {
     let lines = [
-        format!("invariant-mock {VERSION} - local demo API fixture"),
+        format!("plumb-mock {VERSION} - local demo API fixture"),
         String::new(),
         String::from("Usage:"),
-        String::from("  invariant-mock --mode healthy|regression|duplicate-replay --port <port>"),
-        String::from("  invariant-mock --help | -h"),
-        String::from("  invariant-mock --version | -V"),
+        String::from("  plumb-mock --mode healthy|regression|duplicate-replay --port <port>"),
+        String::from("  plumb-mock --help | -h"),
+        String::from("  plumb-mock --version | -V"),
         String::new(),
         String::from("Modes:"),
         String::from("  healthy           invoices and payments behave correctly"),
@@ -59,7 +59,7 @@ fn help_text() -> String {
 }
 
 fn version_text() -> String {
-    format!("invariant-mock {VERSION}\n")
+    format!("plumb-mock {VERSION}\n")
 }
 
 fn missing_arguments() -> Outcome {
@@ -95,7 +95,7 @@ async fn serve(config: Config) -> io::Result<()> {
     // Signal readiness only after binding. Tests and demo scripts use port 0.
     writeln!(io::stdout(), "http://{}", listener.local_addr()?)?;
     io::stdout().flush()?;
-    invariant_mock::serve(listener, config.mode).await
+    plumb_mock::serve(listener, config.mode).await
 }
 
 fn unrecognized() -> Outcome {
@@ -166,7 +166,7 @@ mod tests {
         let usage = "--mode healthy|regression|duplicate-replay --port <port>";
         let local = "Binds 127.0.0.1 only";
         assert_eq!(outcome.code, 0);
-        assert!(outcome.stdout.starts_with("invariant-mock 0.1.0"));
+        assert!(outcome.stdout.starts_with("plumb-mock 0.1.0"));
         assert!(outcome.stdout.contains(usage));
         assert!(outcome.stdout.contains(local));
         assert!(outcome.stderr.is_empty());
@@ -182,7 +182,7 @@ mod tests {
     fn version_reports_package_version() {
         let outcome = dispatch(&args(&["--version"]));
         assert_eq!(outcome.code, 0);
-        assert_eq!(outcome.stdout, "invariant-mock 0.1.0\n");
+        assert_eq!(outcome.stdout, "plumb-mock 0.1.0\n");
         assert!(outcome.stderr.is_empty());
         assert_eq!(dispatch(&args(&["-V"])), outcome);
     }

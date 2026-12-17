@@ -1,20 +1,20 @@
 [package]
-name = "invariant"
+name = "plumb-cli"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Invariant command-line interface"
+description = "Plumb command-line interface"
 
 [[bin]]
-name = "invariant"
+name = "plumb"
 path = "src/main.rs"
 
 [dependencies]
-invariant-runner = { path = "../runner" }
+plumb-runner = { path = "../runner" }
 tokio = { workspace = true, features = ["signal"] }
 serde_json.workspace = true
 
 [dev-dependencies]
 # Workspace fixture only: the end-to-end test serves it in-process and runs the
 # real CLI binary, so no test has to build another package.
-invariant-mock = { path = "../mock-api" }
+plumb-mock = { path = "../mock-api" }

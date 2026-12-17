@@ -2,9 +2,10 @@
 //!
 //! `contract_sha256` covers exact bytes, so a checkout that turns LF into CRLF
 //! (for example Git with `core.autocrlf=true` on Windows) would report a
-//! different hash for the same contract. `.gitattributes` pins `examples/` and
-//! `*.contract.json` to LF; these tests fail in a checkout where it does not.
-use invariant_runner::{run, transport::*};
+//! different hash for the same contract. `.gitattributes` pins JSON under
+//! `examples/` and `*.contract.json` to LF; these tests fail in a checkout
+//! where it does not.
+use plumb_runner::{run, transport::*};
 use std::{
     future::pending,
     path::{Path, PathBuf},
@@ -26,9 +27,13 @@ fn files_under(dir: &Path, found: &mut Vec<PathBuf>) {
 }
 
 #[test]
-fn every_example_file_uses_lf_line_endings_only() {
+fn every_example_json_file_uses_lf_line_endings_only() {
     let mut files = Vec::new();
     files_under(&examples_dir(), &mut files);
+    files.retain(|file| {
+        file.extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+    });
     assert!(
         files.len() >= 3,
         "expected the example contracts and fixtures"

@@ -1,9 +1,9 @@
 [package]
-name = "invariant-contract"
+name = "plumb-contract"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Invariant contract format v1: strict validation, JSON pointers and pure assertions"
+description = "Plumb contract format v1: strict validation, JSON pointers and pure assertions"
 
 [dependencies]
 serde = { version = "1.0.230", features = ["derive"] }

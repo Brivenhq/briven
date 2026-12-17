@@ -1,4 +1,6 @@
-# Invariant — start here
+# Plumb (formerly Invariant) — start here
+
+_Historical M0 kickoff brief. It describes the project under its former name; see [ADR 0007](docs/decisions/0007-rename-to-plumb.md)._
 
 1. Create a new empty project directory or use this extracted folder as your project directory. Keep `CLAUDE.md` at repository root and the two specifications under `docs/`.
 2. Open the directory in your coding agent. If using a terminal with Claude Code already installed and configured, run `claude` in the directory. Codex can use the same files; explicitly instruct it to read CLAUDE.md or copy that file to AGENTS.md for Codex conventions. No installation or account access has been performed for you.

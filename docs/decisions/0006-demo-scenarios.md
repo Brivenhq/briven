@@ -1,5 +1,7 @@
 # ADR 0006 — Demo scenario pack
 
+> Written before the project was renamed from Invariant to Plumb. Names below are historical; see [ADR 0007](0007-rename-to-plumb.md) for the current crate and binary names.
+
 Proposed for founder review, 2026-12-16. Its purpose is more convincing interview demos without new product scope. Contract format v1, runner semantics and result v1 are unchanged.
 
 ## Decisions
@@ -11,8 +13,5 @@ Proposed for founder review, 2026-12-16. Its purpose is more convincing intervie
 
 ## Consequences
 
-- The SPEC was not edited, because it is the founder's document. Two one-line amendments are proposed:
-  - Section 3 says the mock stores a single test invoice and "intentionally does not model real billing idempotency". Proposed addition: "It also serves `POST /payments` with a body `idempotency_key`, remembering only the most recent key, as a simplified idempotency demo; this is not a model of real billing idempotency."
-  - Section 5 documents `invariant-mock --mode healthy|regression`. Proposed: `--mode healthy|regression|duplicate-replay`.
-- The CI demo job comment in the protected `.github/workflows/ci.yml` still says "two-mode demo script". The job itself needed no change because it runs the scripts. The comment was left alone because this change was not authorized to edit that file.
+- The founder approved the two proposed SPEC amendments (sections 3 and 5). They were applied together with the rename in ADR 0007, where the mock command became `plumb-mock`. The stale "two-mode" comment in `.github/workflows/ci.yml` was fixed at the same time, and `.gitattributes` was narrowed to JSON under `examples/` plus `*.contract.json`.
 - The demo scripts and the CI demo job now run four checks (two scenarios, healthy and regressed) instead of two.

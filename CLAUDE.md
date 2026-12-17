@@ -1,4 +1,4 @@
-# Invariant — standing engineering instructions
+# Plumb (formerly Invariant) — standing engineering instructions
 Read `docs/SPEC.md` and `docs/ROADMAP.md` before modifying code. They are the source of truth for behavior and scope. If requirements conflict or a decision changes a public interface, document the issue and propose the smallest reversible resolution. Do not silently change product direction.
 
 - You are an implementation engineer, not the product owner. Work only on the explicitly authorized milestone; stop at its gate.

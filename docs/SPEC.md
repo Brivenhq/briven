@@ -1,8 +1,8 @@
-# Invariant — Master Product and Engineering Specification
+# Plumb — Master Product and Engineering Specification
 Version 0.1 | 2026-12-15 | Status: proposed, pre-validation
 
 ## 1. Mission and boundaries
-Invariant continuously measures whether external APIs satisfy explicit behavioral contracts. The long-term thesis is a shared, independent compatibility evidence network. The v0.1 product is a local, deterministic test runner; it is not a proof of arbitrary software correctness, a production proxy, a security scanner, or an AI wrapper. All tests target owned or explicitly authorized systems. The name is provisional and has not been trademark- or domain-cleared.
+Plumb (formerly Invariant) continuously measures whether external APIs satisfy explicit behavioral contracts. The long-term thesis is a shared, independent compatibility evidence network. The v0.1 product is a local, deterministic test runner; it is not a proof of arbitrary software correctness, a production proxy, a security scanner, or an AI wrapper. All tests target owned or explicitly authorized systems. The name is provisional and has not been trademark- or domain-cleared.
 
 ### Customer and hypothesis
 Initial customer: a small B2B SaaS integration team maintaining a billing integration. Buyer: engineering lead. User: integration engineer. Hypothesis: versioned, reusable behavioral contracts and reproducible evidence reduce integration investigation time beyond existing CI and synthetic monitoring. Checkly already offers multistep checks and monitoring as code; contract testing tools also exist. A test runner alone is not a defensible business. Test whether reuse and independently confirmed observations create incremental value.
@@ -27,7 +27,7 @@ docs/
 crates/
   contract/       # data types, strict validation, selectors, assertions
   runner/         # workflow execution and injectable transport
-  cli/            # binary invariant
+  cli/            # package plumb-cli, binary plumb
   mock-api/       # local controlled demonstration, later kept as test fixture
 examples/
   invoice.contract.json
@@ -83,7 +83,7 @@ Example (illustrative and supported by the required mock API):
   ]
 }
 ```
-The mock stores a single test invoice in memory per instance. Healthy GET returns amount 1000; regression mode GET returns 1001 (same field types, structure and 200 status). Both modes create the same record; repeat POST replaces the demo record. This artificial fixture intentionally does not model real billing idempotency or concurrency. Use isolated instances for parallel tests.
+The mock stores a single test invoice in memory per instance. Healthy GET returns amount 1000; regression mode GET returns 1001 (same field types, structure and 200 status). Both modes create the same record; repeat POST replaces the demo record. This artificial fixture intentionally does not model real billing idempotency or concurrency. It also serves `POST /payments` with a body `idempotency_key`, remembering only the most recent key, as a simplified idempotency demo; this is not a model of real billing idempotency. Use isolated instances for parallel tests.
 
 ## 4. Execution semantics
 1. Read bounded file, parse, validate full contract. Invalid input makes zero requests.
@@ -93,9 +93,9 @@ The mock stores a single test invoice in memory per instance. Healthy GET return
 5. Produce versioned result, sanitize errors, discard raw bodies after evaluation. No real customer data in fixtures. Cancellation releases resources and exits without a pass.
 
 ## 5. CLI and result contract
-- `invariant validate <contract.json>`: 0 valid, 2 invalid.
-- `invariant run <contract.json> [--base-url <loopback-origin>] [--format text|json]`: 0 pass, 1 assertion failure, 2 invalid input/usage, 3 execution error. JSON mode emits exactly one JSON document to stdout on all run outcomes after successful argument parsing; parser usage errors may emit stderr. Logs and diagnostics on stderr. Default human text lists step IDs, failed operator, pointer, reason and run summary. No colored output unless supported; no color in JSON. `--help`, `--version`.
-- `invariant-mock --mode healthy|regression --port 8089`: local-only bind, deterministic fixture; no external effects.
+- `plumb validate <contract.json>`: 0 valid, 2 invalid.
+- `plumb run <contract.json> [--base-url <loopback-origin>] [--format text|json]`: 0 pass, 1 assertion failure, 2 invalid input/usage, 3 execution error. JSON mode emits exactly one JSON document to stdout on all run outcomes after successful argument parsing; parser usage errors may emit stderr. Logs and diagnostics on stderr. Default human text lists step IDs, failed operator, pointer, reason and run summary. No colored output unless supported; no color in JSON. `--help`, `--version`.
+- `plumb-mock --mode healthy|regression|duplicate-replay --port 8089`: local-only bind, deterministic fixture; no external effects.
 
 Result v1 fields: `schema_version`, `run_id` (UUID), `contract_id` (nullable for invalid input), `contract_sha256` (hash exact input bytes when read successfully), `started_at`, `duration_ms`, `status` (`passed`, `assertion_failed`, `invalid`, `execution_error`), `steps` (ordered list of ID, status, duration, assertions with operator, pointer if relevant, outcome, sanitized reason). No body, headers, or credentials; actual and expected values omitted by default, not merely redacted by keyword. Unknown errors converted to fixed categories. Evidence includes contract hash, runner version, environment label, timestamp; it describes an observation, not cryptographic proof of provider behavior. JSON invalid errors contain generic validation reason without echoing raw inputs. Exit code and result status agree. No secrets in command arguments.
 

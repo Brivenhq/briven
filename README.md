@@ -1,26 +1,30 @@
-# Invariant
+# Plumb
 
-Invariant checks a local API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
+Formerly Invariant. See [ADR 0007](docs/decisions/0007-rename-to-plumb.md).
+
+Plumb checks a local API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
 
 **M3 developer preview.** Local only. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published; you install from a checkout.
 
 ## Quickstart: catch the 1000 vs 1001 regression
 
-You need two terminals in a clone of this repository. The mock invoice API runs in the first, and `invariant` runs in the second. The example contract creates an invoice for 1000 minor units and then checks that retrieving it returns the same amount. In regression mode, the mock returns 1001 with the same status and JSON shape.
+You need two terminals in a clone of this repository. The mock invoice API runs in the first, and `plumb` runs in the second. The example contract creates an invoice for 1000 minor units and then checks that retrieving it returns the same amount. In regression mode, the mock returns 1001 with the same status and JSON shape.
 
 Prerequisites: Git, [rustup](https://rustup.rs/), network access to crates.io for the first build, and on Windows the GNU binutils described in [Prerequisites (Windows)](#prerequisites-windows). With those in place, the steps below take a few minutes. Measured on the Windows verification machine with crates already in the Cargo cache: installing both binaries from a fresh clone took 17.2 s and 15.2 s, and the two runs below took under 2 s together. Downloading the crates and toolchain for the first time is not included in that figure and depends on your connection.
+
+The `plumb-hq` GitHub organization is planned but not registered yet. Until it is, clone only from the repository URL you were given, because the install commands below build and run whatever code was cloned.
 
 ### Windows (PowerShell)
 
 Terminal 1: install both binaries from the checkout and start the healthy mock.
 
 ```powershell
-git clone <repository-url> invariant
-cd invariant
+git clone https://github.com/plumb-hq/plumb.git plumb
+cd plumb
 rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
 cargo install --locked --path crates/cli
 cargo install --locked --path crates/mock-api
-invariant-mock --mode healthy --port 8089
+plumb-mock --mode healthy --port 8089
 ```
 
 The mock prints its origin once it is listening, and keeps running:
@@ -29,10 +33,10 @@ The mock prints its origin once it is listening, and keeps running:
 http://127.0.0.1:8089
 ```
 
-Terminal 2, in the same `invariant` directory:
+Terminal 2, in the same `plumb` directory:
 
 ```powershell
-invariant run examples/invoice.contract.json; $LASTEXITCODE
+plumb run examples/invoice.contract.json; $LASTEXITCODE
 ```
 
 ```text
@@ -45,13 +49,13 @@ run: passed in 3 ms
 Back in terminal 1, stop the mock with Ctrl+C and start it in regression mode:
 
 ```powershell
-invariant-mock --mode regression --port 8089
+plumb-mock --mode regression --port 8089
 ```
 
 Terminal 2, the same command again:
 
 ```powershell
-invariant run examples/invoice.contract.json; $LASTEXITCODE
+plumb run examples/invoice.contract.json; $LASTEXITCODE
 ```
 
 ```text
@@ -64,25 +68,25 @@ run: assertion_failed in 3 ms
 
 That is the regression: both responses were HTTP 200 with the same fields and types, but the retrieved `amount_minor` no longer equals the created one. The output names the step, operator and pointer, never the values. Add `--format json` for the machine-readable result described in [docs/result-format.md](docs/result-format.md).
 
-Stop the mock with Ctrl+C when you are done. To remove the binaries: `cargo uninstall invariant` and `cargo uninstall invariant-mock`.
+Stop the mock with Ctrl+C when you are done. To remove the binaries: `cargo uninstall plumb-cli` and `cargo uninstall plumb-mock`.
 
 ### macOS and Linux (bash or zsh)
 
 `rust-toolchain.toml` pins the Windows GNU host toolchain used for local verification. On macOS and Linux, use the same Rust release for your own host by adding `+1.100.1` to each `cargo` command:
 
 ```bash
-git clone <repository-url> invariant
-cd invariant
+git clone https://github.com/plumb-hq/plumb.git plumb
+cd plumb
 rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
 cargo +1.100.1 install --locked --path crates/cli
 cargo +1.100.1 install --locked --path crates/mock-api
-invariant-mock --mode healthy --port 8089
+plumb-mock --mode healthy --port 8089
 ```
 
 In terminal 2:
 
 ```bash
-invariant run examples/invoice.contract.json; echo $?
+plumb run examples/invoice.contract.json; echo $?
 ```
 
 Then restart the mock with `--mode regression` and run the same command. The output is the same as on Windows: exit 0, then exit 1. Only the durations differ. The Linux path is exercised by the CI demo job. It was not run locally, and macOS has not been verified.
@@ -124,15 +128,15 @@ Actual output of `scripts/demo.ps1 -NoBuild` on Windows (the ports are chosen by
 ```text
 #### scenario: amount changes on read (examples/invoice.contract.json)
 
-== healthy: invariant-mock at http://127.0.0.1:56096
-> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:56096
+== healthy: plumb-mock at http://127.0.0.1:56096
+> plumb run examples/invoice.contract.json --base-url http://127.0.0.1:56096
 create: passed
 retrieve: passed
 run: passed in 3 ms
 exit code: 0
 
-== regression: invariant-mock at http://127.0.0.1:56099
-> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:56099
+== regression: plumb-mock at http://127.0.0.1:56099
+> plumb run examples/invoice.contract.json --base-url http://127.0.0.1:56099
 create: passed
 retrieve: assertion_failed
   json_equals_capture "/amount_minor": value differs from the expected value
@@ -141,15 +145,15 @@ exit code: 1
 
 #### scenario: idempotent replay (examples/payment-idempotency.contract.json)
 
-== healthy: invariant-mock at http://127.0.0.1:56102
-> invariant run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:56102
+== healthy: plumb-mock at http://127.0.0.1:56102
+> plumb run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:56102
 create: passed
 replay: passed
 run: passed in 3 ms
 exit code: 0
 
-== duplicate-replay: invariant-mock at http://127.0.0.1:56105
-> invariant run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:56105
+== duplicate-replay: plumb-mock at http://127.0.0.1:56105
+> plumb run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:56105
 create: passed
 replay: assertion_failed
   json_equals_capture "/id": value differs from the expected value
@@ -169,26 +173,26 @@ demo passed: every scenario passes when healthy and is caught when regressed
 | --- | --- |
 | `run: execution_error (connection failed)`, exit 3 | Nothing is listening at the origin. Start the mock first, or pass its origin with `--base-url`. On Windows this takes about 2 seconds because Windows retries a refused connection. |
 | `run: invalid (contract file unreadable)`, exit 2 | The path does not name a readable local file. Run from the repository root. |
-| `run: invalid (invalid contract)`, exit 2 | Run `invariant validate <file>` to list the issues. |
+| `run: invalid (invalid contract)`, exit 2 | Run `plumb validate <file>` to list the issues. |
 | `run: invalid (forbidden origin)`, exit 2 | `--base-url` must be `http://127.0.0.1:<port>` or `http://[::1]:<port>`. Hostnames such as `localhost` are rejected. |
-| `error: local mock server failed`, exit 3 | The mock could not bind, usually because port 8089 is in use. Start the mock with another port, for example `--port 8090`, and pass `--base-url http://127.0.0.1:8090` to `invariant run`. |
+| `error: local mock server failed`, exit 3 | The mock could not bind, usually because port 8089 is in use. Start the mock with another port, for example `--port 8090`, and pass `--base-url http://127.0.0.1:8090` to `plumb run`. |
 
 ## Workspace layout
 
 | Path | Package | Kind | Depends on |
 | --- | --- | --- | --- |
-| `crates/contract` | `invariant-contract` | library | `serde` (derive), `serde_json` |
-| `crates/runner` | `invariant-runner` | library | `invariant-contract`, Tokio, Reqwest, Serde, serde_json, sha2, time, uuid |
-| `crates/cli` | `invariant` (binary `invariant`) | binary | `invariant-runner`, Tokio, serde_json; tests only: `invariant-mock` |
-| `crates/mock-api` | `invariant-mock` (binary `invariant-mock`) | library and binary | Axum, Tokio, Serde, serde_json |
+| `crates/contract` | `plumb-contract` | library | `serde` (derive), `serde_json` |
+| `crates/runner` | `plumb-runner` | library | `plumb-contract`, Tokio, Reqwest, Serde, serde_json, sha2, time, uuid |
+| `crates/cli` | `plumb-cli` (binary `plumb`) | binary | `plumb-runner`, Tokio, serde_json; tests only: `plumb-mock` |
+| `crates/mock-api` | `plumb-mock` (binary `plumb-mock`) | library and binary | Axum, Tokio, Serde, serde_json |
 
 All packages are version `0.1.0`, edition 2021, `publish = false`, and use workspace resolver 2. The toolchain is pinned in `rust-toolchain.toml` to `1.100.1-x86_64-pc-windows-gnu`, with `rustfmt` and `clippy`.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Invariant with existing tools.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Plumb with existing tools.
 
 Decisions:
 
-- [docs/decisions/0002-rust-foundation.md](docs/decisions/0002-rust-foundation.md): stack and M0 scope. This is the historical M0 record. Its "std only" statement is superseded for `invariant-contract` by the locked serde dependencies.
+- [docs/decisions/0002-rust-foundation.md](docs/decisions/0002-rust-foundation.md): stack and M0 scope. This is the historical M0 record. Its "std only" statement is superseded for `plumb-contract` by the locked serde dependencies.
 - [docs/decisions/0003-contract-semantics.md](docs/decisions/0003-contract-semantics.md): M1 contract format, validation, pointer and equality semantics, and contract path locality.
 
 ## Prerequisites (Windows)
@@ -229,7 +233,7 @@ cargo test --workspace --locked
 
 Each check exits with code 0 (`$LASTEXITCODE -eq 0`) when it succeeds.
 
-The workspace tests use fake responses and dynamic loopback ports. No test runs a nested `cargo build`. The CLI end-to-end test (`crates/cli/tests/demo.rs`) runs the real `invariant` binary, which Cargo locates through `CARGO_BIN_EXE_invariant`, against the mock fixture served in-process on a fresh port. The mock's own test (`crates/mock-api/tests/demo.rs`) runs the real `invariant-mock` binary. The demo scripts and the CI demo job run both binaries together. The connection-failure test holds a bound, non-listening socket for its whole duration, so the refused port can never be reused by another process mid-test.
+The workspace tests use fake responses and dynamic loopback ports. No test runs a nested `cargo build`. The CLI end-to-end test (`crates/cli/tests/demo.rs`) runs the real `plumb` binary, which Cargo locates through `CARGO_BIN_EXE_plumb`, against the mock fixture served in-process on a fresh port. The mock's own test (`crates/mock-api/tests/demo.rs`) runs the real `plumb-mock` binary. The demo scripts and the CI demo job run both binaries together. The connection-failure test holds a bound, non-listening socket for its whole duration, so the refused port can never be reused by another process mid-test.
 
 Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
 
@@ -247,7 +251,7 @@ After `cargo build`, run the binary directly. That way `$LASTEXITCODE` holds the
 The valid example (`examples/invoice.contract.json`, identical to the SPEC section 3 example):
 
 ```powershell
-.\target\debug\invariant.exe validate .\examples\invoice.contract.json; $LASTEXITCODE
+.\target\debug\plumb.exe validate .\examples\invoice.contract.json; $LASTEXITCODE
 ```
 
 Expected output:
@@ -262,7 +266,7 @@ The summary goes to stdout and nothing is written to stderr.
 The deliberately invalid fixture (`examples/fixtures/invalid.json`):
 
 ```powershell
-.\target\debug\invariant.exe validate .\examples\fixtures\invalid.json; $LASTEXITCODE
+.\target\debug\plumb.exe validate .\examples\fixtures\invalid.json; $LASTEXITCODE
 ```
 
 Expected output is on stderr (stdout is empty), followed by exit code 2:
@@ -296,7 +300,7 @@ Other fixed outputs (stderr, exit 2):
 | File missing, a directory, or unreadable | `error: the contract file could not be read; nothing was validated` |
 | Path names a network, device or verbatim location (see below) | `error: the contract file could not be read; nothing was validated` |
 | File larger than 65536 bytes | `error: contract is invalid` then `  - contract: contract exceeds the 65536-byte limit` |
-| Zero or more than one path | ``error: `validate` expects exactly one contract file path; see `invariant --help` `` |
+| Zero or more than one path | ``error: `validate` expects exactly one contract file path; see `plumb --help` `` |
 
 Validation only reads the file. It reads at most 65537 bytes, so oversized files are rejected without being read in full, and it never modifies the file. The validate command never constructs an HTTP client.
 
@@ -315,9 +319,9 @@ Ordinary local paths are passed to the operating system exactly as given, even i
 
 ```powershell
 # Rejected before any open; exit 2, fixed message, no network access:
-.\target\debug\invariant.exe validate "\\?\$PWD\examples\invoice.contract.json"; $LASTEXITCODE   # 2
+.\target\debug\plumb.exe validate "\\?\$PWD\examples\invoice.contract.json"; $LASTEXITCODE   # 2
 # Accepted: the same file through a plain path:
-.\target\debug\invariant.exe validate "$PWD\examples\invoice.contract.json"; $LASTEXITCODE        # 0
+.\target\debug\plumb.exe validate "$PWD\examples\invoice.contract.json"; $LASTEXITCODE        # 0
 ```
 
 The check is lexical only. It cannot detect mapped drives, `subst` drives, symbolic links or junctions. Use a trusted local filesystem. The prefix rules apply on all platforms, so Unix paths starting with `//` or `/\` are also rejected.
@@ -325,7 +329,7 @@ The check is lexical only. It cannot detect mapped drives, `subst` drives, symbo
 ## Run options
 
 ```text
-invariant run <contract.json> [--base-url <loopback-origin>] [--format text|json]
+plumb run <contract.json> [--base-url <loopback-origin>] [--format text|json]
 ```
 
 The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB. A response that arrives within the limits is always evaluated, so an assertion failure is reported as exit 1 even if the 30-second limit passes during evaluation. The mock binds 127.0.0.1 only. `--port 0` selects an available port and the mock prints the chosen origin. Modes are `healthy`, `regression` (invoice retrieval adds one minor unit) and `duplicate-replay` (a payment replay with the same idempotency key creates a new payment). A POST to `/invoices` replaces the single in-memory invoice. `/payments` remembers the most recent idempotency key.

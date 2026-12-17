@@ -1,7 +1,7 @@
-//! End-to-end: the real `invariant` binary (located by Cargo through
-//! `CARGO_BIN_EXE_invariant`, never by a nested build) against the demo
+//! End-to-end: the real `plumb` binary (located by Cargo through
+//! `CARGO_BIN_EXE_plumb`, never by a nested build) against the demo
 //! fixture served in-process on a fresh loopback port per mode.
-use invariant_mock::Mode;
+use plumb_mock::Mode;
 use serde_json::Value;
 use std::{
     net::SocketAddr,
@@ -44,7 +44,7 @@ impl Fixture {
                     }
                 };
                 tokio::select! {
-                    served = invariant_mock::serve(listener, mode) => served.unwrap(),
+                    served = plumb_mock::serve(listener, mode) => served.unwrap(),
                     () = stopped => (),
                 }
             });
@@ -74,7 +74,7 @@ fn run(addr: SocketAddr, json: bool) -> (Option<i32>, String) {
 }
 
 fn run_contract(contract: &str, addr: SocketAddr, json: bool) -> (Option<i32>, String) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_invariant"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_plumb"));
     command.args(["run", contract, "--base-url", &format!("http://{addr}")]);
     if json {
         command.args(["--format", "json"]);
