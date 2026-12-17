@@ -3,7 +3,7 @@ name = "invariant-contract"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Invariant contract format types (M0 foundation)"
+description = "Invariant contract format v1: strict validation, JSON pointers and pure assertions"
 
 [dependencies]
 serde = { version = "1.0.230", features = ["derive"] }

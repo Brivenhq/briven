@@ -87,9 +87,29 @@ invariant run examples/invoice.contract.json; echo $?
 
 Then restart the mock with `--mode regression` and run the same command. The output is the same as on Windows: exit 0, then exit 1. Only the durations differ. The Linux path is exercised by the CI demo job. It was not run locally, and macOS has not been verified.
 
-### One command instead of two terminals
+## Scenarios: healthy versus regressed, side by side
 
-`scripts/demo.ps1` (verified with Windows PowerShell 5.1; PowerShell 7 is untested) and `scripts/demo.sh` (bash; verified in Git Bash on Windows) build both binaries with the lockfile, start the mock on a free port in each mode, run the example, print the outcomes and stop the mock. They exit 0 only if healthy exits 0 and regression exits 1.
+Each scenario is one example contract and one mock mode that breaks exactly what it checks. In every regressed mode the API still answers HTTP 200 with the same JSON shape; only behavior changes.
+
+| Scenario | Contract | Healthy mock | Regressed mock | What the contract catches |
+| --- | --- | --- | --- | --- |
+| Amount changes on read | `examples/invoice.contract.json` | `--mode healthy`: exit 0 | `--mode regression`: exit 1 | Retrieval returns 1001 for an invoice created with 1000 (`json_equals_capture "/amount_minor"`). |
+| Idempotent replay | `examples/payment-idempotency.contract.json` | `--mode healthy`: exit 0 | `--mode duplicate-replay`: exit 1 | Replaying a POST with the same idempotency key creates a second payment instead of returning the first (`json_equals_capture "/id"`). See [docs/scenarios/idempotency.md](docs/scenarios/idempotency.md). |
+| Duplicate or missing items across pages | design only | | | Needs one new operator. See [docs/scenarios/pagination.md](docs/scenarios/pagination.md). Not implemented. |
+
+Each contract passes against the other scenario's regressed mode, because it checks only its own scenario. A test (`crates/cli/tests/demo.rs`) runs every contract against every mode and asserts this.
+
+To try the idempotency scenario by hand, follow the quickstart with `examples/payment-idempotency.contract.json` and `--mode duplicate-replay` instead.
+
+### Run every scenario with one command
+
+`scripts/demo.ps1` (verified with Windows PowerShell 5.1; PowerShell 7 is untested) and `scripts/demo.sh` (bash; verified in Git Bash on Windows) do the following:
+
+- build both binaries with the lockfile;
+- for each scenario, start the mock on a free port in healthy mode and then in the regressed mode, run the scenario's contract against each, and stop the mock;
+- print the results side by side.
+
+They exit 0 only if every healthy run exits 0 and every regressed run exits 1.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo.ps1
@@ -99,31 +119,51 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo.ps1
 RUSTUP_TOOLCHAIN=1.100.1 bash scripts/demo.sh   # on Windows Git Bash, omit RUSTUP_TOOLCHAIN
 ```
 
-Actual output of `scripts/demo.ps1` on Windows (build lines omitted; the ports are chosen by the system):
+Actual output of `scripts/demo.ps1 -NoBuild` on Windows (the ports are chosen by the system):
 
 ```text
-== healthy: invariant-mock at http://127.0.0.1:58796
-> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:58796
+#### scenario: amount changes on read (examples/invoice.contract.json)
+
+== healthy: invariant-mock at http://127.0.0.1:56096
+> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:56096
 create: passed
 retrieve: passed
-run: passed in 4 ms
+run: passed in 3 ms
 exit code: 0
 
-== regression: invariant-mock at http://127.0.0.1:58800
-> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:58800
+== regression: invariant-mock at http://127.0.0.1:56099
+> invariant run examples/invoice.contract.json --base-url http://127.0.0.1:56099
 create: passed
 retrieve: assertion_failed
   json_equals_capture "/amount_minor": value differs from the expected value
 run: assertion_failed in 3 ms
 exit code: 1
 
-== outcomes
-healthy    exit 0 (expected 0) as expected
-regression exit 1 (expected 1) as expected
-demo passed: healthy exit 0, regression exit 1 (1000 created, 1001 retrieved)
+#### scenario: idempotent replay (examples/payment-idempotency.contract.json)
+
+== healthy: invariant-mock at http://127.0.0.1:56102
+> invariant run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:56102
+create: passed
+replay: passed
+run: passed in 3 ms
+exit code: 0
+
+== duplicate-replay: invariant-mock at http://127.0.0.1:56105
+> invariant run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:56105
+create: passed
+replay: assertion_failed
+  json_equals_capture "/id": value differs from the expected value
+run: assertion_failed in 3 ms
+exit code: 1
+
+== side by side (expected: healthy exit 0, regressed exit 1)
+scenario                 healthy   regressed (mock mode)            verdict
+amount changes on read   exit 0    exit 1 (regression)              as expected
+idempotent replay        exit 0    exit 1 (duplicate-replay)        as expected
+demo passed: every scenario passes when healthy and is caught when regressed
 ```
 
-### If something goes wrong
+## If something goes wrong
 
 | Output | Meaning |
 | --- | --- |
@@ -144,7 +184,7 @@ demo passed: healthy exit 0, regression exit 1 (1000 created, 1001 retrieved)
 
 All packages are version `0.1.0`, edition 2021, `publish = false`, and use workspace resolver 2. The toolchain is pinned in `rust-toolchain.toml` to `1.100.1-x86_64-pc-windows-gnu`, with `rustfmt` and `clippy`.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Invariant with existing tools.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Invariant with existing tools.
 
 Decisions:
 
@@ -288,7 +328,7 @@ The check is lexical only. It cannot detect mapped drives, `subst` drives, symbo
 invariant run <contract.json> [--base-url <loopback-origin>] [--format text|json]
 ```
 
-The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB. A response that arrives within the limits is always evaluated, so an assertion failure is reported as exit 1 even if the 30-second limit passes during evaluation. The mock binds 127.0.0.1 only. `--port 0` selects an available port and the mock prints the chosen origin. A POST replaces the single in-memory invoice.
+The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB. A response that arrives within the limits is always evaluated, so an assertion failure is reported as exit 1 even if the 30-second limit passes during evaluation. The mock binds 127.0.0.1 only. `--port 0` selects an available port and the mock prints the chosen origin. Modes are `healthy`, `regression` (invoice retrieval adds one minor unit) and `duplicate-replay` (a payment replay with the same idempotency key creates a new payment). A POST to `/invoices` replaces the single in-memory invoice. `/payments` remembers the most recent idempotency key.
 
 | Exit | Meaning |
 | --- | --- |
@@ -361,7 +401,7 @@ Only successful steps supply captures. Status-only assertions work even when the
 - Shape and syntax errors report only the first problem. Their classification depends on the start of serde_json's error messages, which is stable while `Cargo.lock` is unchanged.
 - Duplicate keys nested inside an `expected` or `json` literal are not rejected; the last value wins.
 - Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. The repository has no LICENSE file yet; choosing one is a founder decision.
-- `contract_sha256` hashes exact bytes, so a checkout that converts line endings reports a different hash for the same contract text.
+- `contract_sha256` hashes exact bytes. `.gitattributes` keeps `examples/` and every `*.contract.json` file LF on all platforms, so the examples hash identically on Windows and Linux (`crates/runner/tests/examples.rs` checks this). A contract stored under another name can still be converted by Git and hash differently.
 - Linux is covered only by the CI demo job, which has not run yet. macOS is unverified.
 
 - Local file loading assumes ordinary files on a trusted machine. Execution deadlines apply to the workflow after file loading. Hosted CI has not been verified.

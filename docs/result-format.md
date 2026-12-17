@@ -145,7 +145,7 @@ Reasons are fixed English strings chosen by the runner. They never contain input
 
 What is included comes from the contract author: the contract `id`, step `id`s and assertion `pointer`s. Do not put sensitive information in them. The text format escapes control characters in pointers. JSON escaping covers them in the JSON format.
 
-The result describes one local observation. It is not cryptographic proof of any provider's behavior. `contract_sha256` identifies the exact input bytes. A Git checkout that converts line endings (for example `core.autocrlf=true` on Windows) produces different bytes and therefore a different hash for the same contract text.
+The result describes one local observation. It is not cryptographic proof of any provider's behavior. `contract_sha256` identifies the exact input bytes. A Git checkout that converts line endings (for example `core.autocrlf=true` on Windows) produces different bytes and therefore a different hash for the same contract text. The repository's `.gitattributes` keeps `examples/` and `*.contract.json` files LF, so the example contracts hash identically on every platform.
 
 ## Stability promise (proposed for founder review)
 

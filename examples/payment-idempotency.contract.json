@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "payment-idempotent-replay",
+  "target": "local-demo",
+  "steps": [
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/payments",
+      "json": {"idempotency_key": "demo-key-1", "amount_minor": 1000, "currency": "usd"},
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_equals", "pointer": "/amount_minor", "expected": 1000}
+      ]
+    },
+    {
+      "id": "replay",
+      "method": "POST",
+      "path": "/payments",
+      "json": {"idempotency_key": "demo-key-1", "amount_minor": 1000, "currency": "usd"},
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount_minor", "expected": 1000},
+        {"op": "json_equals_capture", "pointer": "/id", "from": {"step": "create", "pointer": "/id"}}
+      ]
+    }
+  ]
+}

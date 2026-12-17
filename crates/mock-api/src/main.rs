@@ -2,6 +2,8 @@
 use std::io::{self, Write};
 use std::process::ExitCode;
 
+use invariant_mock::Mode;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const SUCCESS_EXIT: u8 = 0;
@@ -39,9 +41,14 @@ fn help_text() -> String {
         format!("invariant-mock {VERSION} - local demo API fixture"),
         String::new(),
         String::from("Usage:"),
-        String::from("  invariant-mock --mode healthy|regression --port <port>"),
+        String::from("  invariant-mock --mode healthy|regression|duplicate-replay --port <port>"),
         String::from("  invariant-mock --help | -h"),
         String::from("  invariant-mock --version | -V"),
+        String::new(),
+        String::from("Modes:"),
+        String::from("  healthy           invoices and payments behave correctly"),
+        String::from("  regression        GET /invoices/demo returns 1 more minor unit"),
+        String::from("  duplicate-replay  replaying a payment's idempotency key creates a new one"),
         String::new(),
         String::from("Binds 127.0.0.1 only. Port 0 selects an available port."),
         String::from("Exit codes: 0 help/version, 2 usage, 3 server or output failure"),
@@ -65,7 +72,7 @@ fn extra_arguments(flag: &str) -> Outcome {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Config {
-    regression: bool,
+    mode: Mode,
     port: u16,
 }
 
@@ -76,13 +83,8 @@ fn config(args: &[String]) -> Option<Config> {
         ("--port", "--mode") => (d, b),
         _ => return None,
     };
-    let regression = match mode.as_str() {
-        "healthy" => false,
-        "regression" => true,
-        _ => return None,
-    };
     Some(Config {
-        regression,
+        mode: Mode::parse(mode)?,
         port: port.parse().ok()?,
     })
 }
@@ -93,7 +95,7 @@ async fn serve(config: Config) -> io::Result<()> {
     // Signal readiness only after binding. Tests and demo scripts use port 0.
     writeln!(io::stdout(), "http://{}", listener.local_addr()?)?;
     io::stdout().flush()?;
-    invariant_mock::serve(listener, config.regression).await
+    invariant_mock::serve(listener, config.mode).await
 }
 
 fn unrecognized() -> Outcome {
@@ -110,7 +112,7 @@ fn dispatch(args: &[String]) -> Outcome {
         "-V" | "--version" if !has_extra => Outcome::success(version_text()),
         "-h" | "--help" | "-V" | "--version" => extra_arguments(first),
         "--mode" | "--port" => Outcome::usage_error(
-            "error: expected --mode healthy|regression --port <port>; no port was bound\n".into(),
+            "error: expected --mode healthy|regression|duplicate-replay --port <port>; no port was bound\n".into(),
         ),
         _ => unrecognized(),
     }
@@ -161,7 +163,7 @@ mod tests {
     #[test]
     fn help_succeeds_on_stdout() {
         let outcome = dispatch(&args(&["--help"]));
-        let usage = "--mode healthy|regression --port <port>";
+        let usage = "--mode healthy|regression|duplicate-replay --port <port>";
         let local = "Binds 127.0.0.1 only";
         assert_eq!(outcome.code, 0);
         assert!(outcome.stdout.starts_with("invariant-mock 0.1.0"));
@@ -195,15 +197,23 @@ mod tests {
 
     #[test]
     fn modes_and_port_are_strict() {
-        for mode in ["healthy", "regression"] {
-            let expected = Some(Config {
-                regression: mode == "regression",
-                port: 8089,
-            });
-            assert_eq!(config(&args(&["--mode", mode, "--port", "8089"])), expected);
-            assert_eq!(config(&args(&["--port", "8089", "--mode", mode])), expected);
+        for (name, mode) in [
+            ("healthy", Mode::Healthy),
+            ("regression", Mode::Regression),
+            ("duplicate-replay", Mode::DuplicateReplay),
+        ] {
+            let expected = Some(Config { mode, port: 8089 });
+            assert_eq!(config(&args(&["--mode", name, "--port", "8089"])), expected);
+            assert_eq!(config(&args(&["--port", "8089", "--mode", name])), expected);
         }
-        assert_eq!(config(&args(&["--mode", "unknown", "--port", "80"])), None);
+        for unknown in [
+            "unknown",
+            "Healthy",
+            "duplicate_replay",
+            "duplicate-replay ",
+        ] {
+            assert_eq!(config(&args(&["--mode", unknown, "--port", "80"])), None);
+        }
         assert_eq!(
             config(&args(&["--mode", "healthy", "--port", "70000"])),
             None
