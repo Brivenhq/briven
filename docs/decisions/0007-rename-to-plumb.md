@@ -11,7 +11,7 @@ Founder decision, 2026-12-16. Local only, not pushed or published.
 | Package `invariant-runner`, crate `invariant_runner` | `plumb-runner`, `plumb_runner` |
 | Package `invariant-mock`, binary `invariant-mock`, crate `invariant_mock` | `plumb-mock`, binary `plumb-mock`, crate `plumb_mock` |
 | Package `invariant`, binary `invariant` | Package `plumb-cli`, binary `plumb` |
-| Repository URLs | `https://github.com/plumb-hq/plumb` (assumed repository name `plumb` in the `plumb-hq` organization, which is not registered yet; the README says so next to the clone commands) |
+| Repository URLs | `https://github.com/plumb-hq/plumb` (repository `plumb` in the `plumb-hq` organization; the founder confirmed the organization is registered) |
 
 The crates.io name `plumb` belongs to another project. The CLI package is therefore `plumb-cli`, and the installed command is still `plumb` (`cargo install --path crates/cli`). No crate is published (`publish = false`).
 

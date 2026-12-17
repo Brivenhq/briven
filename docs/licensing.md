@@ -1,6 +1,6 @@
-# Dependency licenses and project license recommendation
+# Project license and dependency licenses
 
-Status: inventory for founder review, 2026-12-16. This is an engineering inventory, not legal advice. The repository deliberately has no `LICENSE` file. Choosing the project license is a founder decision. Get qualified legal review, with guardian support where applicable, before any open-source publication.
+Status: the founder chose the project license `MIT OR Apache-2.0` on 2026-12-16 ([below](#project-license)). The dependency inventory is unchanged. This is an engineering inventory, not legal advice. Get qualified legal review, with guardian support where applicable, before any open-source publication.
 
 ## Method
 
@@ -43,11 +43,16 @@ Points worth attention:
 
 Publishing source under a permissive license creates no obligations from these dependencies. Distributing **binaries** (a release archive or installer) requires a third-party notices file with the license texts and copyright notices of every compiled crate: MIT, Apache-2.0, BSD-3-Clause and Unicode-3.0 texts. It also needs the MinGW and libgcc notices for Windows GNU builds. A generator such as `cargo-about` could produce that file. Installing it is a new tool and would need approval.
 
-## Recommended project license
+## Project license
 
-**Recommendation: dual license `MIT OR Apache-2.0`** for the Rust crates, documentation and scripts, with a `LICENSE-MIT` and a `LICENSE-APACHE` file. This is to be decided by the founder.
+**Decision (founder, 2026-12-16): `MIT OR Apache-2.0`**, at the user's option, for the whole repository: the Rust crates, documentation and scripts. Copyright 2026 David Rudoy.
 
-Reasons:
+- [`LICENSE-MIT`](../LICENSE-MIT) is the standard MIT text with that copyright line.
+- [`LICENSE-APACHE`](../LICENSE-APACHE) is the standard Apache License 2.0 text. It is byte-identical to the copy shipped by 28 crates in the local Cargo cache, except that the appendix's boilerplate line `Copyright [yyyy] [name of copyright owner]` is filled in with the same copyright.
+- Every crate's `Cargo.toml` declares `license = "MIT OR Apache-2.0"`. The crates stay `publish = false`.
+- Contributions are accepted under the same terms (the inbound clause in the README's License section and in [CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+Reasons recorded when it was recommended:
 
 1. **Ecosystem fit.** This is the Rust project's own license and the most common choice among the dependencies (65 of 110). Users and companies already accept it, so adoption needs no legal review beyond what they have done for their existing Rust dependencies.
 2. **Patent grant without losing compatibility.** Apache-2.0 gives users an explicit patent license and patent-retaliation protection. MIT as an alternative keeps compatibility with GPL-2.0-only projects, which Apache-2.0 alone lacks.
@@ -56,7 +61,7 @@ Reasons:
 
 Alternatives considered:
 
-- **Apache-2.0 only.** Equally strong on patents. It is slightly less compatible (GPL-2.0-only), and some contributors and companies prefer MIT. Choose it if the founder wants a single, explicit license with patent terms.
+- **Apache-2.0 only.** Equally strong on patents. It is slightly less compatible (GPL-2.0-only), and some contributors and companies prefer MIT. It would have suited a preference for a single, explicit license with patent terms.
 - **MIT only.** Simplest, but it has no explicit patent grant.
 - **AGPL-3.0 or another copyleft license.** It would deter a competitor from hosting a fork without sharing changes, but it discourages the reuse and embedding the network thesis depends on. Many companies forbid AGPL dependencies.
 - **Source-available licenses** (BSL, Elastic License 2.0, FSL). They protect a future hosted business more strongly, but they are not open source. They could weaken trust in a neutral, shared compatibility-evidence format.

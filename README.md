@@ -12,8 +12,6 @@ You need two terminals in a clone of this repository. The mock invoice API runs 
 
 Prerequisites: Git, [rustup](https://rustup.rs/), network access to crates.io for the first build, and on Windows the GNU binutils described in [Prerequisites (Windows)](#prerequisites-windows). With those in place, the steps below take a few minutes. Measured on the Windows verification machine with crates already in the Cargo cache: installing both binaries from a fresh clone took 17.2 s and 15.2 s, and the two runs below took under 2 s together. Downloading the crates and toolchain for the first time is not included in that figure and depends on your connection.
 
-The `plumb-hq` GitHub organization is planned but not registered yet. Until it is, clone only from the repository URL you were given, because the install commands below build and run whatever code was cloned.
-
 ### Windows (PowerShell)
 
 Terminal 1: install both binaries from the checkout and start the healthy mock.
@@ -188,7 +186,7 @@ demo passed: every scenario passes when healthy and is caught when regressed
 
 All packages are version `0.1.0`, edition 2021, `publish = false`, and use workspace resolver 2. The toolchain is pinned in `rust-toolchain.toml` to `1.100.1-x86_64-pc-windows-gnu`, with `rustfmt` and `clippy`.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Plumb with existing tools.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) records the rename and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Plumb with existing tools.
 
 Decisions:
 
@@ -404,8 +402,21 @@ Only successful steps supply captures. Status-only assertions work even when the
 - A rejected network or device path reuses the generic "could not be read" message. This is less specific than a dedicated message, but the output stays fixed and the CLI is unchanged.
 - Shape and syntax errors report only the first problem. Their classification depends on the start of serde_json's error messages, which is stable while `Cargo.lock` is unchanged.
 - Duplicate keys nested inside an `expected` or `json` literal are not rejected; the last value wins.
-- Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. The repository has no LICENSE file yet; choosing one is a founder decision.
-- `contract_sha256` hashes exact bytes. `.gitattributes` keeps `examples/` and every `*.contract.json` file LF on all platforms, so the examples hash identically on Windows and Linux (`crates/runner/tests/examples.rs` checks this). A contract stored under another name can still be converted by Git and hash differently.
+- Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. Distributing prebuilt binaries would also need a third-party notices file, which does not exist yet.
+- `contract_sha256` hashes exact bytes. `.gitattributes` keeps JSON files under `examples/` and every `*.contract.json` file LF on all platforms, so the examples hash identically on Windows and Linux (`crates/runner/tests/examples.rs` checks this). A contract stored under another name can still be converted by Git and hash differently.
 - Linux is covered only by the CI demo job, which has not run yet. macOS is unverified.
 
 - Local file loading assumes ordinary files on a trusted machine. Execution deadlines apply to the workflow after file loading. Hosted CI has not been verified.
+
+## License
+
+Copyright 2026 David Rudoy.
+
+Plumb is licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions. See [CONTRIBUTING.md](CONTRIBUTING.md), and report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).

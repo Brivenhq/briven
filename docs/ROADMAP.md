@@ -2,7 +2,7 @@
 Version 0.1 | 2026-12-15
 
 ## Status (2026-12-16)
-M0 and M1 accepted. M2 accepted by the founder at local commit 35ece6d. M3 developer preview engineering committed locally at 229fae7 and awaiting founder review. A founder-authorized demo scenario pack (idempotency scenario, pagination design, LF-pinned contracts) followed at 4a9a94d. The project was then renamed from Invariant to Plumb (ADR 0007). Local only. M4–M6 not started.
+M0 and M1 accepted. M2 accepted by the founder at local commit 35ece6d. M3 developer preview engineering committed locally at 229fae7 and awaiting founder review. A founder-authorized demo scenario pack (idempotency scenario, pagination design, LF-pinned contracts) followed at 4a9a94d. The project was then renamed from Invariant to Plumb (ADR 0007), and the repository was prepared for publication: license `MIT OR Apache-2.0`, security policy and contributing guide (ADR 0008). Not yet published. Local only. M4–M6 not started.
 
 Work in bounded milestones; the founder reviews each gate. Dates are target windows, not guarantees. AI can implement code rapidly but cannot substitute for market evidence or independent security review. Budget figures are planning caps, excluding founder labor and existing AI subscriptions.
 

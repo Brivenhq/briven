@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 description = "Plumb contract format v1: strict validation, JSON pointers and pure assertions"
+license = "MIT OR Apache-2.0"
 
 [dependencies]
 serde = { version = "1.0.230", features = ["derive"] }
