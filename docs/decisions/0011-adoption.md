@@ -240,3 +240,33 @@ Not changed:
 - **Format v1 contracts are still not checked for key markers (security review).** A v1 contract with a token pasted into an id or a pointer is valid, and a run prints that pointer as it prints every pointer of a contract. The check has been format v2's since v0.2. Applying it to v1 changes which v1 contracts are valid, which is the founder's decision. SPEC now says outright that v1 is not checked, and a report no longer repeats such an id.
 - **A token under a JSON key that the same object repeats later is not seen by the contract reader (security review).** The parser keeps the last of two equal keys, so the earlier value is not part of the contract: it is never sent and never shown, but the file holds it without a warning. Refusing repeated keys is a change to the format. SPEC states the limit.
 - **The mock's made-up account and repository names were not looked up on GitHub.** They appear only in made-up URLs inside the mock's answers, which nothing follows.
+
+## Part 5 — Landing page
+
+`site/`: one page (`index.html`), its stylesheet (`styles.css`), a page for addresses that do not exist (`404.html`) and a README with deployment instructions for Cloudflare Pages and GitHub Pages. One test file, `crates/cli/tests/site.rs`, with eight tests.
+
+**Not deployed.** The brief says to write the instructions and not to deploy. Nothing was published, no DNS record or host setting was touched, and no workflow that would publish the folder was added.
+
+### Decisions
+
+- **Plain files.** No generator, no framework, no JavaScript, no web font and no image. The page and its stylesheet are about 18 KiB together, uncompressed, and a visitor's browser makes two requests for them.
+- **The page says what the repository says.** Every command and every line of output on it is a line of the main README or part of the example contract, and a test compares them, so the page cannot drift from the quickstart without a failing test. The result against Stripe is the founder's sentence, "4 contracts pass against Stripe test mode", as a heading. The text under it says who ran the contracts, when, how often, and that the run shows nothing about production. The page has no testimonial, no user count, no comparison with another tool and no version number.
+- **A status section instead of silence.** The page says that Briven is a developer preview, that nothing is published or released, that the GitHub pack has not been run against GitHub and that the action has not run on GitHub. These sentences go out of date. `site/README.md` lists them for whoever deploys, and a test fails when the list and the page differ.
+- **No person's name on the page.** The repository's license section names the copyright holder. The page says "Briven's founder" and gives the license without a name. Whether a public page carries a person's name is that person's choice.
+- **A content security policy in the page.** A `<meta>` element allows this stylesheet and nothing else, so the page still loads nothing from elsewhere if a host or a later edit adds a script. It is in the page and not in a response header because GitHub Pages sets no custom headers.
+- **Code blocks wrap.** A long command wraps inside its block instead of scrolling sideways, so nothing on the page needs a scroll bar or a keyboard stop of its own, and the page fits a screen 320 pixels wide.
+- **Accessibility is tested where it is structure or arithmetic**: one main heading and no skipped level, unique ids, targets for links and labels, text in every link, a skip link, a language, and the contrast of every text color against the background it is used on, in both color schemes. The test requires 4.5:1; the lowest pair is 6.2:1. The page was also rendered in headless Edge with the browser's network access turned off, and looked at 1280 pixels wide in both color schemes and at 390 and 320 pixels wide.
+- **A 404 page**, because Cloudflare Pages is remembered to answer an unknown address with the home page when a site has no 404 page.
+- **No deployment workflow in the repository.** GitHub Pages publishes a branch's root or `/docs`, and `docs/` is taken, so publishing `site/` there needs a workflow. It is printed in `site/README.md` and not added: on `main` it would deploy at the next push, and it uses three actions whose commit hashes could not be looked up.
+- **No new dependency.** The tests read the pages with a small reader of their own. It accepts only the HTML these pages are written in and fails on anything else.
+
+### Limits accepted
+
+- **Not an accessibility review.** Nobody used the page with a screen reader or with a keyboard only, and no checker such as axe was run.
+- **One browser engine.** Firefox, Safari and a phone were not tried.
+- **The deployment instructions are from memory** of both hosts' documentation and were not tried.
+- **The page goes out of date** as the project moves. The list in `site/README.md` guards against that only if someone reads it before deploying.
+- **The links assume a public repository and this work on `main`.**
+- **The test's reader is not an HTML parser.** It checks nesting and a fixed vocabulary, not HTML's full content rules.
+
+No existing test was changed in this part. The eight tests were tried against 45 single changes to the site, among them a script, an image, an inline style, an element that is never closed, low contrast, a link without a target, a changed command, another heading for the Stripe result and a dropped status sentence. The first round let one change through: the home page without its link to the repository passed, because the 404 page has that link too. The check now looks at the home page, and all 45 changes fail at least one test.

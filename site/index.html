@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Briven: catch API regressions that still return 200</title>
+<meta name="description" content="Briven checks an API against an explicit JSON contract. Its demo catches an invoice amount that changes from 1000 to 1001 while both responses are HTTP 200 with the same JSON shape. Open source developer preview.">
+<link rel="canonical" href="https://briven.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://briven.dev/">
+<meta property="og:title" content="Briven: catch API regressions that still return 200">
+<meta property="og:description" content="Briven checks an API against an explicit JSON contract. Its demo catches an invoice amount that changes from 1000 to 1001 while both responses are HTTP 200 with the same JSON shape.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="Briven, top of page">Briven</a>
+    <nav aria-label="Sections">
+      <ul role="list">
+        <li><a href="#demo">Demo</a></li>
+        <li><a href="#catches">What it catches</a></li>
+        <li><a href="#stripe">Stripe test mode</a></li>
+        <li><a href="#quickstart">Quickstart</a></li>
+        <li><a href="https://github.com/brivenhq/briven">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top" aria-labelledby="title">
+  <div class="wrap">
+    <p class="eyebrow">Open source developer preview</p>
+    <h1 id="title">Catch API regressions that still return 200.</h1>
+    <p class="lead">Briven checks an API against an explicit JSON contract. Its demo catches an invoice amount that changes from 1000 to 1001 while both responses are HTTP 200 with the same JSON shape.</p>
+    <p class="actions">
+      <a class="button" href="#quickstart">Run the demo</a>
+      <a class="button secondary" href="https://github.com/brivenhq/briven">View the source on GitHub</a>
+    </p>
+    <p class="note">Local by default: out of the box, Briven talks only to a loopback port.</p>
+  </div>
+</section>
+
+<section id="demo" aria-labelledby="demo-title">
+  <div class="wrap">
+    <h2 id="demo-title">The 1000 vs 1001 demo</h2>
+    <p>The example contract creates an invoice for 1000 minor units and then checks that retrieving it returns the same amount. The repository includes a mock invoice API. In its regression mode, the mock returns 1001 with the same status and the same JSON shape. The command is <code>briven run examples/invoice.contract.json</code> both times.</p>
+
+    <div class="runs">
+      <figure>
+        <figcaption><strong>Healthy mock.</strong> The command ends with exit code 0.</figcaption>
+        <pre><code><span class="ok">create: passed</span>
+<span class="ok">retrieve: passed</span>
+run: passed in 3 ms</code></pre>
+      </figure>
+      <figure>
+        <figcaption><strong>Regressed mock.</strong> The same command ends with exit code 1.</figcaption>
+        <pre><code><span class="ok">create: passed</span>
+<span class="bad">retrieve: assertion_failed</span>
+<span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span>
+run: assertion_failed in 3 ms</code></pre>
+      </figure>
+    </div>
+
+    <p>Both responses were HTTP 200 with the same fields and types. The retrieved <code>amount_minor</code> no longer equals the created one. The output names the step, the operator and the pointer, and never the values.</p>
+
+    <p>This is the assertion that caught it, from <code>examples/invoice.contract.json</code>. It says that the retrieved amount must equal the amount the create step returned:</p>
+    <pre><code>{"op": "json_equals_capture", "pointer": "/amount_minor",
+ "from": {"step": "create", "pointer": "/amount_minor"}}</code></pre>
+    <p>The demo runs against a mock on your own machine. It is not evidence about any external provider.</p>
+  </div>
+</section>
+
+<section id="catches" class="alt" aria-labelledby="catches-title">
+  <div class="wrap">
+    <h2 id="catches-title">What Briven catches</h2>
+    <p>A contract is a fixed list of requests with assertions on status codes and JSON values. Briven checks what the contract says and nothing else. The repository shows each of the first four cases below with a contract and a mock mode that breaks exactly that behavior, while the status and the JSON shape stay the same.</p>
+    <ul class="cards" role="list">
+      <li>
+        <h3>A value that changes between write and read</h3>
+        <p>An invoice is created with 1000 and read back as 1001.</p>
+      </li>
+      <li>
+        <h3>A retry that creates a duplicate</h3>
+        <p>A POST is replayed with the same idempotency key, and the API creates a second payment instead of returning the first.</p>
+      </li>
+      <li>
+        <h3>An item on two pages, or on none</h3>
+        <p>A paginated list repeats one item or leaves one out, while every page looks valid on its own.</p>
+      </li>
+      <li>
+        <h3>A total that disagrees with its parts</h3>
+        <p>An invoice's total and amount due are one minor unit more than its subtotal.</p>
+      </li>
+      <li>
+        <h3>A behavior that changed since the last run</h3>
+        <p><code>briven run --history &lt;dir&gt;</code> keeps each result in a local folder. <code>briven history &lt;dir&gt;</code> reports a contract or a step that passed before and fails now, or the reverse, with the times of both runs.</p>
+      </li>
+    </ul>
+
+    <h3 class="sub">What a run gives you</h3>
+    <dl class="facts">
+      <div>
+        <dt>Contracts are data</dt>
+        <dd>A contract is a JSON file. It cannot run code.</dd>
+      </div>
+      <div>
+        <dt>Results hold no values</dt>
+        <dd>Text and JSON results name steps, operators and pointers. They include no response bodies, no headers, no actual values and no expected values.</dd>
+      </div>
+      <div>
+        <dt>Exit codes for CI</dt>
+        <dd>0: passed. 1: an assertion failed. 2: invalid input or a refused run. 3: an execution error, such as a failed connection.</dd>
+      </div>
+      <div>
+        <dt>Not a test generator</dt>
+        <dd>Briven does not discover endpoints, generate requests or fuzz. It sends the requests you wrote.</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section id="stripe" aria-labelledby="stripe-title">
+  <div class="wrap">
+    <h2 id="stripe-title">4 contracts pass against Stripe test mode</h2>
+    <p>Reported by Briven's founder on 2026-12-18: each of the four contracts in the Stripe test-mode pack was run once against Stripe's test mode, with the founder's own test key, and each passed with exit code 0.</p>
+    <ul class="checks">
+      <li><strong>Amount integrity.</strong> A PaymentIntent is created and retrieved. The retrieved ID, amount and currency equal the created ones.</li>
+      <li><strong>Idempotent replay.</strong> The same create request is sent twice with the same <code>Idempotency-Key</code>. The replay returns the first PaymentIntent, not a second one.</li>
+      <li><strong>Pagination completeness.</strong> Three invoice items are listed two per page. No item appears twice and none is missing.</li>
+      <li><strong>Invoice total consistency.</strong> A draft invoice with three items has the expected subtotal, total and amount due, on creation and on retrieval.</li>
+    </ul>
+    <p><strong>What this is and is not.</strong> It is one run per contract, on one account. No result of that run is kept in the repository, and Briven's automated tests never contact Stripe: they use a Stripe-shaped mock on a loopback port. A passing run says that these checks held once in test mode. It says nothing about Stripe's production behavior.</p>
+
+    <h3 class="sub">A real API is opt-in</h3>
+    <ul class="checks">
+      <li>The default build contains no TLS code and refuses every remote run. A remote run needs a build with <code>--features https</code>.</li>
+      <li>The contract names exactly one host, and you confirm that host with <code>--allow-host</code>.</li>
+      <li>The key is read from an environment variable that you name with <code>--allow-env</code>. It is sent only as the <code>Authorization</code> header, and it is never part of a result or an error message.</li>
+      <li>A key that is marked as live is refused before any request, and a Stripe test key is sent only by a contract for Stripe's host.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="quickstart" class="alt" aria-labelledby="quickstart-title">
+  <div class="wrap">
+    <h2 id="quickstart-title">Quickstart</h2>
+    <p>You need Git and <a href="https://rustup.rs/">rustup</a>, and network access to crates.io for the first build. On Windows you also need the GNU binutils that the <a href="https://github.com/brivenhq/briven/blob/main/README.md#prerequisites-windows">README describes</a>. The mock runs in one terminal and <code>briven</code> in another.</p>
+
+    <h3 class="sub">Windows (PowerShell)</h3>
+    <p>Terminal 1: install both programs from a clone and start the healthy mock.</p>
+    <pre><code>git clone https://github.com/brivenhq/briven.git briven
+cd briven
+rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
+cargo install --locked --path crates/cli
+cargo install --locked --path crates/mock-api
+briven-mock --mode healthy --port 8089</code></pre>
+    <p>Terminal 2, in the same folder:</p>
+    <pre><code>briven run examples/invoice.contract.json; $LASTEXITCODE</code></pre>
+
+    <h3 class="sub">macOS and Linux (bash or zsh)</h3>
+    <p>Terminal 1:</p>
+    <pre><code>git clone https://github.com/brivenhq/briven.git briven
+cd briven
+rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
+cargo +1.100.1 install --locked --path crates/cli
+cargo +1.100.1 install --locked --path crates/mock-api
+briven-mock --mode healthy --port 8089</code></pre>
+    <p>Terminal 2, in the same folder:</p>
+    <pre><code>briven run examples/invoice.contract.json; echo $?</code></pre>
+
+    <h3 class="sub">See the regression</h3>
+    <p>The run above passes and prints 0. Stop the mock with Ctrl+C, start it again in regression mode, and repeat the command in terminal 2. It now fails at <code>retrieve</code> and prints 1.</p>
+    <pre><code>briven-mock --mode regression --port 8089</code></pre>
+    <p>The steps were verified on Windows. The <a href="https://github.com/brivenhq/briven/blob/main/README.md#quickstart-catch-the-1000-vs-1001-regression">README</a> says what has been verified on Linux and macOS, and how to run the other scenarios.</p>
+  </div>
+</section>
+
+<section id="status" aria-labelledby="status-title">
+  <div class="wrap">
+    <h2 id="status-title">Status</h2>
+    <ul class="checks">
+      <li>Briven is a developer preview. No crate is published and no prebuilt binary has been released. You install it from a clone, as in the quickstart. Prebuilt binaries will be available after the first release.</li>
+      <li>The only run against a real API so far is the Stripe test-mode run described above.</li>
+      <li>A second contract pack, for issues on GitHub's REST API, is in the repository. It has not been run against GitHub.</li>
+      <li>The repository has a GitHub Action that runs contracts in a CI job. It has not run on GitHub yet.</li>
+    </ul>
+    <p><a class="button" href="https://github.com/brivenhq/briven">Briven on GitHub</a></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+    <p>This page uses no scripts, no cookies and no resources from other sites.</p>
+  </div>
+</footer>
+</body>
+</html>
