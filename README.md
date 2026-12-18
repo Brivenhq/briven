@@ -268,7 +268,7 @@ A contract never contains a secret. It names an environment variable:
 
 ### The Stripe test-mode pack
 
-`contracts/stripe-test/` holds four contracts: create-then-retrieve amount integrity, `Idempotency-Key` replay, list pagination completeness and invoice total consistency. [contracts/stripe-test/README.md](contracts/stripe-test/README.md) describes them, the assumptions they make about Stripe, and what they leave behind in a test account. They were written from Stripe's public documentation and **have not been run against Stripe**.
+`contracts/stripe-test/` holds four contracts: create-then-retrieve amount integrity, `Idempotency-Key` replay, list pagination completeness and invoice total consistency. [contracts/stripe-test/README.md](contracts/stripe-test/README.md) describes them, the assumptions they make about Stripe, and what they leave behind in a test account. They were written from knowledge of Stripe's public documentation, which could not be opened while they were written, and **have not been run against Stripe**.
 
 Against the local Stripe-shaped mock, in the default build. Start the mock in one terminal:
 

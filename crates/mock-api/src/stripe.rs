@@ -1,8 +1,9 @@
 //! A Stripe-shaped fixture for the `contracts/stripe-test` pack.
 //!
 //! This is a small, fake, in-memory imitation of the few Stripe endpoints the
-//! pack calls. Request and response shapes were written from Stripe's public
-//! API reference; nothing here was recorded from, or checked against, Stripe.
+//! pack calls. Request and response shapes were written from memory of
+//! Stripe's public API reference, without opening it; nothing here was
+//! recorded from, or checked against, Stripe.
 //! It exists so the pack can be run, and can be seen to fail, without a key
 //! and without a network.
 //!

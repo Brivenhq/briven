@@ -2,7 +2,7 @@
 
 Four format v2 contracts that check behavior of Stripe's API in **test mode**. They need no Stripe-specific code in Briven: each is a fixed list of requests to `api.stripe.com` with assertions.
 
-**Status: not yet run against Stripe.** The contracts were written from Stripe's public API documentation on 2026-12-17 and verified only against Briven's Stripe-shaped mock (`briven-mock --mode stripe`), which was written from the same reading of the documentation. The first real run may fail because that reading is wrong somewhere, not because Stripe misbehaves. [Assumptions](#assumptions-to-check-on-the-first-real-run) lists what to check.
+**Status: not yet run against Stripe.** The contracts were written on 2026-12-17 from the author's knowledge of Stripe's public API documentation. The work was done without network access, so the documentation was not opened and nothing here was checked against its current text. The contracts were verified only against Briven's Stripe-shaped mock (`briven-mock --mode stripe`), which was written from the same knowledge. The first real run may fail because that knowledge is wrong or out of date somewhere, not because Stripe misbehaves. [Assumptions](#assumptions-to-check-on-the-first-real-run) lists what to check.
 
 ## What each contract checks
 
@@ -121,7 +121,7 @@ Their names and descriptions start with `Briven`, so they are easy to find and d
 
 ## Assumptions to check on the first real run
 
-Each of these comes from Stripe's documentation, and each could make a healthy API fail a contract if it is wrong for your account or API version.
+Each of these is how the author understands Stripe's documentation, which was not re-read for this pack. Each could make a healthy API fail a contract if it is wrong for your account or API version.
 
 1. Creating a PaymentIntent, customer, invoice item or invoice returns HTTP **200**, not 201.
 2. A PaymentIntent can be created with only `amount`, `currency` and `description`.
@@ -136,7 +136,7 @@ Each of these comes from Stripe's documentation, and each could make a healthy A
 11. A list reflects objects created just before it is requested. If Stripe's lists lag behind writes, the list steps fail on a healthy API.
 12. Stripe accepts a request with no `User-Agent` header. Briven sends none.
 
-Points 10 to 12 were raised by the code review from general knowledge of Stripe. They were not checked against Stripe's documentation in this work.
+Points 10 to 12 were raised by the code review, also from general knowledge of Stripe.
 
 ## Limits to know
 
