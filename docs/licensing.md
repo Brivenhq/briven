@@ -1,6 +1,6 @@
 # Project license and dependency licenses
 
-Status: the founder chose the project license `MIT OR Apache-2.0` on 2026-12-16 ([below](#project-license)). The dependency inventory was extended on 2026-12-17 for the optional `https` feature (ADR 0010). **It is incomplete for that feature**: 32 crates that the feature put into `Cargo.lock` could not be read, and only the Windows build of it was examined. See [The `https` feature](#the-https-feature). This is an engineering inventory, not legal advice. Get qualified legal review, with guardian support where applicable, before any open-source publication.
+Status: the founder chose the project license `MIT OR Apache-2.0` on 2026-12-16 ([below](#project-license)). The dependency inventory was extended on 2026-12-17 for the optional `https` feature (ADR 0010). **It is incomplete for that feature**: 32 crates that the feature put into `Cargo.lock` could not be read, and only the Windows build of it was examined. See [The `https` feature](#the-https-feature). On 2026-12-18 a script was added that collects the notices for a release archive ([Release archives](#release-archives)); it does not complete the inventory or the review. This is an engineering inventory, not legal advice. Get qualified legal review, with guardian support where applicable, before any open-source publication.
 
 ## Method
 
@@ -86,7 +86,36 @@ Points worth attention:
 
 ## What distribution would require
 
-Publishing source under a permissive license creates no obligations from these dependencies. Distributing **binaries** (a release archive or installer) requires a third-party notices file with the license texts and copyright notices of every compiled crate: MIT, Apache-2.0, BSD-3-Clause and Unicode-3.0 texts. A binary built with the `https` feature also needs the ISC text and the notices of AWS-LC (`aws-lc-sys`), and for Linux or macOS the 32 unread crates must be reviewed first. It also needs the MinGW and libgcc notices for Windows GNU builds. A generator such as `cargo-about` could produce that file. Installing it is a new tool and would need approval.
+Publishing source under a permissive license creates no obligations from these dependencies. Distributing **binaries** (a release archive or installer) requires a third-party notices file with the license texts and copyright notices of every compiled crate: MIT, Apache-2.0, BSD-3-Clause and Unicode-3.0 texts. A binary built with the `https` feature also needs the ISC text and the notices of AWS-LC (`aws-lc-sys`), and for Linux or macOS the 32 unread crates must be reviewed first. It also needs the MinGW and libgcc notices for Windows GNU builds. Since 2026-12-18 the release workflow collects these files itself, without a new tool: see [Release archives](#release-archives).
+
+## Release archives
+
+Added on 2026-12-18 (ADR 0011). No archive has been built by the release workflow, and none has been published.
+
+The release workflow (`.github/workflows/release.yml`, described in [releasing.md](releasing.md)) puts the notices into each archive when it packages the binaries:
+
+| File in the archive | Where it comes from |
+| --- | --- |
+| `LICENSE-MIT`, `LICENSE-APACHE` | Briven's own license, from the repository root. |
+| `THIRD-PARTY-NOTICES.txt` | Written by `scripts/third-party-notices.sh` for the archive's target. |
+| `RUST-STANDARD-LIBRARY-NOTICES.html` | The file `share/doc/rust/COPYRIGHT-library.html` of the Rust toolchain that built the binaries. |
+| `COPYING.MinGW-w64-runtime.txt`, `COPYING.winpthreads.txt`, `COPYING.GCC-RUNTIME-EXCEPTION.txt` (Windows only) | `packaging/windows-gnu-runtime/`. Unchanged copies of the files that the MSYS2 packages of the MinGW-w64 runtime, winpthreads and GCC install; that folder's README names the package versions. |
+
+What the script does:
+
+- It asks `cargo tree`, with the locked dependencies, for the normal and build dependencies of `briven` with the `https` feature and of `briven-mock`, for one target. Test dependencies are not part of a binary and are left out. Build dependencies are listed although most are not linked in, because that errs toward saying more.
+- For each crate it writes the name and version, the license expression the crate declares, the address of its source, and every license file the crate ships: files in the crate's folder whose names begin with `LICENSE`, `LICENCE`, `COPYING`, `COPYRIGHT`, `NOTICE`, `UNLICENSE` or `PATENTS` in any letter case, and everything in a `LICENSES`, `licenses` or `license` folder.
+- It fails, and the release build with it, when a crate's sources are not in Cargo's cache, when a crate ships no such file, and when a crate declares an identifier that is not one of `MIT`, `Apache-2.0`, `ISC`, `BSD-3-Clause`, `Unicode-3.0`, `Unlicense`, `MIT-0`, `CC0-1.0` and `Zlib`. Every identifier in an expression must be on the list, also one that is only an alternative. To add an identifier, read that license, record it in this document, and then add it to the list in the script.
+
+What was checked, and what was not:
+
+- **Windows: run.** For `x86_64-pc-windows-gnu` the script lists 114 crates. Their declared expressions are `MIT OR Apache-2.0` or `Apache-2.0 OR MIT` (63), `MIT` (21), `Unicode-3.0` (18), `ISC` (2), `Apache-2.0 OR ISC OR MIT` (2), and one each of `Apache-2.0`, `BSD-3-Clause`, `MIT AND BSD-3-Clause`, `Unlicense OR MIT`, `(MIT OR Apache-2.0) AND Unicode-3.0`, `CC0-1.0 OR MIT-0 OR Apache-2.0`, `ISC AND (Apache-2.0 OR ISC)` and the expression of `aws-lc-sys` given [above](#the-https-feature). A search of the top folder of each of those 114 crates found no file with a name that suggests a license, a notice or a list of authors and that the script does not take.
+- **Linux and macOS: not run.** Cargo needs crates that are not in the local cache. A build for those platforms compiles some of the 32 crates that were never read. The script's list of identifiers stops an unexpected license; it does not replace reading the ones that pass.
+- **The texts were not read.** The script copies files. Nobody checked that each crate's files match its declared license, or that they cover code a crate brings along. `aws-lc-sys` contains the C library AWS-LC; the script includes that crate's license files as shipped.
+- **The Windows GNU runtime.** Which parts of the MinGW-w64 runtime, winpthreads and `libgcc` a build links was not determined, so the texts of all three are included. A GitHub runner has its own MinGW-w64 and GCC, in versions this project does not choose; their license files were not compared with the copies in `packaging/windows-gnu-runtime/`. The GPL text itself is not in the archive: the runtime library exception is what permits distributing a program linked with `libgcc` under other terms, and that reading was not reviewed by a lawyer.
+- **`crates/cli/tests/notices.rs`** checks the script's rules with a stand-in for `cargo` and a made-up registry folder: the exact text it writes for a crate, and that it stops over missing sources, a missing license file and an identifier that is not on the list. One more test runs the script with the real `cargo` for the host target and checks the form of its output; it runs only in a build with the `https` feature.
+
+This is collection, not review. Before the first release is published: finish the review this document asks for, read `THIRD-PARTY-NOTICES.txt` in each archive of the draft, and read the licenses of the crates that only the Linux and macOS builds compile.
 
 ## Project license
 

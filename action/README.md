@@ -168,7 +168,7 @@ History files are value-free, but they do show which contracts ran, when, agains
 - If your runners reach Rust downloads or crates only through a mirror that is set with environment variables such as `RUSTUP_DIST_SERVER` or `CARGO_REGISTRIES_*`, the build cannot use it, because the action removes those variables for its own `rustup` and `cargo` calls. Configure the mirror in the Rust installation's own `config.toml`, or pass `briven-bin`.
 - With `https: "true"`: a C compiler, because the TLS library is C code.
 
-The build takes a few minutes and is not cached between jobs. Once prebuilt binaries have been released, a job can download one, check its SHA-256 and pass it as `briven-bin`. No release exists yet.
+The build takes a few minutes and is not cached between jobs. Once prebuilt binaries have been released, a job can download one, check its SHA-256 and pass it as `briven-bin`; the commands are in the [install section of the README](../README.md#prebuilt-binaries-available-after-the-first-release). No release exists yet.
 
 ### Building without the key
 

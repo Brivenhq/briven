@@ -4,7 +4,7 @@ Formerly Plumb (and before that, Invariant). See [ADR 0009](docs/decisions/0009-
 
 Briven checks an API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. With `--history`, each result is kept in a local folder, and `briven history` reports when a contract that passed began to fail. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
 
-**Developer preview. Local by default.** Out of the box, Briven talks only to a loopback port. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published; you install from a checkout.
+**Developer preview. Local by default.** Out of the box, Briven talks only to a loopback port. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published and no prebuilt binary has been released; you install from a checkout ([Install](#install)).
 
 Contract format v2 can also check a real API in its sandbox or test mode over HTTPS, with a key taken from an environment variable. That path is opt-in at build time and on the command line. The founder has run the Stripe pack against Stripe's test mode and reported that all four contracts passed. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
 
@@ -90,6 +90,68 @@ briven run examples/invoice.contract.json; echo $?
 ```
 
 Then restart the mock with `--mode regression` and run the same command. The output is the same as on Windows: exit 0, then exit 1. Only the durations differ. The Linux path is exercised by the CI demo job. It was not run locally, and macOS has not been verified.
+
+## Install
+
+**From a checkout, with Cargo. This works today.** No crate is published, so `cargo install` needs a clone of this repository:
+
+```text
+cargo install --locked --path crates/cli
+cargo install --locked --path crates/mock-api
+```
+
+The [quickstart](#quickstart-catch-the-1000-vs-1001-regression) above has the whole sequence for Windows, macOS and Linux, with the Rust toolchain to install first. A binary installed this way cannot open an HTTPS connection. For remote runs, add `--features https` to the first command; that build needs a C compiler (see [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2)).
+
+### Prebuilt binaries (available after the first release)
+
+**No release exists yet, so the downloads in this subsection do not work today.** The workflow that would build these files is written and has never run; see [docs/releasing.md](docs/releasing.md). Once a release is published, it will have one archive per platform and a `.sha256` file next to each archive:
+
+| Platform | Archive |
+| --- | --- |
+| Windows, x86-64 | `briven-X.Y.Z-x86_64-pc-windows-gnu.zip` |
+| Linux, x86-64, glibc | `briven-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz` |
+| macOS, Apple silicon | `briven-X.Y.Z-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `briven-X.Y.Z-x86_64-apple-darwin.tar.gz` |
+
+`X.Y.Z` stands for a released version: replace it in the commands below. An archive unpacks into one folder with `briven`, built with HTTPS support, and `briven-mock`, Briven's license, and the notices of the code that is compiled into the two programs.
+
+Windows (PowerShell):
+
+```powershell
+$version = 'X.Y.Z'
+$name = "briven-$version-x86_64-pc-windows-gnu"
+$base = "https://github.com/brivenhq/briven/releases/download/v$version"
+Invoke-WebRequest "$base/$name.zip" -OutFile "$name.zip" -UseBasicParsing
+Invoke-WebRequest "$base/$name.zip.sha256" -OutFile "$name.zip.sha256" -UseBasicParsing
+$expected = (Get-Content "$name.zip.sha256").Split(' ')[0]
+$actual = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
+if ($actual -ne $expected) { throw 'checksum mismatch: do not use this file' }
+Expand-Archive "$name.zip" -DestinationPath .
+& ".\$name\briven.exe" --version
+```
+
+Linux (bash):
+
+```bash
+version=X.Y.Z
+target=x86_64-unknown-linux-gnu
+base="https://github.com/brivenhq/briven/releases/download/v$version"
+curl -fsSLO "$base/briven-$version-$target.tar.gz"
+curl -fsSLO "$base/briven-$version-$target.tar.gz.sha256"
+sha256sum -c "briven-$version-$target.tar.gz.sha256"
+tar -xzf "briven-$version-$target.tar.gz"
+"./briven-$version-$target/briven" --version
+```
+
+On macOS (bash or zsh), set `target` to `aarch64-apple-darwin` for Apple silicon or to `x86_64-apple-darwin` for Intel, and check the file with `shasum -a 256 -c` in place of `sha256sum -c`.
+
+Stop if the checksum step does not print `OK`, or throws on Windows. Then run the two programs where they are, or copy them to a folder on your `PATH`. The archive holds no contracts: the quickstart's `examples/invoice.contract.json` and the packs under `contracts/` come from a clone of this repository, which then needs no Rust toolchain.
+
+What a download does and does not give you:
+
+- **The checksum shows that the download is complete and is the file the release build produced.** It comes from the same page as the archive, so it does not show who built it. The binaries are not code-signed or notarized: Windows SmartScreen and macOS Gatekeeper may warn or refuse to start them.
+- **The Linux binary will need glibc** at least as new as that of Ubuntu 24.04, where the workflow builds it. There is no static build, and no ARM build for Linux or Windows.
+- **These commands were tried without the downloads.** The checksum and unpacking commands were run on the Windows verification machine: the PowerShell ones, and `sha256sum -c` and `shasum -a 256 -c`, on an archive that the release workflow's packaging step produced when run by hand, and `tar -xzf` on a stand-in archive. The download addresses follow GitHub's form for release files and point at nothing until a release exists. Nothing was tried on Linux or macOS.
 
 ## Scenarios: healthy versus regressed, side by side
 
@@ -462,7 +524,7 @@ Each check exits with code 0 (`$LASTEXITCODE -eq 0`) when it succeeds.
 
 The workspace tests use fake responses and dynamic loopback ports. No test runs a nested `cargo build`. The CLI end-to-end test (`crates/cli/tests/demo.rs`) runs the real `briven` binary, which Cargo locates through `CARGO_BIN_EXE_briven`, against the mock fixture served in-process on a fresh port. The mock's own test (`crates/mock-api/tests/demo.rs`) runs the real `briven-mock` binary. The demo scripts and the CI demo job run both binaries together, and `crates/cli/tests/scripts.rs` runs the platform's demo script with the binaries of the test run. That test needs `briven-mock` built next to `briven`, which `cargo test --workspace` does; `cargo test -p briven` in a clean checkout fails it with a message that says so. The connection-failure test holds a bound, non-listening socket for its whole duration, so the refused port can never be reused by another process mid-test.
 
-Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. The action suite is the exception: each of its tests works in a folder of its own under Cargo's directory for test files (`CARGO_TARGET_TMPDIR`, inside the build folder), which it empties before it starts. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
+Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. The action suite and the notices tests are the exception: each of their tests works in a folder of its own under Cargo's directory for test files (`CARGO_TARGET_TMPDIR`, inside the build folder), which it empties before it starts. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
 
 The network and device path tests use no network:
 
@@ -474,6 +536,8 @@ The format v2 suites (`crates/contract/tests/v2.rs`, `crates/runner/tests/v2.rs`
 The run history suite (`crates/cli/tests/history.rs`, with unit tests in `crates/cli/src/history.rs`) runs the real binary with `--history` against in-process mocks. It checks that a pass followed by a regression is reported with the times of both runs, and the reverse; that a saved file is the JSON result byte for byte; that cut-off, edited, oversized, renamed, repeated and foreign files are skipped and that a canary written into them never appears in a report; that 16 runs started at once leave exactly 16 complete files and that nothing has a result's name while that result is being written; that a folder which takes no file stops the run before any request; and that a planted key is in no history file and no report after passing, failing, refused and transport-failure runs. As for results, the shape of every report is checked too: each JSON field and each text or Markdown line must be one the report is documented to produce.
 
 The action suite (`crates/cli/tests/action.rs`) runs `action/briven-check.sh` with bash the way the composite action does: inputs in environment variables, a runner temp folder, a step summary file and an output file. With the real binary and in-process mocks it checks the exit code, the outputs and the summary for a pass and a regression; that a planted key reaches `briven run` through the named variable and appears in no log, summary, output or history file; that an input that cannot be used stops the step before anything runs; and that a file name with shell or Markdown syntax in it is neither run nor shown. With stand-ins for `briven`, `rustup`, `cargo` and the script's helper tools it checks each exit code's wording; that `briven run` is the only program given the key; the exact toolchain and build commands; that the build is started in the Briven source without the cargo configuration and the Rust and Cargo variables of the job; and that the output of each run stands between a `::stop-commands::` line and the line that ends it. It does not run GitHub Actions: how GitHub itself loads the action is checked only by `.github/workflows/action-demo.yml`, which has not run yet.
+
+The notices tests (`crates/cli/tests/notices.rs`) run `scripts/third-party-notices.sh`, which writes the third-party notices of a release archive. Four of them give the script a stand-in for `cargo` and a made-up registry folder, and compare what it writes with the exact expected text: each crate once, with its declared license and the license files it ships, whatever the letter case of their names, and without Briven's own crates. They check that a crate whose sources are missing, a crate without a license file and a license identifier that is not on the script's list each stop the script with nothing written, and that the script takes a target name and nothing else. A fifth test runs the script with the real `cargo`, for the crates of the test run's own build. It is compiled only with `--features briven/https`: the script lists the crates of an HTTPS build and reads their sources from Cargo's cache, where they are only after such a build.
 
 The CLI suite also verifies exit 3 when a closed output pipe prevents writing either a valid result or an invalid contract diagnostic. Local verification is separate from hosted CI. The local handoff is in `.invariant-agents/handoff-2026-12-16.md` on the audited checkout.
 
@@ -693,7 +757,8 @@ SPEC section 3A is authoritative. ADR 0010 explains the choices. Everything in t
 - A rejected network or device path reuses the generic "could not be read" message. This is less specific than a dedicated message, but the output stays fixed and the CLI is unchanged.
 - Shape and syntax errors report only the first problem. Their classification depends on the start of serde_json's error messages, which is stable while `Cargo.lock` is unchanged.
 - Duplicate keys nested inside an `expected` or `json` literal are not rejected; the last value wins.
-- Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. Distributing prebuilt binaries would also need a third-party notices file, which does not exist yet.
+- Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. A release archive would carry a third-party notices file that a script collects from the license files the crates ship. That is collection, not a legal review, and the review that document asks for is still open.
+- No prebuilt binary exists. The release workflow is written and has never run; two of its steps were run by hand on Windows. Its archives would not be code-signed, and the Linux and macOS builds it would make have never been made. See [docs/releasing.md](docs/releasing.md).
 - `contract_sha256` hashes exact bytes. `.gitattributes` keeps JSON files under `examples/` and every `*.contract.json` file LF on all platforms, so the examples hash identically on Windows and Linux (`crates/runner/tests/examples.rs` checks this). A contract stored under another name can still be converted by Git and hash differently.
 - Linux is covered only by the CI demo job, which has not run yet. macOS is unverified.
 - Remote runs have very little use behind them: one reported run of the Stripe pack against Stripe's test mode (four contracts, each exit 0, reported by the founder on 2026-12-18). No automated test makes a TLS connection, because no test contacts a remote host. The `https` build has been compiled and tested on the Windows verification machine only; Linux and macOS builds of it have not been made. Dependency licenses for that build were reviewed for Windows only ([docs/licensing.md](docs/licensing.md)).

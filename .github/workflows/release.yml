@@ -1,0 +1,252 @@
+name: Release
+
+# Builds briven and briven-mock, with HTTPS support, for Windows, Linux and
+# macOS when a version tag is pushed, and attaches one archive per platform,
+# each with a SHA-256 checksum file, to a DRAFT release. Nothing is published
+# by this workflow: a person reads the draft, checks the files and publishes it
+# by hand, or deletes it.
+#
+# The tag must be v<major>.<minor>.<patch>, must be the version the crates
+# declare, and must point at a commit that is on main. Every job runs the test
+# suite on its platform before it builds, and runs the packaged binaries
+# against the packaged mock before it uploads.
+#
+# Status: written on 2026-12-18 and never run. docs/releasing.md lists what
+# this workflow assumes about GitHub's runners and what to check in the draft.
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Check the tag and open a draft release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          # All branches, to see whether the tagged commit is on main.
+          fetch-depth: 0
+
+      - name: The tag must match the crates and be on main
+        id: version
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "error: the tag is not v<major>.<minor>.<patch>" >&2
+            exit 1
+          fi
+          for crate in cli contract runner mock-api; do
+            found="$(tr -d '\r' <"crates/$crate/Cargo.toml" | sed -n 's/^version *= *"\([^"]*\)" *$/\1/p' | head -n 1)"
+            if [ "$found" != "$version" ]; then
+              echo "error: the tag is $TAG, but crates/$crate/Cargo.toml declares version $found" >&2
+              exit 1
+            fi
+          done
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "error: the tagged commit is not on main" >&2
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+      - name: Open the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # A release that already exists for this tag is left alone: a
+          # published one must never be changed by a second run.
+          if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
+            echo "error: a release for $TAG already exists; delete the draft to build it again" >&2
+            exit 1
+          fi
+          gh release create "$TAG" --draft --verify-tag --title "Briven $VERSION" \
+            --notes-file packaging/RELEASE-NOTES-TEMPLATE.md
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            toolchain: 1.100.1
+          - os: macos-15
+            target: aarch64-apple-darwin
+            toolchain: 1.100.1
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            toolchain: 1.100.1
+          - os: windows-2025
+            target: x86_64-pc-windows-gnu
+            toolchain: 1.100.1-x86_64-pc-windows-gnu
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      # To attach files to the draft. Only the last step is given the token.
+      contents: write
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.draft.outputs.version }}
+      # Keeps macOS tar from adding ._ files to the archive.
+      COPYFILE_DISABLE: "1"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          host="$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')"
+          if [ "$host" != "$TARGET" ]; then
+            echo "error: this runner builds for $host, not for $TARGET" >&2
+            exit 1
+          fi
+          # The TLS library is C code. The build needs a C compiler.
+          if [ "$RUNNER_OS" = Windows ]; then
+            gcc --version
+          else
+            cc --version
+          fi
+
+      - name: Test
+        shell: bash
+        run: cargo test --workspace --locked --features briven/https
+
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked -p briven -p briven-mock --features briven/https
+
+      - name: Package
+        id: package
+        shell: bash
+        run: |
+          name="briven-$VERSION-$TARGET"
+          stage="$RUNNER_TEMP/$name"
+          exe=""
+          if [ "$RUNNER_OS" = Windows ]; then
+            exe=".exe"
+          fi
+          mkdir "$stage"
+          cp "target/release/briven$exe" "target/release/briven-mock$exe" "$stage/"
+          cp LICENSE-MIT LICENSE-APACHE "$stage/"
+          cp packaging/README.txt "$stage/README.txt"
+          bash scripts/third-party-notices.sh "$TARGET" >"$stage/THIRD-PARTY-NOTICES.txt"
+          cp "$(rustc --print sysroot | tr -d '\r')/share/doc/rust/COPYRIGHT-library.html" \
+            "$stage/RUST-STANDARD-LIBRARY-NOTICES.html"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp packaging/windows-gnu-runtime/COPYING.*.txt "$stage/"
+            # The binaries must not need a compiler's DLLs at run time. The
+            # list of imports is written to a file first, so that a missing
+            # objdump or an empty list stops the step instead of passing.
+            for binary in briven.exe briven-mock.exe; do
+              objdump -p "$stage/$binary" >"$RUNNER_TEMP/imports-$binary.txt"
+              if ! grep -q 'DLL Name: ' "$RUNNER_TEMP/imports-$binary.txt"; then
+                echo "error: objdump listed no imported DLL for $binary" >&2
+                exit 1
+              fi
+              if grep -i 'DLL Name: lib' "$RUNNER_TEMP/imports-$binary.txt"; then
+                echo "error: $binary needs a DLL that Windows does not ship" >&2
+                exit 1
+              fi
+            done
+          fi
+
+          # The packaged binaries, against the packaged mock.
+          "$stage/briven$exe" --version | tr -d '\r' | grep -F "briven $VERSION "
+          "$stage/briven-mock$exe" --version | tr -d '\r' | grep -xF "briven-mock $VERSION"
+          "$stage/briven$exe" --help | tr -d '\r' | grep -F "Remote HTTPS in this build: available"
+          # smoke MODE EXPECTED: run the invoice example against the mock in
+          # MODE and require the exit code EXPECTED.
+          smoke() {
+            local mode="$1" expected="$2" ready="$RUNNER_TEMP/smoke-$1" origin="" code=0 pid
+            "$stage/briven-mock$exe" --mode "$mode" --port 0 >"$ready" &
+            pid=$!
+            for _ in $(seq 100); do
+              if [ "$(wc -l <"$ready")" -ge 1 ]; then
+                origin="$(head -n 1 "$ready" | tr -d '\r')"
+                break
+              fi
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 0.1
+            done
+            if ! [[ "$origin" =~ ^http://127\.0\.0\.1:[0-9]+$ ]]; then
+              kill "$pid" 2>/dev/null || true
+              echo "error: the packaged briven-mock ($mode) did not report readiness" >&2
+              exit 1
+            fi
+            "$stage/briven$exe" run examples/invoice.contract.json --base-url "$origin" || code=$?
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            if [ "$code" -ne "$expected" ]; then
+              echo "error: expected exit $expected against the $mode mock, got $code" >&2
+              exit 1
+            fi
+          }
+          smoke healthy 0
+          smoke regression 1
+
+          cd "$RUNNER_TEMP"
+          if [ "$RUNNER_OS" = Windows ]; then
+            archive="$name.zip"
+            # Windows' own tar writes a zip when the name ends in .zip. Git's
+            # tar cannot, and Compress-Archive in Windows PowerShell writes
+            # "\" as the path separator inside the archive.
+            "${SYSTEMROOT:-C:\\Windows}/System32/tar.exe" -a -cf "$archive" "$name"
+          else
+            archive="$name.tar.gz"
+            tar -czf "$archive" "$name"
+          fi
+          if command -v sha256sum >/dev/null 2>&1; then
+            digest="$(sha256sum "$archive")"
+          else
+            digest="$(shasum -a 256 "$archive")"
+          fi
+          digest="${digest%% *}"
+          if ! [[ "$digest" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "error: no SHA-256 digest for $archive" >&2
+            exit 1
+          fi
+          # The form `sha256sum -c` and `shasum -a 256 -c` read.
+          printf '%s  %s\n' "$digest" "$archive" >"$archive.sha256"
+          cat "$archive.sha256"
+          echo "archive=$archive" >>"$GITHUB_OUTPUT"
+
+      - name: Attach the archive and its checksum to the draft
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          # Never add files to a release that someone has already published.
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != true ]; then
+            echo "error: the release for $TAG is not a draft" >&2
+            exit 1
+          fi
+          gh release upload "$TAG" "$ARCHIVE" "$ARCHIVE.sha256"

@@ -7,3 +7,8 @@ examples/**/*.json text eol=lf
 # bash runs the script of the GitHub Action on every platform, also where Git
 # would check text out with CRLF.
 action/*.sh text eol=lf
+# bash runs this script in the release workflow on every platform.
+scripts/third-party-notices.sh text eol=lf
+# License texts of other projects, copied into the Windows release archive.
+# They are kept byte for byte, with the spaces at line ends that they have.
+packaging/windows-gnu-runtime/COPYING.*.txt -text -whitespace
