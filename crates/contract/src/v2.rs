@@ -2,7 +2,7 @@
 //!
 //! Format v2 adds request headers, query parameters, form bodies, one
 //! environment-backed bearer credential, captured values in later requests,
-//! cursor pagination, the `json_items_unique` operator and an opt-in `remote`
+//! cursor and page-number pagination, the `json_items_unique` operator and an opt-in `remote`
 //! target. It keeps every v1 rule: strict JSON objects, unknown fields
 //! rejected at every level, explicit `null` rejected for optional fields,
 //! fixed limits, and issues that never echo raw input.
@@ -13,7 +13,7 @@
 //!   variable, never a value.
 //! - `Authorization`, `Cookie` and `Proxy-Authorization` can never be set as
 //!   literal headers.
-//! - A key marker such as `sk_test_` is rejected wherever a contract holds
+//! - A key marker such as `sk_test_` or `github_pat_` is rejected wherever a contract holds
 //!   free text ([`holds_key_marker`]): identifiers, paths, parameter names,
 //!   pointers and expected values. Literal header, query, form and JSON body
 //!   values are also rejected when they start with an HTTP authentication
@@ -103,7 +103,22 @@ pub const BLOCKED_HEADERS: &[&str] = &[
 ];
 
 /// Lowercase markers of a credential in a literal value.
-const CREDENTIAL_MARKERS: &[&str] = &["sk_live_", "sk_test_", "rk_live_", "rk_test_", "whsec_"];
+const CREDENTIAL_MARKERS: &[&str] = &[
+    "sk_live_",
+    "sk_test_",
+    "rk_live_",
+    "rk_test_",
+    "whsec_",
+    "github_pat_",
+];
+/// The letter after `gh` in the prefix of a GitHub token: `ghp_`, `gho_`,
+/// `ghu_`, `ghs_` and `ghr_`.
+const GITHUB_TOKEN_KINDS: &[u8] = b"pousr";
+/// How many letters or digits must follow such a prefix for text to count as
+/// a token. A token has 36; a word that happens to end in `ghs_` has none.
+/// The runner uses the same number to find a token inside a longer
+/// credential value.
+pub const GITHUB_TOKEN_MIN_BODY: usize = 20;
 /// Lowercase HTTP authentication scheme prefixes of a literal value.
 const CREDENTIAL_SCHEMES: &[&str] = &["bearer ", "basic "];
 
@@ -222,7 +237,7 @@ impl JsonSet {
     }
 }
 
-/// Cursor pagination of a GET step.
+/// Pagination of a GET step, by cursor or by page number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paginate {
     cursor: Cursor,
@@ -237,7 +252,8 @@ impl Paginate {
         &self.cursor
     }
 
-    /// The query parameter that carries the cursor from the second page on.
+    /// The query parameter that carries the cursor from the second page on,
+    /// or the page number on every page, the first included.
     pub fn cursor_param(&self) -> &str {
         &self.cursor_param
     }
@@ -263,6 +279,9 @@ pub enum Cursor {
         items: JsonPointer,
         key: JsonPointer,
     },
+    /// No value from the response: pages are numbered from 1, and the list
+    /// ends with the first page whose array at `items` is empty.
+    PageNumber { items: JsonPointer },
 }
 
 /// The expected number of distinct items of `json_items_unique`.
@@ -382,6 +401,8 @@ struct RawCursor {
     pointer: Option<String>,
     #[serde(default, deserialize_with = "given")]
     last_item: Option<Object<RawLastItem>>,
+    #[serde(default, deserialize_with = "given")]
+    page_number: Option<Object<RawPageNumber>>,
 }
 
 #[derive(Deserialize)]
@@ -389,6 +410,12 @@ struct RawCursor {
 struct RawLastItem {
     items: String,
     key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawPageNumber {
+    items: String,
 }
 
 #[derive(Deserialize)]
@@ -960,11 +987,11 @@ fn check_paginate(
         usable = false;
     }
     let cursor = raw.cursor.into_inner();
-    let cursor = match (cursor.pointer, cursor.last_item) {
-        (Some(pointer), None) => {
+    let cursor = match (cursor.pointer, cursor.last_item, cursor.page_number) {
+        (Some(pointer), None, None) => {
             plain_pointer(&pointer, format!("{at}/cursor/pointer"), out).map(Cursor::Pointer)
         }
-        (None, Some(item)) => {
+        (None, Some(item), None) => {
             let item = item.into_inner();
             let items = plain_pointer(&item.items, format!("{at}/cursor/last_item/items"), out);
             let key = plain_pointer(&item.key, format!("{at}/cursor/last_item/key"), out);
@@ -972,7 +999,12 @@ fn check_paginate(
                 .zip(key)
                 .map(|(items, key)| Cursor::LastItem { items, key })
         }
-        (Some(_), Some(_)) | (None, None) => {
+        (None, None, Some(page)) => {
+            let at = format!("{at}/cursor/page_number/items");
+            plain_pointer(&page.into_inner().items, at, out)
+                .map(|items| Cursor::PageNumber { items })
+        }
+        _ => {
             out.at(IssueKind::CursorChoice, format!("{at}/cursor"));
             None
         }
@@ -1245,8 +1277,11 @@ fn is_placeholder_name(name: &str) -> bool {
     }
 }
 
-/// Whether text holds a Stripe-style key marker (`sk_live_`, `sk_test_`,
-/// `rk_live_`, `rk_test_`, `whsec_`) anywhere, in any letter case.
+/// Whether text holds a key marker anywhere, in any letter case: a
+/// Stripe-style marker (`sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`,
+/// `whsec_`), the GitHub marker `github_pat_`, or one of GitHub's short token
+/// prefixes (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`) followed by at least 20
+/// letters or digits.
 ///
 /// Every free-text field of a v2 contract is checked with this, except the
 /// name of the `auth` environment variable, which is a name and not a value.
@@ -1255,6 +1290,25 @@ pub fn holds_key_marker(text: &str) -> bool {
     CREDENTIAL_MARKERS
         .iter()
         .any(|marker| lowercase.contains(marker))
+        || holds_github_token(lowercase.as_bytes())
+}
+
+/// Whether lowercase text holds a short GitHub token prefix followed by at
+/// least [`GITHUB_TOKEN_MIN_BODY`] ASCII letters or digits. The prefix alone is
+/// not enough: `ghs_` also ends ordinary words.
+fn holds_github_token(lowercase: &[u8]) -> bool {
+    let body = |start: usize| {
+        let rest = lowercase.get(start..).unwrap_or_default();
+        rest.iter()
+            .take_while(|b| b.is_ascii_alphanumeric())
+            .count()
+    };
+    lowercase.windows(4).enumerate().any(|(start, prefix)| {
+        prefix[..2] == *b"gh"
+            && GITHUB_TOKEN_KINDS.contains(&prefix[2])
+            && prefix[3] == b'_'
+            && body(start + 4) >= GITHUB_TOKEN_MIN_BODY
+    })
 }
 
 /// Whether a literal value looks like a credential: it holds a key marker
@@ -1455,6 +1509,45 @@ mod tests {
         ] {
             assert!(!looks_like_credential(value), "{value}");
             assert!(!holds_key_marker(value), "{value}");
+        }
+        // GitHub tokens: the long prefix anywhere, a short prefix only with a
+        // token-sized run of letters and digits behind it.
+        let body = "0123456789abcdefghijABCDEFGHIJ012345";
+        let github = [
+            concat!("github", "_pat_abc").to_owned(),
+            concat!("GITHUB", "_PAT_abc").to_owned(),
+            concat!("x/github", "_pat_/y").to_owned(),
+            format!("{}{body}", concat!("gh", "p_")),
+            format!("{}{body}", concat!("gh", "o_")),
+            format!("{}{body}", concat!("gh", "u_")),
+            format!("{}{body}", concat!("gh", "s_")),
+            format!("{}{body}", concat!("gh", "r_")),
+            format!("{}{body}", concat!("GH", "P_")),
+            format!("token={}{body}&x=1", concat!("gh", "p_")),
+            format!("{}{}", concat!("gh", "p_"), &body[..20]),
+        ];
+        for value in &github {
+            assert!(holds_key_marker(value), "{value}");
+            assert!(looks_like_credential(value), "{value}");
+        }
+        let not_github = [
+            "ghp_".to_owned(),
+            "ghs_short".to_owned(),
+            format!("ghp_{}", &body[..19]),
+            format!("ghp_{}-{}", &body[..19], &body[..19]),
+            format!("ghx_{body}"),
+            format!("gh_{body}"),
+            format!("ghp{body}"),
+            "the weighs_in step".to_owned(),
+            "highs_and_lows_of_a_long_identifier_name".to_owned(),
+            "github".to_owned(),
+            "github-pat".to_owned(),
+            "github_pa".to_owned(),
+            "api.github.com".to_owned(),
+        ];
+        for value in &not_github {
+            assert!(!holds_key_marker(value), "{value}");
+            assert!(!looks_like_credential(value), "{value}");
         }
         // A marker counts anywhere; a scheme word is not a marker.
         for value in ["sk_test_abc", "x/RK_LIVE_abc/y", "prefix-whsec_abc"] {

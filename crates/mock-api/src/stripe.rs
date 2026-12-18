@@ -625,7 +625,7 @@ fn form_body(headers: &HeaderMap, body: &[u8]) -> Result<Vec<(String, String)>, 
 }
 
 /// Splits `a=b&c=d` and percent-decodes both sides. `+` is a space.
-fn parse_pairs(raw: &str) -> Option<Vec<(String, String)>> {
+pub(crate) fn parse_pairs(raw: &str) -> Option<Vec<(String, String)>> {
     let pairs = raw.split('&').filter(|pair| !pair.is_empty());
     let decoded = pairs.map(|pair| {
         let (name, value) = pair.split_once('=').unwrap_or((pair, ""));

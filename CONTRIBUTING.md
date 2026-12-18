@@ -28,7 +28,7 @@ The tests in `crates/cli/tests/action.rs` run the GitHub Action's script with ba
 
 - Tests exercise real behavior, including failures. Do not weaken assertions, skip tests or add `allow` attributes to silence Clippy.
 - Tests and demos use loopback networking and fake data only. Never add real credentials, customer data or calls to external services. That includes test-mode keys: a contract names an environment variable, and tests plant made-up values. No test may contact a remote host, also not in a build with the `https` feature.
-- Write a made-up key in pieces, for example `concat!("sk_", "test_", "PLANTEDvalue")`, so that no file holds text shaped like a real key. Secret scanners cannot tell a planted value from a leaked one, and a push can be blocked because of it.
+- Write a made-up key or token in pieces, for example `concat!("sk_", "test_", "PLANTEDvalue")` or `concat!("gh", "p_", "PLANTEDvalue")`, so that no file holds text shaped like a real key. Secret scanners cannot tell a planted value from a leaked one, and a push can be blocked because of it.
 - A new output field, text line or fixed reason must be added to the shape checks in `crates/cli/tests/v2.rs` and to [docs/result-format.md](docs/result-format.md). Those checks fail on anything a result is not documented to hold, which is what keeps response data and credentials out.
 - Keep dependencies minimal. Explain any new dependency in the pull request, and commit the resulting `Cargo.lock` change.
 - Contract files (`*.contract.json`, including those under `contracts/`) and JSON under `examples/` must stay LF. `.gitattributes` enforces this because result hashes cover the exact bytes. It does the same for `action/*.sh`, because bash runs that script on every platform.

@@ -618,6 +618,10 @@ fn credentials_cannot_be_smuggled_in_as_literals() {
         concat!("rk_", "test_plantedvalue"),
         concat!("rk_", "live_plantedvalue"),
         concat!("wh", "sec_plantedvalue"),
+        // GitHub tokens: the long prefix, and a short prefix with a
+        // token-sized run of letters and digits behind it.
+        concat!("github", "_pat_plantedvalue"),
+        concat!("gh", "p_plantedvalue0123456789abcdef"),
     ];
     for marker in markers {
         let upper = marker.to_ascii_uppercase();
@@ -1375,6 +1379,62 @@ fn a_cursor_has_exactly_one_source_and_its_own_parameter() {
         issues(&bad),
         at(K::InvalidPointer, "/steps/3/paginate/cursor/pointer")
     );
+
+    // The third source is no value at all: numbered pages.
+    let numbered = parse(&with(
+        "/steps/3/paginate/cursor",
+        json!({"page_number": {"items": "/data"}}),
+    ));
+    let numbered = numbered.expect("a page number cursor is valid");
+    let paginate = numbered.steps()[3].paginate().expect("paginated");
+    let expected = Cursor::PageNumber {
+        items: pointer("/data"),
+    };
+    assert_eq!(paginate.cursor(), &expected);
+    // The empty pointer is the whole body, for an API whose list is an array.
+    let whole = with(
+        "/steps/3/paginate/cursor",
+        json!({"page_number": {"items": ""}}),
+    );
+    let whole = parse(&whole).expect("the body itself may be the list");
+    let paginate = whole.steps()[3].paginate().expect("paginated");
+    assert_eq!(
+        paginate.cursor(),
+        &Cursor::PageNumber { items: pointer("") }
+    );
+    let page = json!({"items": "/data"});
+    for cursor in [
+        json!({"page_number": page, "pointer": "/next"}),
+        json!({"page_number": page, "last_item": {"items": "/data", "key": "/id"}}),
+        json!({"page_number": page, "pointer": "/next",
+               "last_item": {"items": "/data", "key": "/id"}}),
+    ] {
+        let found = issues(&with("/steps/3/paginate/cursor", cursor));
+        assert_eq!(found, at(K::CursorChoice, "/steps/3/paginate/cursor"));
+    }
+    let message = "cursor must have exactly one of `pointer`, `last_item` and `page_number`";
+    assert_eq!(K::CursorChoice.message(), message);
+    let cursor = |page: Value| with("/steps/3/paginate/cursor", json!({"page_number": page}));
+    let location = "/steps/3/paginate/cursor/page_number/items";
+    assert_eq!(
+        issues(&cursor(json!({"items": "data"}))),
+        at(K::InvalidPointer, location)
+    );
+    let marked = json!({"items": concat!("/sk_", "test_plantedvalue")});
+    assert_eq!(issues(&cursor(marked)), at(K::LiteralCredential, location));
+    assert_eq!(kinds(&cursor(json!({}))), vec![K::MissingField]);
+    assert_eq!(
+        kinds(&cursor(json!({"items": "/data", "key": "/id"}))),
+        vec![K::UnknownField]
+    );
+    assert_eq!(
+        kinds(&cursor(json!({"items": "/data", "start": 0}))),
+        vec![K::UnknownField]
+    );
+    for wrong in [json!(null), json!("/data"), json!(1), json!(["/data"])] {
+        assert!(parse(&cursor(wrong.clone())).is_err(), "{wrong}");
+    }
+    assert!(parse(&cursor(json!({"items": null}))).is_err());
 
     let conflict = with("/steps/3/paginate/cursor_param", json!("limit"));
     assert_eq!(

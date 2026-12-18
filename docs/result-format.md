@@ -6,7 +6,7 @@
 
 This document describes runner `0.1.0` (`schema_version` 1). SPEC section 5 is authoritative where they differ.
 
-Contract format v2 ([ADR 0010](decisions/0010-contract-v2-remote.md)) added two optional fields, one operator and several fixed reasons within `schema_version` 1. They are marked **v2** below. The result of a v1 contract has exactly the fields and values it had before. Its bytes differ in one case: a pointer with characters outside ASCII is now written with `\uXXXX` escapes, which parse to the same string.
+Contract format v2 ([ADR 0010](decisions/0010-contract-v2-remote.md)) added two optional fields, one operator and several fixed reasons within `schema_version` 1. They are marked **v2** below. v0.3 ([ADR 0011](decisions/0011-adoption.md)) added two more fixed reasons, for GitHub tokens, and no field; they are marked **since v0.3**. The result of a v1 contract has exactly the fields and values it had before. Its bytes differ in one case: a pointer with characters outside ASCII is now written with `\uXXXX` escapes, which parse to the same string.
 
 ## Example from an actual run
 
@@ -207,6 +207,8 @@ Reasons are fixed English strings chosen by the runner. They never contain input
 | run | `invalid` | **v2** `live credential refused`: a part of the value, split at `_`, `-` and `.`, is `live`, `prod` or `production`, for example `sk_live_…` |
 | run | `invalid` | **v2** `credential is not a test-mode key for this host`: a contract for `api.stripe.com` got a value that does not start with `sk_test_` or `rk_test_` |
 | run | `invalid` | **v2** `credential is a test-mode key for another host`: a value that starts with `sk_test_` or `rk_test_` was given to a contract that does not declare `api.stripe.com` |
+| run | `invalid` | **v2, since v0.3** `credential is not a token for this host`: a contract for `api.github.com` got a value that does not start with `github_pat_`, `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_` |
+| run | `invalid` | **v2, since v0.3** `credential is a token for another host`: a value that starts with one of those prefixes, or holds one right after a character that is not a letter or a digit, or holds one that 20 or more letters or digits follow, was given to a contract that does not declare `api.github.com` |
 | run and step | `execution_error` | `connection failed` |
 | run and step | `execution_error` | `request timed out` (5 seconds per request) |
 | run and step | `execution_error` | `run deadline exceeded` (30 seconds per run) |

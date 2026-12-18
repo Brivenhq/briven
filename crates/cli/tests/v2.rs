@@ -197,6 +197,54 @@ fn absent_from(text: &str, secret: &str, context: &str) {
     }
 }
 
+/// The search above, tried on text that does hold a key: a search that finds
+/// nothing shows nothing unless it is known to find something.
+#[test]
+fn the_leak_search_finds_a_key_whole_in_part_and_encoded() {
+    let caught = |text: String, secret: &'static str| {
+        std::panic::catch_unwind(move || absent_from(&text, secret, "self-test")).is_err()
+    };
+    assert_eq!(base64(b"Man"), "TWFu");
+    assert_eq!(base64(b"Ma"), "TWE=");
+    assert_eq!(base64(b"M"), "TQ==");
+    let hex: String = PLANTED.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let leaks = [
+        PLANTED.to_owned(),
+        PLANTED.to_ascii_uppercase(),
+        format!("key ending in {}", &PLANTED[PLANTED.len() - 8..]),
+        // The public prefix and the four characters after it.
+        format!("key starting with {}", &PLANTED[..12]),
+        format!("x{}y", &PLANTED[11..19]),
+        hex.to_ascii_uppercase(),
+        hex,
+        format!("{:?}", PLANTED.as_bytes()),
+        base64(PLANTED.as_bytes()),
+        base64(format!("Bearer {PLANTED}").as_bytes()),
+    ];
+    for leak in leaks {
+        let text = format!("run: passed {leak} in 3 ms");
+        assert!(caught(text, PLANTED), "{leak}");
+    }
+    // Base64 in the alphabet that URLs use. No byte of the planted key is
+    // written differently in the two alphabets, so this takes a value that
+    // has such bytes.
+    const BOTH: &str = "ab?cd~efgh12";
+    let standard = base64(BOTH.as_bytes());
+    assert_eq!(standard, "YWI/Y2R+ZWZnaDEy");
+    let url_safe = standard.replace('+', "-").replace('/', "_");
+    assert!(caught(standard, BOTH));
+    assert!(caught(url_safe, BOTH));
+    // What a clean result may say: the public prefixes, unrelated text.
+    for clean in [
+        "a key that starts with sk_test_ or rk_test_",
+        "the credential is marked live or production",
+        "run: passed in 3 ms",
+        "",
+    ] {
+        assert!(!caught(clean.to_owned(), PLANTED), "{clean}");
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The shape of a result
 //

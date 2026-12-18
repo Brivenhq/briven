@@ -16,7 +16,8 @@
 //! that breaks what it checks. State is bounded: one invoice and one payment.
 //!
 //! The `stripe` modes serve a different, Stripe-shaped API instead; see
-//! [`stripe`]. They share nothing with the two scenarios above.
+//! [`stripe`]. The `github` modes serve a GitHub-shaped one; see [`github`].
+//! Neither shares routes or state with the two scenarios above.
 //!
 //! The binary `briven-mock` binds 127.0.0.1 and calls [`serve`]. Tests in
 //! other packages can call [`serve`] on their own loopback listener.
@@ -31,7 +32,9 @@ use serde::{Deserialize, Serialize};
 use std::io;
 use std::sync::{Arc, Mutex};
 
+pub mod github;
 pub mod stripe;
+pub use github::GithubFault;
 pub use stripe::StripeFault;
 
 #[derive(Deserialize)]
@@ -60,6 +63,8 @@ pub enum Mode {
     DuplicateReplay,
     /// The Stripe-shaped API of [`stripe`], with at most one fault.
     Stripe(StripeFault),
+    /// The GitHub-shaped API of [`github`], with at most one fault.
+    Github(GithubFault),
 }
 
 impl Mode {
@@ -75,6 +80,11 @@ impl Mode {
             "stripe-page-overlap" => Some(Self::Stripe(StripeFault::PageOverlap)),
             "stripe-page-gap" => Some(Self::Stripe(StripeFault::PageGap)),
             "stripe-invoice-total-drift" => Some(Self::Stripe(StripeFault::InvoiceTotalDrift)),
+            "github" => Some(Self::Github(GithubFault::None)),
+            "github-title-drift" => Some(Self::Github(GithubFault::TitleDrift)),
+            "github-label-duplicates" => Some(Self::Github(GithubFault::LabelDuplicates)),
+            "github-comment-count-drift" => Some(Self::Github(GithubFault::CommentCountDrift)),
+            "github-page-gap" => Some(Self::Github(GithubFault::PageGap)),
             _ => None,
         }
     }
@@ -184,6 +194,9 @@ async fn pay(
 pub async fn serve(listener: tokio::net::TcpListener, mode: Mode) -> io::Result<()> {
     if let Mode::Stripe(fault) = mode {
         return axum::serve(listener, stripe::router(fault)).await;
+    }
+    if let Mode::Github(fault) = mode {
+        return axum::serve(listener, github::router(fault)).await;
     }
     let app = Router::new()
         .route("/invoices", post(create))

@@ -1,0 +1,201 @@
+{
+  "version": 2,
+  "id": "github-issue-pagination",
+  "target": "remote",
+  "allow_hosts": ["api.github.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "GITHUB_TOKEN"}},
+  "allow_headers": ["Accept", "User-Agent", "X-GitHub-Api-Version"],
+  "steps": [
+    {
+      "id": "user",
+      "method": "GET",
+      "path": "/user",
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/login"}
+      ]
+    },
+    {
+      "id": "anchor",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination anchor",
+        "body": "Created by a Briven contract run. Its node ID names the label of this run. It can be closed."
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/node_id"}
+      ]
+    },
+    {
+      "id": "label",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/labels",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "name": "replaced-by-the-anchor-node-id",
+        "color": "ededed",
+        "description": "Briven contract check: one pagination run"
+      },
+      "json_set": [
+        {"pointer": "/name", "from": {"step": "anchor", "pointer": "/node_id"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_equals_capture", "pointer": "/name",
+         "from": {"step": "anchor", "pointer": "/node_id"}}
+      ]
+    },
+    {
+      "id": "issue-a",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination A",
+        "labels": ["replaced-by-the-label-of-this-run"]
+      },
+      "json_set": [
+        {"pointer": "/labels/0", "from": {"step": "label", "pointer": "/name"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 1},
+        {"op": "json_equals_capture", "pointer": "/labels/0/name",
+         "from": {"step": "label", "pointer": "/name"}}
+      ]
+    },
+    {
+      "id": "issue-b",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination B",
+        "labels": ["replaced-by-the-label-of-this-run"]
+      },
+      "json_set": [
+        {"pointer": "/labels/0", "from": {"step": "label", "pointer": "/name"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 1},
+        {"op": "json_equals_capture", "pointer": "/labels/0/name",
+         "from": {"step": "label", "pointer": "/name"}}
+      ]
+    },
+    {
+      "id": "issue-c",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination C",
+        "labels": ["replaced-by-the-label-of-this-run"]
+      },
+      "json_set": [
+        {"pointer": "/labels/0", "from": {"step": "label", "pointer": "/name"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 1},
+        {"op": "json_equals_capture", "pointer": "/labels/0/name",
+         "from": {"step": "label", "pointer": "/name"}}
+      ]
+    },
+    {
+      "id": "one-page",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "query": [
+        {"name": "labels", "from": {"step": "label", "pointer": "/name"}},
+        {"name": "state", "value": "all"},
+        {"name": "per_page", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/number", "expected_count": 3}
+      ]
+    },
+    {
+      "id": "paged",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "query": [
+        {"name": "labels", "from": {"step": "label", "pointer": "/name"}},
+        {"name": "state", "value": "all"},
+        {"name": "per_page", "value": "2"}
+      ],
+      "paginate": {
+        "cursor": {"page_number": {"items": ""}},
+        "cursor_param": "page",
+        "max_pages": 5
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/number", "expected_count": 3}
+      ]
+    }
+  ]
+}

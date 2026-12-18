@@ -288,7 +288,7 @@ fn outputs(report: &Report) -> String {
 
 /// Parts of a key-shaped fixture that Briven's own fixed messages also use.
 /// They are public words, not secret material.
-const PUBLIC_PARTS: [&str; 3] = ["sk_test_", "rk_test_", "production"];
+const PUBLIC_PARTS: [&str; 4] = ["sk_test_", "rk_test_", "production", "github_pat_"];
 
 /// Standard base64, for looking for an encoded secret.
 fn base64(bytes: &[u8]) -> String {
@@ -829,7 +829,7 @@ async fn a_stripe_contract_sends_only_stripe_test_keys_even_to_a_mock() {
     let bytes = contract(Some(STRIPE), true, plain_steps(1));
     for value in [
         PLANTED,
-        "ghp_PLANTEDsecretVALUE",
+        "glpat-PLANTEDsecretVALUE",
         concat!("pk_", "test_PLANTEDsecretVALUE"),
         "PLANTEDsecretVALUE",
         // The prefix is a prefix: the same text further in does not count.
@@ -1339,7 +1339,7 @@ async fn every_rejection_has_its_own_fixed_reason_and_hint() {
     reasons.dedup();
     hints.sort_unstable();
     hints.dedup();
-    assert_eq!((reasons.len(), hints.len()), (16, 16));
+    assert_eq!((reasons.len(), hints.len()), (18, 18));
     // Every reason and hint, word for word. The first three are v0.1's.
     let expected = [
         (
@@ -1417,8 +1417,8 @@ async fn every_rejection_has_its_own_fixed_reason_and_hint() {
         (
             Rejection::LiveCredential,
             "live credential refused",
-            "the credential is marked live or production; Briven sends test-mode credentials \
-             only, such as a Stripe key that starts with sk_test_",
+            "the credential is marked live or production, which Briven refuses for every host; \
+             use a test-mode credential, such as a Stripe key that starts with sk_test_",
         ),
         (
             Rejection::NotTestCredential,
@@ -1431,6 +1431,18 @@ async fn every_rejection_has_its_own_fixed_reason_and_hint() {
             "credential is a test-mode key for another host",
             "a key that starts with sk_test_ or rk_test_ is sent only by a contract whose \
              allow_hosts names api.stripe.com",
+        ),
+        (
+            Rejection::NotHostToken,
+            "credential is not a token for this host",
+            "a contract for api.github.com needs a GitHub token, which starts with \
+             github_pat_, ghp_, gho_, ghu_, ghs_ or ghr_",
+        ),
+        (
+            Rejection::TokenHostMismatch,
+            "credential is a token for another host",
+            "a value that holds a GitHub token (github_pat_, ghp_, gho_, ghu_, ghs_ or \
+             ghr_) is sent only by a contract whose allow_hosts names api.github.com",
         ),
     ];
     assert_eq!(Rejection::ALL.len(), expected.len());
@@ -2650,4 +2662,424 @@ async fn a_build_without_https_rejects_a_remote_run_before_reading_the_secret() 
     assert_eq!(report.reason, Some(Rejection::RemoteUnavailable.reason()));
     assert!(env.reads().is_empty());
     assert!(report.to_string().contains("--features https"));
+}
+
+// ---------------------------------------------------------------------------
+// GitHub tokens and api.github.com (v0.3, ADR 0011)
+// ---------------------------------------------------------------------------
+
+const GITHUB: &str = "api.github.com";
+/// Made-up values with the prefixes of GitHub's tokens. None is a token.
+const GITHUB_TOKENS: [&str; 6] = [
+    concat!("github", "_pat_", "PLANTEDsecretVALUEq7Xw8Zk9Jy"),
+    concat!("gh", "p_", "PLANTEDsecretVALUEq7Xw8Zk9Jy"),
+    concat!("gh", "o_", "PLANTEDsecretVALUEq7Xw8Zk9Jy"),
+    concat!("gh", "u_", "PLANTEDsecretVALUEq7Xw8Zk9Jy"),
+    concat!("gh", "s_", "PLANTEDsecretVALUEq7Xw8Zk9Jy"),
+    concat!("gh", "r_", "PLANTEDsecretVALUEq7Xw8Zk9Jy"),
+];
+
+#[tokio::test]
+async fn a_github_contract_sends_only_github_tokens_even_to_a_mock() {
+    let bytes = contract(Some(GITHUB), true, plain_steps(1));
+    for value in [
+        PLANTED,
+        STRIPE_SHAPED,
+        "PLANTEDsecretVALUE",
+        // The prefix is a prefix, in its own letter case.
+        concat!("x", "gh", "p_", "PLANTEDsecretVALUE"),
+        concat!("GH", "P_", "PLANTEDsecretVALUE"),
+        concat!("GITHUB", "_PAT_", "PLANTEDsecretVALUE"),
+        concat!("gh", "x_", "PLANTEDsecretVALUE"),
+        concat!("github", "-pat-", "PLANTEDsecretVALUE"),
+    ] {
+        for (base, allow) in [(Some(LOOPBACK), None), (None, Some(GITHUB))] {
+            let env = Env::holding(value);
+            let mut fake = Fake::remote([]);
+            let report = go(&bytes, base, allow, &env, &mut fake).await;
+            assert_eq!(
+                report.reason,
+                Some(Rejection::NotHostToken.reason()),
+                "{value}"
+            );
+            assert_eq!(report.status, Status::Invalid);
+            assert_eq!(report.status.exit_code(), 2);
+            assert!(fake.sent.is_empty(), "nothing is sent");
+            assert_absent(&outputs(&report), value, "not a GitHub token");
+        }
+    }
+    for value in GITHUB_TOKENS {
+        // Sent to the confirmed host, and to a mock that stands in for it.
+        for (base, allow) in [(Some(LOOPBACK), None), (None, Some(GITHUB))] {
+            let mut fake = Fake::remote([ok(json!({}))]);
+            let report = go(&bytes, base, allow, &Env::holding(value), &mut fake).await;
+            assert_eq!(report.status, Status::Passed, "{report}");
+            assert_eq!(fake.sent[0].bearer.as_deref(), Some(value));
+            assert_absent(&outputs(&report), value, "GitHub token");
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_github_token_is_sent_only_by_a_contract_for_githubs_host() {
+    let elsewhere = [
+        HOST,
+        "api.github.com.evil.example",
+        "github.com",
+        "uploads.github.com",
+        "gist.github.com",
+        "api.github.co",
+    ];
+    for value in GITHUB_TOKENS {
+        let refused = |report: &Report, fake: &Fake, rejection: Rejection, context: &str| {
+            assert_eq!(report.reason, Some(rejection.reason()), "{context}");
+            assert_eq!(report.status, Status::Invalid, "{context}");
+            assert_eq!(report.status.exit_code(), 2);
+            assert!(fake.sent.is_empty(), "{context}: nothing is sent");
+            assert_absent(&outputs(report), value, context);
+        };
+        for host in elsewhere {
+            let bytes = contract(Some(host), true, plain_steps(1));
+            for (base, allow) in [(Some(LOOPBACK), None), (None, Some(host))] {
+                let mut fake = Fake::remote([]);
+                let report = go(&bytes, base, allow, &Env::holding(value), &mut fake).await;
+                refused(&report, &fake, Rejection::TokenHostMismatch, host);
+            }
+        }
+        // A contract that declares no host at all, against a local mock.
+        let local = contract(None, true, plain_steps(1));
+        let mut fake = Fake::remote([]);
+        let env = Env::holding(value);
+        let report = go(&local, Some(LOOPBACK), None, &env, &mut fake).await;
+        refused(&report, &fake, Rejection::TokenHostMismatch, "local-demo");
+        // A Stripe contract asks for its own kind of key.
+        let stripe = contract(Some(STRIPE), true, plain_steps(1));
+        for (base, allow) in [(Some(LOOPBACK), None), (None, Some(STRIPE))] {
+            let mut fake = Fake::remote([]);
+            let report = go(&stripe, base, allow, &Env::holding(value), &mut fake).await;
+            refused(&report, &fake, Rejection::NotTestCredential, STRIPE);
+        }
+    }
+    // A live marker is refused first, whatever the prefix.
+    let live = concat!("gh", "p_", "PLANTED_live_secretVALUE");
+    let bytes = contract(Some(GITHUB), true, plain_steps(1));
+    let mut fake = Fake::remote([]);
+    let env = Env::holding(live);
+    let report = go(&bytes, None, Some(GITHUB), &env, &mut fake).await;
+    assert_eq!(report.reason, Some(Rejection::LiveCredential.reason()));
+    assert!(fake.sent.is_empty());
+}
+
+#[tokio::test]
+async fn a_github_token_inside_a_longer_value_is_sent_to_no_other_host() {
+    let rest = "PLANTEDsecretVALUEq7Xw8Zk9Jy";
+    // No value holds a word that Briven's own messages use, such as the name
+    // of GitHub's host, so any part of it in an output is a leak.
+    let holding = [
+        format!(
+            "https://x-access-token:{}{rest}@git.example/o/r",
+            concat!("gh", "s_")
+        ),
+        format!("user:{}{rest}", concat!("github", "_pat_")),
+        format!("key={}{rest}", concat!("gh", "p_")),
+        format!("{{\"token\":\"{}{rest}\"}}", concat!("gh", "o_")),
+        format!("a_{}{rest}", concat!("gh", "u_")),
+        format!("a-{}{rest}", concat!("gh", "r_")),
+        // Right after a letter or a digit, a token-sized value is still
+        // found: here behind percent-encoded marks, which end in one.
+        format!("x{}{rest}", concat!("gh", "p_")),
+        format!(
+            "https%3A%2F%2Fx-access-token%3A{}{rest}%40git.example",
+            concat!("gh", "s_")
+        ),
+        format!("access_token%3D{}{rest}", concat!("github", "_pat_")),
+    ];
+    for value in &holding {
+        let refused = |report: &Report, fake: &Fake, rejection: Rejection, context: &str| {
+            assert_eq!(report.reason, Some(rejection.reason()), "{context}");
+            assert_eq!(report.status, Status::Invalid, "{context}");
+            assert_eq!(report.status.exit_code(), 2);
+            assert!(fake.sent.is_empty(), "{context}: nothing is sent");
+            assert_absent(&outputs(report), value, context);
+        };
+        // A contract for another host, confirmed or pointed at a mock.
+        let other = contract(Some(HOST), true, plain_steps(1));
+        for (base, allow) in [(Some(LOOPBACK), None), (None, Some(HOST))] {
+            let mut fake = Fake::remote([]);
+            let report = go(&other, base, allow, &Env::holding(value), &mut fake).await;
+            refused(&report, &fake, Rejection::TokenHostMismatch, HOST);
+        }
+        // A contract that declares no host at all.
+        let local = contract(None, true, plain_steps(1));
+        let mut fake = Fake::remote([]);
+        let env = Env::holding(value);
+        let report = go(&local, Some(LOOPBACK), None, &env, &mut fake).await;
+        refused(&report, &fake, Rejection::TokenHostMismatch, "local-demo");
+        // GitHub's own contract sends a token, not a value that holds one.
+        let github = contract(Some(GITHUB), true, plain_steps(1));
+        for (base, allow) in [(Some(LOOPBACK), None), (None, Some(GITHUB))] {
+            let mut fake = Fake::remote([]);
+            let report = go(&github, base, allow, &Env::holding(value), &mut fake).await;
+            refused(&report, &fake, Rejection::NotHostToken, GITHUB);
+        }
+        // Behind a Stripe test key it is not sent to Stripe's host either.
+        let behind = format!("{}x:{}", concat!("sk_", "test_"), value);
+        let stripe = contract(Some(STRIPE), true, plain_steps(1));
+        for (base, allow) in [(Some(LOOPBACK), None), (None, Some(STRIPE))] {
+            let mut fake = Fake::remote([]);
+            let report = go(&stripe, base, allow, &Env::holding(&behind), &mut fake).await;
+            assert_eq!(
+                report.reason,
+                Some(Rejection::TokenHostMismatch.reason()),
+                "{STRIPE}"
+            );
+            assert_eq!(report.status, Status::Invalid);
+            assert!(fake.sent.is_empty(), "nothing is sent");
+            assert_absent(&outputs(&report), &behind, STRIPE);
+        }
+    }
+    // After a letter or a digit, a prefix with fewer than 20 letters or
+    // digits behind it is not recognized as a token, so such a value is sent
+    // like any other.
+    let unmarked = format!("x{}{}", concat!("gh", "p_"), &rest[..19]);
+    let other = contract(Some(HOST), true, plain_steps(1));
+    let mut fake = Fake::remote([ok(json!({}))]);
+    let env = Env::holding(&unmarked);
+    let report = go(&other, None, Some(HOST), &env, &mut fake).await;
+    assert_eq!(report.status, Status::Passed, "{report}");
+    assert_eq!(fake.sent[0].bearer.as_deref(), Some(unmarked.as_str()));
+}
+
+/// The headers of the GitHub pack: `Accept` replaces the client's own value
+/// and `User-Agent` is sent only because the step names it.
+#[tokio::test]
+async fn a_step_that_names_accept_and_user_agent_sends_each_once() {
+    let named = json!([
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+    ]);
+    let status = json!([{"op": "status_is", "expected": 200}]);
+    let document = json!({
+        "version": 2, "id": "v2-fixture", "target": "remote", "allow_hosts": [HOST],
+        "auth": {"scheme": "bearer", "token": {"env": ENV_NAME}},
+        "allow_headers": ["Accept", "User-Agent", "X-GitHub-Api-Version"],
+        "steps": [
+            {"id": "user", "method": "GET", "path": "/user", "headers": named,
+             "assertions": status},
+            {"id": "create", "method": "POST", "path": "/repos/o/r/issues", "headers": named,
+             "json": {"title": "t"}, "assertions": status},
+            {"id": "plain", "method": "GET", "path": "/plain", "assertions": status}
+        ]
+    });
+    let bytes = serde_json::to_vec(&document).unwrap();
+    let ok = http_response("200 OK", "", "{}");
+    let replies = [ok.clone(), ok.clone(), ok];
+    let authorization = format!("Bearer {PLANTED}");
+    let pair = |name: &str, value: &str| (name.to_owned(), value.to_owned());
+    let own = [
+        pair("accept", "application/vnd.github+json"),
+        pair("authorization", &authorization),
+        pair("user-agent", "briven-contract-check"),
+        pair("x-github-api-version", "2022-11-28"),
+    ];
+    let mut with_body = own.to_vec();
+    with_body.push(pair("content-length", "13"));
+    with_body.push(pair("content-type", "application/json"));
+    with_body.sort();
+    // `Http` is the transport the CLI uses; `LoopbackHttp` is its loopback half.
+    let mut production = Http::default();
+    let mut loopback = LoopbackHttp::default();
+    let (first, requests) = against_sockets(&bytes, &mut production, &replies).await;
+    let (second, same) = against_sockets(&bytes, &mut loopback, &replies).await;
+    for (report, requests) in [(first, requests), (second, same)] {
+        assert_eq!(report.status, Status::Passed, "{report}");
+        assert_clean(&report, "real socket");
+        let sent: Vec<Vec<(String, String)>> = requests
+            .iter()
+            .map(|request| {
+                let mut headers = wire_headers(request);
+                headers.retain(|(name, _)| name != "host");
+                headers.sort();
+                headers
+            })
+            .collect();
+        assert!(requests[0].starts_with("GET /user HTTP/1.1\r\n"));
+        assert_eq!(sent[0], own, "one Accept, the step's, and nothing unnamed");
+        assert!(requests[1].starts_with("POST /repos/o/r/issues HTTP/1.1\r\n"));
+        assert!(requests[1].ends_with("\r\n\r\n{\"title\":\"t\"}"));
+        assert_eq!(sent[1], with_body);
+        // A step that names no header sends the client's Accept and no User-Agent.
+        let plain = [pair("accept", "*/*"), pair("authorization", &authorization)];
+        assert_eq!(sent[2], plain, "step headers do not carry over");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pagination by page number (v0.3, ADR 0011)
+// ---------------------------------------------------------------------------
+
+fn numbered(items: &str, max_pages: u64) -> Value {
+    json!({"cursor": {"page_number": {"items": items}}, "cursor_param": "page",
+        "max_pages": max_pages})
+}
+
+#[tokio::test]
+async fn numbered_pages_are_requested_from_1_until_a_page_is_empty() {
+    // The list is the whole response body, as it is in GitHub's REST API.
+    let steps = json!([
+        list_step(numbered("", 5), unique("", 3)),
+        get("after", "/after", json!({}))
+    ]);
+    let replies = vec![
+        ok(json!([{"id": 3}, {"id": 2}])),
+        ok(json!([{"id": 1}])),
+        ok(json!([])),
+        ok(json!({})),
+    ];
+    let (report, fake) = paged(steps, replies).await;
+    assert_eq!(report.status, Status::Passed, "{report}");
+    // The first request already carries page 1, and only a number is sent.
+    let expected = [
+        "/items?limit=2&page=1",
+        "/items?limit=2&page=2",
+        "/items?limit=2&page=3",
+        "/after",
+    ];
+    assert_eq!(fake.targets(), expected);
+    assert_eq!(report.steps[0].pages, Some(3));
+
+    // The array may also be a field of the body.
+    let steps = json!([list_step(numbered("/data", 5), unique("/data", 2))]);
+    let replies = vec![
+        ok(json!({"data": [{"id": "a"}, {"id": "b"}]})),
+        ok(json!({"data": []})),
+    ];
+    let (report, fake) = paged(steps, replies).await;
+    assert_eq!(report.status, Status::Passed, "{report}");
+    assert_eq!(
+        fake.targets(),
+        ["/items?limit=2&page=1", "/items?limit=2&page=2"]
+    );
+
+    // An empty first page is an empty list.
+    let steps = json!([list_step(numbered("", 5), unique("", 0))]);
+    let (report, fake) = paged(steps, vec![ok(json!([]))]).await;
+    assert_eq!(report.status, Status::Passed, "{report}");
+    assert_eq!(fake.targets(), ["/items?limit=2&page=1"]);
+    assert_eq!(report.steps[0].pages, Some(1));
+}
+
+#[tokio::test]
+async fn numbered_pages_show_an_item_that_is_on_two_pages_or_on_none() {
+    let failed_check = |report: &Report| {
+        assert_eq!(report.status, Status::AssertionFailed, "{report}");
+        assert_eq!(report.status.exit_code(), 1);
+        let checks = &report.steps[0].assertions;
+        let failed: Vec<_> = checks.iter().filter(|c| c.outcome == "failed").collect();
+        let [check] = failed.as_slice() else {
+            panic!("one failed check, got {}", failed.len());
+        };
+        assert_eq!(check.operator, "json_items_unique");
+        check.reason
+    };
+    // Overlap: the second page starts with the last item of the first.
+    let steps = json!([list_step(numbered("", 5), unique("", 3))]);
+    let replies = vec![
+        ok(json!([{"id": 3}, {"id": 2}])),
+        ok(json!([{"id": 2}, {"id": 1}])),
+        ok(json!([])),
+    ];
+    let (report, _) = paged(steps.clone(), replies).await;
+    assert_eq!(
+        failed_check(&report),
+        Some("an item appears more than once")
+    );
+    assert_eq!(report.steps[0].pages, Some(3));
+
+    // Gap: the item that should open the second page is on no page.
+    let replies = vec![ok(json!([{"id": 3}, {"id": 2}])), ok(json!([]))];
+    let (report, fake) = paged(steps, replies).await;
+    let expected = Some("item count differs from the expected count");
+    assert_eq!(failed_check(&report), expected);
+    assert_eq!(fake.sent.len(), 2);
+    // The list was read to its end, so the check that held is listed too.
+    assert_eq!(report.steps[0].assertions.len(), 2);
+}
+
+#[tokio::test]
+async fn a_numbered_list_that_cannot_be_read_to_its_end_never_passes() {
+    // The cap is reached while pages still hold items.
+    let page = |n: u32| ok(json!([{"id": n}]));
+    let steps = json!([
+        list_step(numbered("", 3), status_only()),
+        get("after", "/after", json!({}))
+    ]);
+    let (report, fake) = paged(steps, vec![page(1), page(2), page(3), page(4)]).await;
+    assert_eq!(fake.sent.len(), 3, "never more than max_pages requests");
+    assert_eq!(report.status, Status::ExecutionError);
+    assert_eq!(report.reason, Some("page limit exceeded"));
+    assert!(report.steps[0].assertions.is_empty());
+    assert_eq!(report.steps[1].status, Status::Skipped);
+
+    // A list whose empty page is the last allowed page is complete.
+    let steps = json!([list_step(numbered("", 3), unique("", 2))]);
+    let (report, _) = paged(steps, vec![page(1), page(2), ok(json!([]))]).await;
+    assert_eq!(report.status, Status::Passed, "{report}");
+
+    // A page without an array where the items should be cannot be followed:
+    // an object in place of the list, or a body that is not JSON.
+    for body in [ok(json!({"message": "Not Found"})), raw(b"not json")] {
+        let steps = json!([list_step(numbered("", 3), status_only())]);
+        let (report, fake) = paged(steps, vec![ok(json!([{"id": 1}])), body]).await;
+        assert_eq!(report.status, Status::ExecutionError, "{report}");
+        assert_eq!(report.reason, Some("pagination cursor unavailable"));
+        assert!(report.steps[0].assertions.is_empty());
+        assert_eq!(fake.sent.len(), 2);
+    }
+    // The same for a field that is missing or is not an array.
+    for body in [json!({"items": []}), json!({"data": "none"})] {
+        let steps = json!([list_step(numbered("/data", 3), status_only())]);
+        let (report, fake) = paged(steps, vec![ok(body)]).await;
+        assert_eq!(report.status, Status::ExecutionError, "{report}");
+        assert_eq!(report.reason, Some("pagination cursor unavailable"));
+        assert_eq!(fake.sent.len(), 1);
+    }
+
+    // A later page that cannot be fetched leaves the list unfinished.
+    let steps = json!([list_step(numbered("", 3), status_only())]);
+    let replies = vec![ok(json!([{"id": 1}])), Err(Failure::Timeout)];
+    let (report, _) = paged(steps, replies).await;
+    assert_eq!(report.status, Status::ExecutionError);
+    assert_eq!(report.reason, Some(Failure::Timeout.message()));
+}
+
+#[tokio::test]
+async fn has_more_can_end_or_continue_a_numbered_list() {
+    let with_more = json!({"cursor": {"page_number": {"items": "/data"}}, "cursor_param": "page",
+        "has_more": "/more", "max_pages": 4});
+    // `false` ends the list without asking for an empty page.
+    let steps = json!([list_step(with_more.clone(), unique("/data", 3))]);
+    let replies = vec![
+        ok(json!({"data": [{"id": 1}, {"id": 2}], "more": true})),
+        ok(json!({"data": [{"id": 3}], "more": false})),
+    ];
+    let (report, fake) = paged(steps, replies).await;
+    assert_eq!(report.status, Status::Passed, "{report}");
+    assert_eq!(
+        fake.targets(),
+        ["/items?limit=2&page=1", "/items?limit=2&page=2"]
+    );
+    // `true` on an empty page asks for the next number; the cap still holds.
+    let steps = json!([list_step(with_more.clone(), status_only())]);
+    let empty = || ok(json!({"data": [], "more": true}));
+    let (report, fake) = paged(steps, vec![empty(), empty(), empty(), empty(), empty()]).await;
+    assert_eq!(fake.sent.len(), 4);
+    assert_eq!(report.status, Status::ExecutionError);
+    assert_eq!(report.reason, Some("page limit exceeded"));
+    // Anything but a boolean cannot be followed.
+    let steps = json!([list_step(with_more, status_only())]);
+    let (report, fake) = paged(steps, vec![ok(json!({"data": [], "more": "no"}))]).await;
+    assert_eq!(report.reason, Some("pagination cursor unavailable"));
+    assert_eq!(fake.sent.len(), 1);
 }

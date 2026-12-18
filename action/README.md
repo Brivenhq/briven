@@ -51,6 +51,8 @@ Store the test-mode key as a GitHub secret, put it in an environment variable on
 
 `briven` applies the same rules as on your own machine: the contract must declare the host, `allow-host` must name the same host, `allow-env` must name the variable the contract reads, and a key that is marked live is refused. See the main [README](../README.md#real-apis-in-test-mode-contract-format-v2).
 
+The GitHub REST API pack (`contracts/github-api`, with `allow-host: api.github.com` and `allow-env: GITHUB_TOKEN`) needs a token of its own, and GitHub has no test mode. Store a fine-grained personal access token that is restricted to the test repository as a secret under another name, and map it on the step: `GITHUB_TOKEN: ${{ secrets.BRIVEN_GITHUB_PAT }}`. Do not map the workflow's own `secrets.GITHUB_TOKEN`: each contract first asks GitHub who the token's user is, which is understood to fail for that token. The pack has not been run against GitHub, in a workflow or anywhere else; read [its README](../contracts/github-api/README.md) first.
+
 ## Inputs
 
 | Input | Required | Meaning |

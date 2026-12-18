@@ -346,6 +346,41 @@ fn assert_absent(text: &str, secret: &str, context: &str) {
     }
 }
 
+/// The search above, tried on text that does hold a key: a search that finds
+/// nothing shows nothing unless it is known to find something.
+#[test]
+fn the_leak_search_finds_a_key_whole_in_part_and_encoded() {
+    let caught = |text: String| {
+        std::panic::catch_unwind(move || assert_absent(&text, PLANTED, "self-test")).is_err()
+    };
+    assert_eq!(base64(b"Man"), "TWFu");
+    assert_eq!(base64(b"Ma"), "TWE=");
+    assert_eq!(base64(b"M"), "TQ==");
+    let hex: String = PLANTED.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let leaks = [
+        PLANTED.to_owned(),
+        PLANTED.to_ascii_uppercase(),
+        format!("key ending in {}", &PLANTED[PLANTED.len() - 8..]),
+        // The public prefix and the eight characters after it.
+        format!("key starting with {}", &PLANTED[..16]),
+        format!("x{}y", &PLANTED[11..19]),
+        hex.to_ascii_uppercase(),
+        hex,
+        base64(PLANTED.as_bytes()),
+    ];
+    for leak in leaks {
+        assert!(caught(format!("| `c.json` | passed {leak} |")), "{leak}");
+    }
+    // What a log or a summary may say.
+    for clean in [
+        "a key that starts with sk_test_ or rk_test_",
+        "| `c.json` | passed |",
+        "",
+    ] {
+        assert!(!caught(clean.to_owned()), "{clean}");
+    }
+}
+
 /// Fails if anything a use of the action printed or wrote holds `secret`.
 fn assert_secret_nowhere(job: &Job, used: &Used, secret: &str) {
     assert_absent(&used.stdout, secret, "the job log (stdout)");

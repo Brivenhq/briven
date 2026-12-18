@@ -35,7 +35,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use briven_runner::result::{vocabulary, Status};
 use briven_runner::transport::Host;
-use briven_runner::{is_network_or_device_path, is_slug, MAX_ASSERTIONS, MAX_STEPS};
+use briven_runner::{
+    holds_key_marker, is_network_or_device_path, is_slug, MAX_ASSERTIONS, MAX_STEPS,
+};
 use serde_json::{json, Value};
 
 /// The largest file read as a saved result. A result is far smaller: it is
@@ -319,9 +321,18 @@ fn parse_check(value: &Value) -> Option<Check> {
     })
 }
 
+/// Whether `id` may be repeated as the id of a contract or of a step: a slug
+/// that holds no key marker. Contract format v2 refuses a key marker in every
+/// identifier, and a file in a history folder can be written by anything, so
+/// a report asks the same of what it repeats. A name shaped like a key or a
+/// token is not shown, whatever wrote it.
+fn is_shown_id(id: &str) -> bool {
+    is_slug(id) && !holds_key_marker(id)
+}
+
 fn parse_step(value: &Value) -> Option<Step> {
     let step = value.as_object()?;
-    let id = step.get("id")?.as_str().filter(|id| is_slug(id))?;
+    let id = step.get("id")?.as_str().filter(|id| is_shown_id(id))?;
     let status = Status::parse(step.get("status")?.as_str()?)?;
     fixed_reason(step.get("reason")?, vocabulary::step_reason)?;
     let checks = step.get("assertions")?.as_array()?;
@@ -371,7 +382,7 @@ fn parse_entry(bytes: &[u8]) -> Option<Entry> {
         moment,
         started_at: started_at.to_owned(),
         run_id: run_id.to_owned(),
-        contract: optional(result.get("contract_id")?, is_slug)?,
+        contract: optional(result.get("contract_id")?, is_shown_id)?,
         sha256: optional(result.get("contract_sha256")?, is_sha256)?,
         environment,
         host: host.map(str::to_owned),
@@ -1698,7 +1709,7 @@ mod tests {
         ] {
             assert_eq!(changed(&remove(field)), None, "without {field}");
         }
-        let bad: [(&str, Edit<'_>); 33] = [
+        let bad: [(&str, Edit<'_>); 39] = [
             ("another schema", &|v| v["schema_version"] = json!(2)),
             ("schema as text", &|v| v["schema_version"] = json!("1")),
             ("run id", &|v| v["run_id"] = json!("../../outside")),
@@ -1717,6 +1728,25 @@ mod tests {
             }),
             ("contract id path", &|v| v["contract_id"] = json!("../x")),
             ("contract id type", &|v| v["contract_id"] = json!(["a"])),
+            // Slugs, each with a key marker that format v2 refuses in an id.
+            ("contract id key marker", &|v| {
+                v["contract_id"] = json!(concat!("sk_", "test_abc"))
+            }),
+            ("contract id key marker inside", &|v| {
+                v["contract_id"] = json!(concat!("my-rk_", "live_key"))
+            }),
+            ("contract id long token prefix", &|v| {
+                v["contract_id"] = json!(concat!("github", "_pat_x"))
+            }),
+            ("contract id token", &|v| {
+                v["contract_id"] = json!(concat!("gh", "p_", "0123456789abcdefghij"))
+            }),
+            ("step id key marker", &|v| {
+                v["steps"][0]["id"] = json!(concat!("wh", "sec_abc"))
+            }),
+            ("step id token", &|v| {
+                v["steps"][1]["id"] = json!(concat!("a-gh", "s_", "0123456789abcdefghij"))
+            }),
             ("digest", &|v| v["contract_sha256"] = json!("abc")),
             ("digest case", &|v| {
                 v["contract_sha256"] = json!(SHA_A.to_uppercase())
@@ -1765,6 +1795,24 @@ mod tests {
         ];
         for (what, change) in bad {
             assert_eq!(changed(change), None, "{what}");
+        }
+        // A slug that only resembles a marker is an id like any other: a
+        // short token prefix needs 20 letters or digits behind it.
+        for near in [
+            concat!("gh", "p_", "0123456789abcdefghi"),
+            "ghs_short",
+            "sk-test-abc",
+            "github-pat-x",
+            "highs_and_lows",
+        ] {
+            assert!(
+                changed(&|v| v["contract_id"] = json!(near)).is_some(),
+                "{near}"
+            );
+            assert!(
+                changed(&|v| v["steps"][0]["id"] = json!(near)).is_some(),
+                "{near}"
+            );
         }
         // The limits of the contract format bound what a result can hold.
         let many_steps: Vec<Value> = (0..=MAX_STEPS)

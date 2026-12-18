@@ -43,6 +43,7 @@ fn help_text() -> String {
         String::from("Usage:"),
         String::from("  briven-mock --mode healthy|regression|duplicate-replay --port <port>"),
         String::from("  briven-mock --mode stripe|stripe-<fault> --port <port>"),
+        String::from("  briven-mock --mode github|github-<fault> --port <port>"),
         String::from("  briven-mock --help | -h"),
         String::from("  briven-mock --version | -V"),
         String::new(),
@@ -64,6 +65,21 @@ fn help_text() -> String {
             "  stripe-page-gap             starting_after skips an item, so one is on no page",
         ),
         String::from("  stripe-invoice-total-drift  an invoice total is 1 more than its lines"),
+        String::new(),
+        String::from(
+            "GitHub-shaped modes (a fake imitation for contracts/github-api, not GitHub):",
+        ),
+        String::from("  github                      every imitated behavior is correct"),
+        String::from(
+            "  github-title-drift          a retrieved issue title lacks its last character",
+        ),
+        String::from(
+            "  github-label-duplicates     adding a label twice puts it on the issue twice",
+        ),
+        String::from("  github-comment-count-drift  an issue counts 1 comment fewer than it has"),
+        String::from(
+            "  github-page-gap             later pages skip an item, so one is on no page",
+        ),
         String::new(),
         String::from("Binds 127.0.0.1 only. Port 0 selects an available port."),
         String::from("Exit codes: 0 help/version, 2 usage, 3 server or output failure"),
@@ -260,6 +276,37 @@ mod tests {
             "stripe-unknown",
             "stripe_amount_drift",
             "stripe ",
+        ] {
+            assert_eq!(config(&args(&["--mode", unknown, "--port", "80"])), None);
+        }
+    }
+
+    #[test]
+    fn github_modes_are_accepted_and_listed() {
+        use briven_mock::GithubFault;
+        let help = help_text();
+        assert!(help.contains("  briven-mock --mode github|github-<fault> --port <port>\n"));
+        for (name, fault) in [
+            ("github", GithubFault::None),
+            ("github-title-drift", GithubFault::TitleDrift),
+            ("github-label-duplicates", GithubFault::LabelDuplicates),
+            ("github-comment-count-drift", GithubFault::CommentCountDrift),
+            ("github-page-gap", GithubFault::PageGap),
+        ] {
+            let mode = Mode::Github(fault);
+            let expected = Some(Config { mode, port: 8091 });
+            assert_eq!(config(&args(&["--mode", name, "--port", "8091"])), expected);
+            assert_eq!(config(&args(&["--port", "8091", "--mode", name])), expected);
+            assert!(help.contains(&format!("  {name} ")), "{name}");
+        }
+        for unknown in [
+            "GitHub",
+            "Github",
+            "github-",
+            "github-unknown",
+            "github_page_gap",
+            "github ",
+            "github-page-overlap",
         ] {
             assert_eq!(config(&args(&["--mode", unknown, "--port", "80"])), None);
         }

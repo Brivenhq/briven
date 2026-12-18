@@ -323,7 +323,11 @@ impl Run<'_> {
         pacer: &mut Pacer,
     ) -> Result<Pages, Failure> {
         let mut observed = Vec::new();
-        let mut cursor: Option<String> = None;
+        // Numbered pages start at 1, and the first request already says so.
+        let mut cursor: Option<String> = match step.paginate().map(Paginate::cursor) {
+            Some(Cursor::PageNumber { .. }) => Some(String::from("1")),
+            _ => None,
+        };
         loop {
             let page = self.page(step, captures, cursor.as_deref(), transport, cancel, pacer);
             let page = match page.await {
@@ -336,9 +340,10 @@ impl Run<'_> {
                     })
                 }
             };
+            let number = observed.len() + 1;
             let next = step
                 .paginate()
-                .map(|paginate| (paginate, next_page(paginate, &page)));
+                .map(|paginate| (paginate, next_page(paginate, &page, number)));
             observed.push(page);
             let incomplete = match next {
                 Some((paginate, Next::Cursor(value))) => {
@@ -433,17 +438,19 @@ impl Run<'_> {
 enum Next {
     /// The list ended with this page.
     Done,
-    /// The cursor for the next page.
+    /// The cursor for the next page, or its page number.
     Cursor(String),
     /// The page does not say how to continue, so the list cannot be read to
     /// its end: the body is not JSON, `has_more` is not a boolean, `has_more`
     /// is true without a cursor, the last item of a page that is not empty
-    /// has no cursor, or the cursor is not a string or integer of at most
-    /// 1024 bytes.
+    /// has no cursor, the cursor is not a string or integer of at most
+    /// 1024 bytes, or a numbered page has no array where its items should be.
     Unavailable,
 }
 
-fn next_page(paginate: &Paginate, page: &Observation) -> Next {
+/// What `page`, the `number`th page of its list counted from 1, says about
+/// the page after it.
+fn next_page(paginate: &Paginate, page: &Observation, number: usize) -> Next {
     let Some(body) = page.body.json() else {
         return Next::Unavailable;
     };
@@ -466,6 +473,18 @@ fn next_page(paginate: &Paginate, page: &Observation) -> Next {
                 Some(last) => (key.resolve(last), true),
                 None => (None, false),
             }
+        }
+        Cursor::PageNumber { items } => {
+            let Some(items) = items.resolve(body).and_then(Value::as_array) else {
+                return Next::Unavailable;
+            };
+            // An empty page ends a numbered list, unless the page itself
+            // said that there is more. `max_pages` bounds either way.
+            return if items.is_empty() && more != Some(true) {
+                Next::Done
+            } else {
+                Next::Cursor((number + 1).to_string())
+            };
         }
     };
     let text = match found {

@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "id": "github-issue-roundtrip",
+  "target": "remote",
+  "allow_hosts": ["api.github.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "GITHUB_TOKEN"}},
+  "allow_headers": ["Accept", "User-Agent", "X-GitHub-Api-Version"],
+  "steps": [
+    {
+      "id": "user",
+      "method": "GET",
+      "path": "/user",
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/login"}
+      ]
+    },
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: issue round trip",
+        "body": "Created by a Briven contract run. It can be closed."
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_exists", "pointer": "/node_id"},
+        {"op": "json_equals", "pointer": "/title",
+         "expected": "Briven contract check: issue round trip"},
+        {"op": "json_equals", "pointer": "/body",
+         "expected": "Created by a Briven contract run. It can be closed."},
+        {"op": "json_equals", "pointer": "/state", "expected": "open"}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals_capture", "pointer": "/number",
+         "from": {"step": "create", "pointer": "/number"}},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "create", "pointer": "/id"}},
+        {"op": "json_equals_capture", "pointer": "/node_id",
+         "from": {"step": "create", "pointer": "/node_id"}},
+        {"op": "json_equals_capture", "pointer": "/title",
+         "from": {"step": "create", "pointer": "/title"}},
+        {"op": "json_equals", "pointer": "/title",
+         "expected": "Briven contract check: issue round trip"},
+        {"op": "json_equals_capture", "pointer": "/body",
+         "from": {"step": "create", "pointer": "/body"}},
+        {"op": "json_equals", "pointer": "/state", "expected": "open"}
+      ]
+    }
+  ]
+}

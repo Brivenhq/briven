@@ -6,7 +6,7 @@ Briven checks an API against an explicit JSON contract. The demo catches a chang
 
 **Developer preview. Local by default.** Out of the box, Briven talks only to a loopback port. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published and no prebuilt binary has been released; you install from a checkout ([Install](#install)).
 
-Contract format v2 can also check a real API in its sandbox or test mode over HTTPS, with a key taken from an environment variable. That path is opt-in at build time and on the command line. The founder has run the Stripe pack against Stripe's test mode and reported that all four contracts passed. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
+Contract format v2 can also check a real API in its sandbox or test mode over HTTPS, with a key taken from an environment variable. That path is opt-in at build time and on the command line. The founder has run the Stripe pack against Stripe's test mode and reported that all four contracts passed. A second pack, for issues in a test repository on GitHub's REST API, is included and has not been run against GitHub. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
 
 ## Quickstart: catch the 1000 vs 1001 regression
 
@@ -166,6 +166,8 @@ Each scenario is one example contract and one mock mode that breaks exactly what
 Each contract passes against the other scenario's regressed mode, because it checks only its own scenario. A test (`crates/cli/tests/demo.rs`) runs both example contracts against every v1 mode and asserts this.
 
 The pagination scenario is one of four format v2 contracts in the Stripe test-mode pack, which has its own mock modes. `crates/cli/tests/v2.rs` runs every pack contract against every Stripe-shaped mode and asserts that each fault fails exactly one contract. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
+
+The GitHub REST API pack has a pagination contract of its own, for a list that is read by page number, and three more contracts. `crates/cli/tests/github.rs` runs them against every GitHub-shaped mock mode in the same way. The demo scripts do not run that pack.
 
 To try the idempotency scenario by hand, follow the quickstart with `examples/payment-idempotency.contract.json` and `--mode duplicate-replay` instead.
 
@@ -334,9 +336,9 @@ invoice-roundtrip (local-demo): 2 run(s)
 
 ## Real APIs in test mode (contract format v2)
 
-Contract format v2 adds what a real API needs: request headers and query strings, form bodies, a bearer token, values captured from one response and used in the next request, cursor pagination, and the `json_items_unique` operator. Format v1 contracts are unaffected. [Contract format v2 (summary)](#contract-format-v2-summary) lists the fields, and [ADR 0010](docs/decisions/0010-contract-v2-remote.md) explains the choices.
+Contract format v2 adds what a real API needs: request headers and query strings, form bodies, a bearer token, values captured from one response and used in the next request, pagination by cursor or by page number, and the `json_items_unique` operator. Format v1 contracts are unaffected. [Contract format v2 (summary)](#contract-format-v2-summary) lists the fields, and [ADR 0010](docs/decisions/0010-contract-v2-remote.md) explains the choices.
 
-**Status.** The automated tests cover this section on loopback only: with fake transports, real local sockets and a Stripe-shaped mock. No test contacts a remote host. On 2026-12-18 the founder reported running the four contracts of the Stripe pack against Stripe's test mode with their own test key: each passed (exit 0). That is one run per contract on one account; it was the founder's run, and no result of it is kept in this repository. The same day the `https` build was compiled on the Windows verification machine, and the lint and test gates pass there with the feature on. They still make no TLS connection. A run against any other API is an experiment.
+**Status.** The automated tests cover this section on loopback only: with fake transports, real local sockets, a Stripe-shaped mock and a GitHub-shaped mock. No test contacts a remote host. The GitHub pack has never been run against GitHub. On 2026-12-18 the founder reported running the four contracts of the Stripe pack against Stripe's test mode with their own test key: each passed (exit 0). That is one run per contract on one account; it was the founder's run, and no result of it is kept in this repository. The same day the `https` build was compiled on the Windows verification machine, and the lint and test gates pass there with the feature on. They still make no TLS connection. A run against any other API is an experiment.
 
 ### What has to be true before a request leaves your machine
 
@@ -386,8 +388,9 @@ A contract never contains a secret. It names an environment variable:
 - An API that echoes the key cannot get it sent on either. Before each request, Briven looks for the key in the request's path, query, headers and body, as it is, percent-encoded and JSON-escaped. If a captured value would put it there, the request is not sent and the run ends with `request would carry the secret outside the Authorization header` (exit 3). A key that comes back transformed in some other way, for example base64-encoded, is not recognized.
 - A key that is recognizably live is refused before any request: any value with a part `live`, `prod` or `production` between `_`, `-` or `.`, such as `sk_live_…`. Briven cannot recognize a live key from a provider that does not mark them, so using a test key remains your responsibility.
 - Stripe test keys and Stripe's host belong together. A contract for `api.stripe.com` accepts only `sk_test_…` and `rk_test_…`, also against a mock, and a key of that shape is refused by a contract for any other host. A contract you did not write cannot send your Stripe test key somewhere else, even if you confirm its host.
+- GitHub tokens and GitHub's API host belong together in the same way. A contract for `api.github.com` accepts only a value that starts with `github_pat_`, `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_`, also against a mock, and a value of that shape is refused by a contract for any other host. A GitHub token is a real credential, not a test-mode key, so more is refused for other hosts: a longer value that holds such a token, either after a character that is not a letter or a digit, for example a clone URL with a token in it, or anywhere when 20 or more letters or digits follow the prefix. Briven checks how the value starts and where it is going. It does not know what the token may do; you decide that when you create it.
 - A contract with `auth` and `"target": "local-demo"` needs `--base-url`. A key is never sent to the default port, where any local program could be listening.
-- A contract whose text holds a Stripe key marker (`sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_`) is invalid, wherever the marker is: a path, a name, a pointer, a value. A literal header, query, form or JSON body value that starts with `Bearer ` or `Basic ` is invalid too. This catches a pasted Stripe key or `Authorization` value. It is not a secret scanner, and it does not recognize other providers' keys.
+- A contract whose text holds a Stripe key marker (`sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_`) or a GitHub token marker (`github_pat_`, or `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_` followed by 20 or more letters or digits) is invalid, wherever the marker is: a path, a name, a pointer, a value. A literal header, query, form or JSON body value that starts with `Bearer ` or `Basic ` is invalid too. This catches a pasted Stripe key, GitHub token or `Authorization` value. It is not a secret scanner, and it does not recognize other providers' keys.
 - The value stays in the process's memory and environment for the length of the run. Briven does not protect against other programs running as you.
 
 ### The Stripe test-mode pack
@@ -436,6 +439,47 @@ read -r -s -p 'Stripe test key: ' STRIPE_TEST_KEY && export STRIPE_TEST_KEY
 
 A remote run prints `remote host: api.stripe.com` as its first line. If the first step fails `status_is`, the key was probably rejected: Stripe's 401 is an ordinary response to Briven, which never prints status codes or error bodies.
 
+### The GitHub REST API pack
+
+`contracts/github-api/` holds four contracts for issues in a repository you own: create-then-retrieve integrity, adding the same label twice, the comment count of an issue against its comment list, and pagination completeness by page number. [contracts/github-api/README.md](contracts/github-api/README.md) describes them, the setup they need, every assumption they make about GitHub, and what each run leaves in the repository.
+
+Two things differ from the Stripe pack:
+
+- **It has never been run against GitHub.** The contracts and the mock were written from memory of GitHub's documentation, which could not be opened while they were written. The tests show that the contracts and the mock agree with each other.
+- **GitHub's API has no test mode.** A real run uses a real token and creates real issues, comments and labels, which format v2 cannot remove. Use a fine-grained token that is restricted to one test repository, as the pack's README describes.
+
+Against the local GitHub-shaped mock, in the default build. Start the mock in one terminal:
+
+```powershell
+briven-mock --mode github --port 8089
+```
+
+In another terminal (PowerShell; in bash use `export GITHUB_TOKEN=github_pat_mock_briven_local_only`). The token is a fake that only the mock accepts. It replaces a `GITHUB_TOKEN` that this shell session already has:
+
+```powershell
+$env:GITHUB_TOKEN = 'github_pat_mock_briven_local_only'
+briven run contracts/github-api/issue-pagination.contract.json --base-url http://127.0.0.1:8089 --allow-env GITHUB_TOKEN; $LASTEXITCODE
+```
+
+Output from an actual run (the duration varies):
+
+```text
+user: passed
+anchor: passed
+label: passed
+issue-a: passed
+issue-b: passed
+issue-c: passed
+one-page: passed
+paged: passed (3 pages)
+run: passed in 11 ms
+0
+```
+
+Restart the mock with `--mode github-page-gap` and the same command exits 1 with `paged: assertion_failed (2 pages)` and `json_items_unique "": item count differs from the expected count`: one issue is on no page. The other fault modes are `github-title-drift`, `github-label-duplicates` and `github-comment-count-drift`; each fails one contract of the pack and no other.
+
+A run against GitHub itself needs the `https` build, `--allow-host api.github.com` and `--allow-env GITHUB_TOKEN`. Do the setup in the pack's README first.
+
 
 ## If something goes wrong
 
@@ -450,8 +494,10 @@ A remote run prints `remote host: api.stripe.com` as its first line. If the firs
 | `run: invalid (secret environment variable not confirmed)`, exit 2 | The contract reads a key from an environment variable. `briven validate <file>` shows its name. Pass `--allow-env <NAME>`. |
 | `run: invalid (secret environment variable not set)`, exit 2 | The confirmed variable is unset or empty in the shell that runs `briven`. |
 | `run: invalid (remote transport unavailable)`, exit 2 | The binary was built without HTTPS. Rebuild with `--features https`, or use `--base-url` with a local mock. |
-| `run: invalid (live credential refused)` or `(credential is not a test-mode key for this host)`, exit 2 | Briven sends test-mode keys only. For `api.stripe.com` the key must start with `sk_test_` or `rk_test_`. |
+| `run: invalid (live credential refused)` or `(credential is not a test-mode key for this host)`, exit 2 | A key that is marked as live is never sent. For `api.stripe.com` the key must start with `sk_test_` or `rk_test_`. |
 | `run: invalid (credential is a test-mode key for another host)`, exit 2 | The variable holds a Stripe test key, and the contract does not declare `api.stripe.com`. Briven sends a Stripe key only to Stripe's host or to a mock standing in for it. |
+| `run: invalid (credential is not a token for this host)`, exit 2 | The contract declares `api.github.com`, and the variable does not hold a value that starts like a GitHub token (`github_pat_`, `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_`). |
+| `run: invalid (credential is a token for another host)`, exit 2 | The variable holds a GitHub token, alone or inside a longer value such as a URL, and the contract does not declare `api.github.com`. Briven sends a GitHub token only to GitHub's API host or to a mock standing in for it. |
 | `run: invalid (loopback origin not confirmed)`, exit 2 | The contract sends a key and its target is `local-demo`. Pass `--base-url` with the loopback origin that should receive it. |
 | `error: expected run <file> …` after repeating an option, exit 2 | Every option is given at most once. One run confirms one host and one variable. |
 | `run: execution_error (request would carry the secret outside the Authorization header)`, exit 3 | A response held the key, and a later step would have placed that value in its path, query or body. The request was not sent. The API or mock echoes credentials, or the contract captures the wrong field. |
@@ -473,9 +519,9 @@ A remote run prints `remote host: api.stripe.com` as its first line. If the firs
 
 All packages are version `0.1.0`, edition 2021, `publish = false`, and use workspace resolver 2. The toolchain is pinned in `rust-toolchain.toml` to `1.100.1-x86_64-pc-windows-gnu`, with `rustfmt` and `clippy`.
 
-`briven-runner` and `briven` have one optional cargo feature, `https`, which is off by default. It enables Reqwest's rustls support for remote runs and adds 18 crates to a Windows build, including the C library `aws-lc-sys`. Without it nothing in the build can open a TLS connection. `contracts/stripe-test/` holds the Stripe test-mode contract pack.
+`briven-runner` and `briven` have one optional cargo feature, `https`, which is off by default. It enables Reqwest's rustls support for remote runs and adds 18 crates to a Windows build, including the C library `aws-lc-sys`. Without it nothing in the build can open a TLS connection. `contracts/stripe-test/` holds the Stripe test-mode contract pack and `contracts/github-api/` the GitHub REST API pack.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [ADR 0010](docs/decisions/0010-contract-v2-remote.md) records contract format v2 and opt-in remote HTTPS, and [ADR 0011](docs/decisions/0011-adoption.md) the v0.3 work: run history and the GitHub Action in `action/`. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [ADR 0010](docs/decisions/0010-contract-v2-remote.md) records contract format v2 and opt-in remote HTTPS, and [ADR 0011](docs/decisions/0011-adoption.md) the v0.3 work: run history, the GitHub Action in `action/`, the release workflow and the GitHub REST API pack. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
 
 Decisions:
 
@@ -532,6 +578,8 @@ The network and device path tests use no network:
 - CLI integration tests use the real local example file with and without verbatim, device, NT-object and mixed-separator prefixes. Host-named shares appear only in synthetic runner tests.
 
 The format v2 suites (`crates/contract/tests/v2.rs`, `crates/runner/tests/v2.rs`, `crates/cli/tests/v2.rs` and `crates/mock-api/tests/stripe.rs`) follow the same rules. They plant a fake key in the environment of every run and assert that it appears in no output: on passing runs, assertion failures, every rejection, every transport failure, and against a local server that echoes the key back. The key is searched for whole, in every eight-character piece, and in hex, decimal and base64 forms, and the search is itself tested against outputs that do hold it. Because a search cannot find what it does not expect, the CLI suite also checks the shape of every result: a JSON result may hold only the documented fields, with values that are fixed strings, names from the contract, a UUID, a timestamp, a hash or a count, and every text line must be one of the documented lines. The suites also assert that a rejected run sends nothing and reads no variable, that redirects are never followed, that an echoed key is not sent on in a later request, that a run leaves no file behind, and that the mock returns and prints no part of a key it was given. No test contacts a remote host. In a build with the `https` feature, the tests that would do so skip themselves, so the TLS handshake itself has no automated test.
+
+The GitHub pack suites (`crates/cli/tests/github.rs` and `crates/mock-api/tests/github.rs`, with the token cases in `crates/runner/tests/v2.rs` and `crates/runner/src/secret.rs`) follow the same rules with a made-up token. The CLI suite runs every contract of the pack against every GitHub-shaped mode and compares the whole JSON result with the one that the contract and the fault predict. The text result is compared word for word for the eight runs that differ in kind: each contract against the healthy mode and against its own fault. A separate test writes out what each contract sends and asserts, step by step, so a contract that lost a check fails the suite, and another takes one made-up token of each of GitHub's six kinds through the contract reader, the runner and the mock. It also checks that a value shaped like a GitHub token is sent by no contract but one for `api.github.com`, alone or inside a longer value; that such a contract sends nothing else; what the first request of each contract carries on the wire; that a response which names the token as the login does not get it sent on in a path; and that the history files and reports of pack runs hold no token. None of these tests contacts GitHub.
 
 The run history suite (`crates/cli/tests/history.rs`, with unit tests in `crates/cli/src/history.rs`) runs the real binary with `--history` against in-process mocks. It checks that a pass followed by a regression is reported with the times of both runs, and the reverse; that a saved file is the JSON result byte for byte; that cut-off, edited, oversized, renamed, repeated and foreign files are skipped and that a canary written into them never appears in a report; that 16 runs started at once leave exactly 16 complete files and that nothing has a result's name while that result is being written; that a folder which takes no file stops the run before any request; and that a planted key is in no history file and no report after passing, failing, refused and transport-failure runs. As for results, the shape of every report is checked too: each JSON field and each text or Markdown line must be one the report is documented to produce.
 
@@ -731,10 +779,10 @@ SPEC section 3A is authoritative. ADR 0010 explains the choices. Everything in t
 - **Path placeholders.** A whole path segment may be `{name}`, filled by a `path_params` entry (at most 4).
 - **`json_set`** (at most 8): `{pointer, from}` replaces an existing location in the `json` body with a captured value.
 - **Captured values in requests** come from earlier steps that passed. In a path, query or form they must be a non-empty string or an integer of at most 1024 bytes. They are percent-encoded, and `.` or `..` is refused as a path segment. There is no string interpolation: a captured value always replaces one whole value.
-- **`paginate`** (GET only): `cursor` is `{"pointer": "/next"}` or `{"last_item": {"items": "/data", "key": "/id"}}`; `cursor_param` names the query parameter that carries it; `has_more` optionally points to a boolean; `max_pages` is 1 to 20. A list that is not read to its end never passes: the pages that were read are still checked, a failure found on them is reported (exit 1), and otherwise the step is an execution error (exit 3). A paginated step cannot be a capture source, for a request or for an assertion.
+- **`paginate`** (GET only): `cursor` is `{"pointer": "/next"}`, `{"last_item": {"items": "/data", "key": "/id"}}` or, for pages numbered from 1, `{"page_number": {"items": "/data"}}`, where `items` is the page's array and `""` means the whole body; `cursor_param` names the query parameter that carries the cursor or the page number; `has_more` optionally points to a boolean; `max_pages` is 1 to 20. Numbered pages are requested until one is empty, and that empty page counts as a page, so `max_pages` must be at least one more than the number of pages that hold items. A list that is not read to its end never passes: the pages that were read are still checked, a failure found on them is reported (exit 1), and otherwise the step is an execution error (exit 3). A paginated step cannot be a capture source, for a request or for an assertion.
 - **`json_items_unique`**: `pointer` (an array), `key` (a pointer into each item), optional `from` (up to 9 different arrays from earlier steps) and at most one of `expected_count` and `count_from`. On a paginated step it checks all pages as one list. [docs/scenarios/pagination.md](docs/scenarios/pagination.md) has the details.
 - **Request budget.** Each step counts as one request, or as `max_pages` if it paginates. A contract that could send more than 50 requests is invalid.
-- **Literal credentials.** `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_` or `whsec_` anywhere in the contract's text makes it invalid, except in the name of the `auth` variable. So does a literal header, query, form or JSON body value that starts with `Bearer ` or `Basic `, which also refuses an ordinary phrase such as `Basic plan`.
+- **Literal credentials.** `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_` or `github_pat_` anywhere in the contract's text makes it invalid, except in the name of the `auth` variable. So does `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_` followed by 20 or more letters or digits. So does a literal header, query, form or JSON body value that starts with `Bearer ` or `Basic `, which also refuses an ordinary phrase such as `Basic plan`.
 
 ## Troubleshooting
 
@@ -764,6 +812,7 @@ SPEC section 3A is authoritative. ADR 0010 explains the choices. Everything in t
 - Remote runs have very little use behind them: one reported run of the Stripe pack against Stripe's test mode (four contracts, each exit 0, reported by the founder on 2026-12-18). No automated test makes a TLS connection, because no test contacts a remote host. The `https` build has been compiled and tested on the Windows verification machine only; Linux and macOS builds of it have not been made. Dependency licenses for that build were reviewed for Windows only ([docs/licensing.md](docs/licensing.md)).
 - Format v2 is deliberately narrow: GET and POST only, so a contract cannot delete what it creates; bearer tokens only; one host and one secret per contract; no arithmetic, numeric comparison or pattern matching; no assertions on response headers; no per-run unique values; at most 10 steps and 50 requests.
 - Live-key refusal recognizes marked keys such as `sk_live_…`. It cannot recognize a live key from a provider that does not mark them, or one written in a way the rule does not expect, such as `skLive…` or `prd_…`. For Stripe only the prefix is checked, not the rest of the key.
+- The GitHub REST API pack has never been run against GitHub: it and its mock were written from memory of GitHub's documentation. GitHub has no test mode, so a real run needs a real token and leaves real issues, comments and labels in the test repository. Briven binds a GitHub token to `api.github.com` by its prefix and cannot check what the token may do. A token that is itself encoded is not recognized as one. Neither is a prefix inside a longer value that follows a letter or a digit and has fewer than 20 letters or digits behind it.
 - The check that keeps an echoed key out of later requests recognizes the key as it is, percent-encoded and JSON-escaped. It does not recognize a key that an API returns in another form.
 - A result says whether each check passed. A contract that compares a response value with a literal therefore learns whether they are equal, which lets a contract confirm a guess of a whole echoed value, never read a part of it.
 - Responses are held in memory until a step is evaluated. The bounds are 256 KiB per response, 20 pages per step and 50 requests per run; the security review measured a peak near 500 MB in a debug build for a list built to be as expensive as possible.

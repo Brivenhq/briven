@@ -226,7 +226,7 @@ const OPERATORS: [&str; 6] = [
     "unrecognized",
 ];
 /// Every fixed reason a history report can show.
-const REASONS: [&str; 38] = [
+const REASONS: [&str; 40] = [
     "contract file unreadable",
     "invalid contract",
     "forbidden origin",
@@ -243,6 +243,8 @@ const REASONS: [&str; 38] = [
     "live credential refused",
     "credential is not a test-mode key for this host",
     "credential is a test-mode key for another host",
+    "credential is not a token for this host",
+    "credential is a token for another host",
     "connection failed",
     "request timed out",
     "run deadline exceeded",
@@ -1277,6 +1279,53 @@ fn assert_absent(text: &str, secret: &str, context: &str) {
     }
 }
 
+/// The search above, tried on text that does hold a key: a search that finds
+/// nothing shows nothing unless it is known to find something.
+#[test]
+fn the_leak_search_finds_a_key_whole_in_part_and_encoded() {
+    let caught = |text: String, secret: &'static str| {
+        std::panic::catch_unwind(move || assert_absent(&text, secret, "self-test")).is_err()
+    };
+    assert_eq!(base64(b"Man"), "TWFu");
+    assert_eq!(base64(b"Ma"), "TWE=");
+    assert_eq!(base64(b"M"), "TQ==");
+    let hex: String = PLANTED.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let leaks = [
+        PLANTED.to_owned(),
+        PLANTED.to_ascii_uppercase(),
+        format!("key ending in {}", &PLANTED[PLANTED.len() - 8..]),
+        // The public prefix and the four characters after it.
+        format!("key starting with {}", &PLANTED[..12]),
+        format!("x{}y", &PLANTED[11..19]),
+        hex.to_ascii_uppercase(),
+        hex,
+        format!("{:?}", PLANTED.as_bytes()),
+        base64(PLANTED.as_bytes()),
+        base64(format!("Bearer {PLANTED}").as_bytes()),
+    ];
+    for leak in leaks {
+        let text = format!("{{\"status\":\"passed\",\"reason\":\"{leak}\"}}");
+        assert!(caught(text, PLANTED), "{leak}");
+    }
+    // Base64 in the alphabet that URLs use. No byte of the planted key is
+    // written differently in the two alphabets, so this takes a value that
+    // has such bytes.
+    const BOTH: &str = "ab?cd~efgh12";
+    let standard = base64(BOTH.as_bytes());
+    assert_eq!(standard, "YWI/Y2R+ZWZnaDEy");
+    let url_safe = standard.replace('+', "-").replace('/', "_");
+    assert!(caught(standard, BOTH));
+    assert!(caught(url_safe, BOTH));
+    // What a history file or a report may say.
+    for clean in [
+        "a key that starts with sk_test_ or rk_test_",
+        "{\"status\":\"passed\",\"reason\":null}",
+        "",
+    ] {
+        assert!(!caught(clean.to_owned(), PLANTED), "{clean}");
+    }
+}
+
 #[test]
 fn a_planted_secret_reaches_no_history_file_and_no_history_report() {
     let history = Scratch::new("secret");
@@ -1494,6 +1543,18 @@ fn corrupted_and_partial_files_are_skipped_and_nothing_in_them_is_repeated() {
         (name(22), whole(23)),
         (saved_name("2026-01-02T03:59:59Z", &run_id(24)), whole(24)),
         (saved_name(&time(25), &run_id(26)), whole(25)),
+        // An id that is a slug and holds what contract format v2 refuses in
+        // an id: a key marker, or a value shaped like a token of GitHub's
+        // in lowercase.
+        own(28, &|v| {
+            v["contract_id"] = json!(concat!("canary_sk_", "test_key"));
+        }),
+        own(29, &|v| {
+            v["contract_id"] = json!(concat!("gh", "p_", "canary0123456789abcdefghij"));
+        }),
+        own(43, &|v| {
+            v["steps"][0]["id"] = json!(concat!("canary_github", "_pat_x"));
+        }),
         // One run in two results is one run.
         repeat,
     ];
@@ -1560,14 +1621,14 @@ fn corrupted_and_partial_files_are_skipped_and_nothing_in_them_is_repeated() {
     }
     // The two real runs, the control, the largest file and the edited one.
     assert_eq!(report["results_read"], 5);
-    assert_eq!(skipped.len(), 25);
+    assert_eq!(skipped.len(), 28);
     assert_eq!(
-        report["files_skipped"], 31,
-        "the 25 files, the 4 other names and the 2 folders: {report}"
+        report["files_skipped"], 34,
+        "the 28 files, the 4 other names and the 2 folders: {report}"
     );
     assert_eq!(report["files_not_read"], 0);
     assert!(
-        text.starts_with("history: 5 result(s) read, 31 file(s) skipped\n"),
+        text.starts_with("history: 5 result(s) read, 34 file(s) skipped\n"),
         "{text}"
     );
     // What the two real runs show is what it was before the folder was damaged.

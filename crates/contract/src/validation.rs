@@ -442,7 +442,9 @@ impl IssueKind {
             }
             Self::PaginateNotAllowed => "paginate is only allowed for GET",
             Self::PageCap => "max_pages must be an integer from 1 to 20",
-            Self::CursorChoice => "cursor must have exactly one of `pointer` and `last_item`",
+            Self::CursorChoice => {
+                "cursor must have exactly one of `pointer`, `last_item` and `page_number`"
+            }
             Self::CursorParamConflict => "cursor_param repeats a query parameter name",
             Self::CapturePaginated => "capture must not refer to a paginated step",
             Self::RequestBudget => "the steps could send more than 50 requests in one run",

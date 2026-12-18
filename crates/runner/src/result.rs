@@ -135,11 +135,17 @@ pub enum Rejection {
     /// The credential has the test-key shape of a host other than the one the
     /// contract declares.
     CredentialHostMismatch,
+    /// The contract's host has tokens of a known shape and the credential
+    /// does not have it.
+    NotHostToken,
+    /// The credential has the token shape of a host other than the one the
+    /// contract declares.
+    TokenHostMismatch,
 }
 
 impl Rejection {
     /// Every rejection, for looking a hint up by its reason.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 18] = [
         Self::Unreadable,
         Self::Contract,
         Self::Origin,
@@ -156,6 +162,8 @@ impl Rejection {
         Self::LiveCredential,
         Self::NotTestCredential,
         Self::CredentialHostMismatch,
+        Self::NotHostToken,
+        Self::TokenHostMismatch,
     ];
 
     /// The fixed `reason` recorded in the result.
@@ -177,6 +185,8 @@ impl Rejection {
             Self::LiveCredential => "live credential refused",
             Self::NotTestCredential => "credential is not a test-mode key for this host",
             Self::CredentialHostMismatch => "credential is a test-mode key for another host",
+            Self::NotHostToken => "credential is not a token for this host",
+            Self::TokenHostMismatch => "credential is a token for another host",
         }
     }
 
@@ -226,8 +236,8 @@ impl Rejection {
                 "the credential must be 1 to 512 visible ASCII characters with no spaces"
             }
             Self::LiveCredential => {
-                "the credential is marked live or production; Briven sends test-mode \
-                 credentials only, such as a Stripe key that starts with sk_test_"
+                "the credential is marked live or production, which Briven refuses for every \
+                 host; use a test-mode credential, such as a Stripe key that starts with sk_test_"
             }
             Self::NotTestCredential => {
                 "a contract for api.stripe.com needs a Stripe test-mode secret key, which \
@@ -236,6 +246,14 @@ impl Rejection {
             Self::CredentialHostMismatch => {
                 "a key that starts with sk_test_ or rk_test_ is sent only by a contract whose \
                  allow_hosts names api.stripe.com"
+            }
+            Self::NotHostToken => {
+                "a contract for api.github.com needs a GitHub token, which starts with \
+                 github_pat_, ghp_, gho_, ghu_, ghs_ or ghr_"
+            }
+            Self::TokenHostMismatch => {
+                "a value that holds a GitHub token (github_pat_, ghp_, gho_, ghu_, ghs_ or \
+                 ghr_) is sent only by a contract whose allow_hosts names api.github.com"
             }
         }
     }
@@ -431,6 +449,8 @@ mod tests {
             Rejection::LiveCredential => 13,
             Rejection::NotTestCredential => 14,
             Rejection::CredentialHostMismatch => 15,
+            Rejection::NotHostToken => 16,
+            Rejection::TokenHostMismatch => 17,
         };
         for (index, rejection) in Rejection::ALL.into_iter().enumerate() {
             assert_eq!(position(rejection), index);

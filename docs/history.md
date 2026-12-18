@@ -89,12 +89,14 @@ A history folder is an ordinary folder, and a report treats its files as untrust
 
 Of a file that is used, a report repeats only:
 
-- the contract `id` and step `id`s, which must be slugs (`a-z`, `0-9`, `_`, `-`, at most 64 characters, starting with a letter),
+- the contract `id` and step `id`s, which must be slugs (`a-z`, `0-9`, `_`, `-`, at most 64 characters, starting with a letter) that hold no key marker (see below),
 - the host, which must be a lowercase DNS name,
 - timestamps, run ids and SHA-256 digests in their exact formats,
 - and the fixed words of the result format: statuses, outcomes, operators and reasons.
 
 A reason that is not one of the fixed reasons is shown as `unrecognized reason`, and an operator that is not one of the five operators as `unrecognized`. The text and Markdown reports use the same words for a failed assertion that has no reason at all; the JSON report gives `null` for it. Pointers are never shown; a report uses them only to tell the checks of a step apart.
+
+An id is not repeated if it holds one of the key markers that contract format v2 refuses in a contract: `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_` or `github_pat_`, or `ghp_`, `gho_`, `ghu_`, `ghs_` or `ghr_` followed by 20 or more letters or digits (since v0.3 part 4). The file is skipped. A format v2 contract cannot have such an id. A format v1 contract can, since v1 contracts are not checked for key markers: its runs are saved, and a report skips them.
 
 So text from an edited file reaches a report only where it has one of these forms: a slug where an id belongs, a DNS name where the host belongs, and so on. Control characters, terminal escape sequences and free text cannot be brought into a report or a CI log this way. A made-up contract id or host of an allowed form can: whoever can write to the folder decides what a report shows (see [Limits and cautions](#limits-and-cautions)).
 
@@ -106,7 +108,7 @@ So text from an edited file reaches a report only where it has one of these form
 | Another `.json` name than the one saving gives a result | Skipped and counted, never opened. A result that was copied, or saved by other means under a name of your own, is not part of the history. |
 | A symbolic link, a folder or anything else that is not an ordinary file | Skipped and counted. A symbolic link is not followed. A hard link is an ordinary file and is read. |
 | Larger than 1 MiB | Skipped and counted, without being read. |
-| Not a complete result: cut short, empty, not JSON, another `schema_version`, a field missing or malformed | Skipped and counted. |
+| Not a complete result: cut short, empty, not JSON, another `schema_version`, a field missing or malformed, a contract or step id that holds a key marker | Skipped and counted. |
 | A name that is not the name of the result inside: another start time or another run id | Skipped and counted. |
 | A second result with a `run_id` that was already read | Skipped and counted. The result with the earlier time in its name is the one that counts. |
 | More than 10,000 files with a result's name | The 10,000 with the newest time in their names are read. The rest are counted as `older file(s) not read`. |
