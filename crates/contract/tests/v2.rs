@@ -2173,3 +2173,41 @@ fn every_failure_reason_is_a_fixed_sanitized_message() {
         assert!(!message.bytes().any(|b| b.is_ascii_digit()));
     }
 }
+
+#[test]
+fn operators_lists_the_name_of_every_assertion_once() {
+    // The match is exhaustive: a new operator does not compile until it has
+    // a place here, and the list must then hold its name at that place.
+    let position = |assertion: &Assertion| match assertion {
+        Assertion::StatusIs { .. } => 0,
+        Assertion::JsonEquals { .. } => 1,
+        Assertion::JsonExists { .. } => 2,
+        Assertion::JsonEqualsCapture { .. } => 3,
+        Assertion::JsonItemsUnique { .. } => 4,
+    };
+    let contract = json!({
+        "version": 2, "id": "every-operator", "target": "local-demo",
+        "steps": [
+            {"id": "first", "method": "GET", "path": "/items",
+             "assertions": [{"op": "status_is", "expected": 200}]},
+            {"id": "second", "method": "GET", "path": "/items",
+             "assertions": [
+                {"op": "status_is", "expected": 200},
+                {"op": "json_equals", "pointer": "/a", "expected": 1},
+                {"op": "json_exists", "pointer": "/a"},
+                {"op": "json_equals_capture", "pointer": "/a",
+                 "from": {"step": "first", "pointer": "/a"}},
+                {"op": "json_items_unique", "pointer": "/items", "key": "/id"}]}],
+    });
+    let contract = parse_versioned(contract.to_string().as_bytes()).expect("valid");
+    let assertions = contract.steps()[1].assertions();
+    assert_eq!(assertions.len(), Assertion::OPERATORS.len());
+    for (index, assertion) in assertions.iter().enumerate() {
+        assert_eq!(position(assertion), index);
+        assert_eq!(Assertion::OPERATORS[index], assertion.operator());
+    }
+    let mut distinct = Assertion::OPERATORS.to_vec();
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert_eq!(distinct.len(), Assertion::OPERATORS.len());
+}

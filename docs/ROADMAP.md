@@ -1,10 +1,12 @@
 # Briven — Engineering and Validation Roadmap
 Version 0.1 | 2026-12-15
 
-## Status (2026-12-17)
+## Status (2026-12-18)
 M0 and M1 accepted. M2 accepted by the founder at local commit 35ece6d. M3 developer preview engineering committed locally at 229fae7 and awaiting founder review. A founder-authorized demo scenario pack (idempotency scenario, pagination design, LF-pinned contracts) followed at 4a9a94d. The project was then renamed from Invariant to Plumb (ADR 0007), and the repository was prepared for publication: license `MIT OR Apache-2.0`, security policy and contributing guide (ADR 0008). It was later renamed from Plumb to Briven (ADR 0009). Pushed, private, to `brivenhq/briven`; not public. M5–M6 not started.
 
-On 2026-12-17 the founder authorized part of M4 ahead of its gate (ADR 0010): contract format v2, an opt-in remote HTTPS transport and a first contract pack for Stripe test mode, committed locally and not pushed. This is engineering only. The M3 gate is still unmet, so nothing here is evidence of demand. Still open from M4: the pack has not been run against Stripe (the founder runs it with their own test key), the HTTPS build has not been compiled on the verification machine, provider terms have not been checked, and test cleanup is not modeled.
+On 2026-12-17 the founder authorized part of M4 ahead of its gate (ADR 0010): contract format v2, an opt-in remote HTTPS transport and a first contract pack for Stripe test mode, committed locally and not pushed. This is engineering only. The M3 gate is still unmet, so nothing here is evidence of demand. Still open from M4: provider terms have not been checked, and test cleanup is not modeled. That work was merged and pushed as v0.2 on 2026-12-18. The same day the founder reported running the pack against Stripe's test mode with their own test key: all four contracts passed (exit 0 each). The `https` build was compiled on the verification machine that day too.
+
+On 2026-12-18 the founder authorized v0.3, "make it easy to adopt" (ADR 0011), on a local branch that is not pushed. Its first part is run history: `briven run --history <dir>` keeps each value-free result in a local folder, and `briven history <dir>` reports when a contract's behavior changed between runs. This is engineering only, like v0.2: the M3 gate is still unmet, and nothing here is evidence of demand. A local history folder is not the hosted run history of M5.
 
 Work in bounded milestones; the founder reviews each gate. Dates are target windows, not guarantees. AI can implement code rapidly but cannot substitute for market evidence or independent security review. Budget figures are planning caps, excluding founder labor and existing AI subscriptions.
 

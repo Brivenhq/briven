@@ -44,7 +44,7 @@ Points worth attention:
 
 `briven-runner` and `briven` have an optional cargo feature, `https`, that enables Reqwest's `rustls` feature (ADR 0010). It is off by default, so the default build compiles none of the crates in this section. The founder approved Reqwest's rustls support on 2026-12-17. No other dependency was added.
 
-**Not built.** The verification machine has no C compiler, so this feature has never been compiled there. What follows comes from `cargo tree` and from the crates' manifests, not from a build.
+**Listed from metadata, not from a build.** What follows comes from `cargo tree` and from the crates' manifests. When it was written, on 2026-12-17, the verification machine had no C compiler and the feature had never been compiled there. It was compiled there on 2026-12-18 (ADR 0011); the list was not derived again from that build.
 
 Crates a Windows `https` build adds (18):
 

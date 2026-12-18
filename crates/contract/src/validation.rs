@@ -260,6 +260,15 @@ pub enum Assertion {
 }
 
 impl Assertion {
+    /// Every operator name, v1 and v2, as [`Assertion::operator`] returns it.
+    pub const OPERATORS: [&'static str; 5] = [
+        "status_is",
+        "json_equals",
+        "json_exists",
+        "json_equals_capture",
+        "json_items_unique",
+    ];
+
     /// The operator name as written in contracts.
     pub fn operator(&self) -> &'static str {
         match self {

@@ -93,6 +93,21 @@ pub enum Failure {
 }
 
 impl Failure {
+    /// Every failure. A reader of stored results uses it to recognize the
+    /// fixed texts of this format and to repeat nothing else.
+    pub const ALL: [Self; 10] = [
+        Self::Connection,
+        Self::Timeout,
+        Self::Deadline,
+        Self::BodyLimit,
+        Self::Protocol,
+        Self::Cancelled,
+        Self::CaptureUnusable,
+        Self::Cursor,
+        Self::PageLimit,
+        Self::SecretInRequest,
+    ];
+
     pub fn message(self) -> &'static str {
         match self {
             Self::Connection => "connection failed",
@@ -303,6 +318,34 @@ mod tests {
         let url = reqwest::Url::parse("http://127.0.0.1:9/x").expect("url");
         let builder = prepare(&client, url, &request).expect("prepared");
         builder.build().expect("request")
+    }
+
+    /// The position of a failure in [`Failure::ALL`]. The match has no
+    /// wildcard, so a new failure does not compile until it is placed here.
+    fn position(failure: Failure) -> usize {
+        match failure {
+            Failure::Connection => 0,
+            Failure::Timeout => 1,
+            Failure::Deadline => 2,
+            Failure::BodyLimit => 3,
+            Failure::Protocol => 4,
+            Failure::Cancelled => 5,
+            Failure::CaptureUnusable => 6,
+            Failure::Cursor => 7,
+            Failure::PageLimit => 8,
+            Failure::SecretInRequest => 9,
+        }
+    }
+
+    #[test]
+    fn all_lists_every_failure_once_with_a_distinct_text() {
+        for (index, failure) in Failure::ALL.into_iter().enumerate() {
+            assert_eq!(position(failure), index);
+        }
+        let mut texts: Vec<&str> = Failure::ALL.iter().map(|f| f.message()).collect();
+        texts.sort_unstable();
+        texts.dedup();
+        assert_eq!(texts.len(), 10);
     }
 
     fn step(method: &str, extra: Value) -> Value {

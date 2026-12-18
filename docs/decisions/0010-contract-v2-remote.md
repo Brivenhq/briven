@@ -61,6 +61,8 @@ Documented instead of changed:
 
 ## Open points
 
+Update, 2026-12-18: the first two points have moved. The founder reported that the four contracts of the Stripe pack passed against Stripe's test mode, and the `https` build was compiled on the verification machine. [ADR 0011](0011-adoption.md) records both. The text below is the record as it stood on 2026-12-17.
+
 - **The HTTPS path was never compiled or run.** The same source builds with and without the feature, but only the feature-off build was compiled here. The TLS handshake, certificate verification against the platform store and the resolver's behavior against real DNS are unverified until someone builds with `--features https`. The URL construction, host pinning, address filter and client options are unit-tested without the feature.
 - **The Stripe pack was written from memory of Stripe's public documentation and verified only against the mock.** There was no network access, so the documentation was not opened: the brief's "write them from Stripe's public API docs" was met only in that sense. The mock was written from the same knowledge, so the two can agree with each other and both be wrong about Stripe, or right about an older version of its API.
 - **No cleanup.** v2 has no DELETE, so every run of the pack leaves test-mode objects in the account: customers, invoice items, a draft invoice and payment intents. Provider terms and test-data retention (SPEC section 7) were not checked.

@@ -2,6 +2,8 @@
 
 `briven run <contract.json> --format json` writes exactly one JSON document, followed by a newline, to stdout on every run outcome once the arguments have been parsed. The document is ASCII: a character outside ASCII, which only a pointer written in the contract can bring in, appears as a `\uXXXX` escape. Usage errors in the arguments go to stderr instead, with exit 2 and no JSON document. The default `--format text` output is for people. It is not covered by the stability promise below.
 
+`briven run … --history <dir>` saves this same document, byte for byte, as one file per run, whichever format the run printed. [history.md](history.md) describes the folder and the report `briven history` builds from it.
+
 This document describes runner `0.1.0` (`schema_version` 1). SPEC section 5 is authoritative where they differ.
 
 Contract format v2 ([ADR 0010](decisions/0010-contract-v2-remote.md)) added two optional fields, one operator and several fixed reasons within `schema_version` 1. They are marked **v2** below. The result of a v1 contract has exactly the fields and values it had before. Its bytes differ in one case: a pointer with characters outside ASCII is now written with `\uXXXX` escapes, which parse to the same string.
@@ -112,7 +114,7 @@ The same contract with no flags is refused before any request (exit 2):
 {"schema_version":1,"run_id":"11e01c86-7001-4745-b90e-5a662cc4a7ff","contract_id":null,"contract_sha256":"81ee8385f8b45594457c03abae21bb79e098423fa191caaf493c6f02b73e7142","started_at":"2026-12-18T03:08:57.2292855Z","runner_version":"0.1.0","environment":"local-demo","duration_ms":0,"status":"invalid","reason":"remote host not confirmed","steps":[]}
 ```
 
-No result with `"environment": "remote"` is shown, because none has been produced yet: this document's examples all come from loopback runs. In such a result `environment` is `remote` and `"host": "api.stripe.com"` follows it.
+No result with `"environment": "remote"` is shown: this document's examples all come from loopback runs, and no result of the founder's run against Stripe's test mode is kept in the repository. In such a result `environment` is `remote` and `"host": "api.stripe.com"` follows it.
 
 ## Top-level fields
 
@@ -157,16 +159,17 @@ Execution stops at the first step that does not pass. Every later step is report
 
 ## Run status and exit codes
 
-Exit code and `status` always agree.
+Exit code and `status` agree, except when a result could not be written or saved, as the last two rows of the table state.
 
 | Exit | `status` | When |
 | --- | --- | --- |
 | 0 | `passed` | Every step ran and every assertion passed. |
 | 1 | `assertion_failed` | A response was received and evaluated, and at least one assertion failed. |
 | 2 | `invalid` | The contract file was unreadable or invalid, or `--base-url` was not allowed. **v2:** or the destination, the host, the secret's variable or the credential was refused. No request was made, and for every reason listed before `secret environment variable not set` below, no environment variable was read. |
-| 2 | (no document) | Command-line usage error, reported on stderr. |
+| 2 | (no document) | Command-line usage error, reported on stderr. With `--history`, also a history folder that could not be created, is not a folder or takes no file; nothing was run. |
 | 3 | `execution_error` | A request could not be completed or evaluated: connection failure, timeout, deadline, oversized response, HTTP failure or cancellation. **v2:** or a captured value could not be placed in a request, a request would have carried the secret outside its header, or a paginated list could not be read to its end. |
 | 3 | (document may be missing) | The result could not be written to stdout. |
+| 3 | `passed` | Only with `--history`: the run passed and its result was printed, but the file could not be saved, which stderr says. A run with any other status keeps its own exit code when saving fails. |
 
 ### Unfinished lists
 

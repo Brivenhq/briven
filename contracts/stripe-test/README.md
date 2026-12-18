@@ -2,7 +2,9 @@
 
 Four format v2 contracts that check behavior of Stripe's API in **test mode**. They need no Stripe-specific code in Briven: each is a fixed list of requests to `api.stripe.com` with assertions.
 
-**Status: not yet run against Stripe.** The contracts were written on 2026-12-17 from the author's knowledge of Stripe's public API documentation. The work was done without network access, so the documentation was not opened and nothing here was checked against its current text. The contracts were verified only against Briven's Stripe-shaped mock (`briven-mock --mode stripe`), which was written from the same knowledge. The first real run may fail because that knowledge is wrong or out of date somewhere, not because Stripe misbehaves. [Assumptions](#assumptions-to-check-on-the-first-real-run) lists what to check.
+**Status: run once against Stripe's test mode.** On 2026-12-18 the founder reported running all four contracts against Stripe's test mode with their own test key: each passed (exit 0). That is one run per contract on one account. No result of it is kept in this repository, and the automated tests use only Briven's Stripe-shaped mock (`briven-mock --mode stripe`).
+
+The contracts were written on 2026-12-17 from the author's knowledge of Stripe's public API documentation. The work was done without network access, so the documentation was not opened and nothing here was checked against its current text. A passing run shows that what the contracts assert held for that account on that day. It does not confirm what no assertion depends on, such as what a run leaves behind or how Stripe limits requests. [Assumptions](#assumptions-to-check-on-the-first-real-run) still lists everything the pack takes for granted.
 
 ## What each contract checks
 
@@ -58,7 +60,7 @@ Stop the mock when you are done (`Stop-Process -Name briven-mock`, or `kill %1` 
 You need:
 
 - A Stripe **test-mode** secret key (`sk_test_…`), or better a restricted test key (`rk_test_…`) with write access to PaymentIntents, Customers, Invoice items and Invoices only. Briven refuses any other key shape for `api.stripe.com`, including `sk_live_…`, before it makes a request. It also refuses to send a key of this shape for a contract that declares any other host.
-- A `briven` binary built with the `https` feature. That build compiles a C library (`aws-lc-sys`), so it needs a C compiler on `PATH`: for the pinned Windows GNU toolchain, MinGW-w64 GCC (for example the MSYS2 package `mingw-w64-ucrt-x86_64-gcc`); on Linux, `gcc` or `clang`; on macOS, the Xcode command-line tools. This build has never been made in the project's own verification, so treat the first build as part of the experiment.
+- A `briven` binary built with the `https` feature. That build compiles a C library (`aws-lc-sys`), so it needs a C compiler on `PATH`: for the pinned Windows GNU toolchain, MinGW-w64 GCC (for example the MSYS2 package `mingw-w64-ucrt-x86_64-gcc`); on Linux, `gcc` or `clang`; on macOS, the Xcode command-line tools. On the Windows verification machine this build was made with GCC 16.2.0 from MSYS2 UCRT64, without CMake or NASM. Linux and macOS builds have not been made in the project's own verification.
 
 Put the key in the environment of your own shell. Do not paste it into a contract, a command line, a chat or a file in the repository. The prompts below do not show the key as you type or paste it, and it does not enter the shell history.
 

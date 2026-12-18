@@ -32,6 +32,64 @@ impl Status {
             Self::Skipped => "skipped",
         }
     }
+
+    /// Every status: the four a run can end with, then `skipped`, which only
+    /// a step can have.
+    pub const ALL: [Self; 5] = [
+        Self::Passed,
+        Self::AssertionFailed,
+        Self::Invalid,
+        Self::ExecutionError,
+        Self::Skipped,
+    ];
+
+    /// The status a label written by [`Status::label`] stands for.
+    pub fn parse(label: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|status| status.label() == label)
+    }
+}
+
+/// The reason of a run whose async runtime could not be started.
+const RUNTIME_UNAVAILABLE: &str = "runtime unavailable";
+
+/// The fixed words a result is built from.
+///
+/// A reader of stored results looks a text up here and uses the fixed text it
+/// gets back, so nothing a file holds is ever repeated unless this format
+/// could have written it.
+pub mod vocabulary {
+    use briven_contract::assertions::FailureReason;
+    use briven_contract::validation::Assertion;
+
+    use super::{Rejection, RUNTIME_UNAVAILABLE};
+    use crate::transport::Failure;
+
+    /// The fixed reason of a run, if `text` is one: a rejection, an execution
+    /// failure or the missing runtime.
+    pub fn run_reason(text: &str) -> Option<&'static str> {
+        let rejections = Rejection::ALL.into_iter().map(Rejection::reason);
+        let mut reasons = rejections.chain([RUNTIME_UNAVAILABLE]);
+        reasons
+            .find(|reason| *reason == text)
+            .or_else(|| step_reason(text))
+    }
+
+    /// The fixed reason of a step that could not be executed, if `text` is one.
+    pub fn step_reason(text: &str) -> Option<&'static str> {
+        let mut reasons = Failure::ALL.into_iter().map(Failure::message);
+        reasons.find(|reason| *reason == text)
+    }
+
+    /// The fixed reason of a failed assertion, if `text` is one.
+    pub fn check_reason(text: &str) -> Option<&'static str> {
+        let mut reasons = FailureReason::ALL.into_iter().map(FailureReason::message);
+        reasons.find(|reason| *reason == text)
+    }
+
+    /// The operator name, if `text` is one.
+    pub fn operator(text: &str) -> Option<&'static str> {
+        Assertion::OPERATORS.into_iter().find(|name| *name == text)
+    }
 }
 
 /// Why a run rejected its input before making any request.
@@ -243,7 +301,7 @@ impl Report {
     pub fn runtime_unavailable() -> Self {
         Self {
             status: Status::ExecutionError,
-            reason: Some("runtime unavailable"),
+            reason: Some(RUNTIME_UNAVAILABLE),
             ..Self::invalid(None, Rejection::Contract)
         }
     }
@@ -311,5 +369,127 @@ impl std::fmt::Display for Report {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use briven_contract::assertions::FailureReason;
+    use briven_contract::validation::Assertion;
+
+    use super::*;
+    use crate::transport::Failure;
+
+    #[test]
+    fn all_lists_every_status_once_and_parse_reads_each_label_back() {
+        // The match is exhaustive: a new status does not compile until it has
+        // a place here, and the list must then hold it at that place.
+        let position = |status: Status| match status {
+            Status::Passed => 0,
+            Status::AssertionFailed => 1,
+            Status::Invalid => 2,
+            Status::ExecutionError => 3,
+            Status::Skipped => 4,
+        };
+        for (index, status) in Status::ALL.into_iter().enumerate() {
+            assert_eq!(position(status), index);
+            assert_eq!(Status::parse(status.label()), Some(status));
+        }
+        for unknown in [
+            "",
+            "PASSED",
+            "passed ",
+            " passed",
+            "pass",
+            "skipped\n",
+            "failed",
+        ] {
+            assert_eq!(Status::parse(unknown), None, "{unknown:?}");
+        }
+    }
+
+    #[test]
+    fn all_lists_every_rejection_once() {
+        // The match is exhaustive: a new rejection does not compile until it
+        // has a place here, and the list must then hold it at that place. A
+        // rejection that the list left out would be shown by `briven history`
+        // as an unrecognized reason.
+        let position = |rejection: Rejection| match rejection {
+            Rejection::Unreadable => 0,
+            Rejection::Contract => 1,
+            Rejection::Origin => 2,
+            Rejection::AllowHost => 3,
+            Rejection::HostNotConfirmed => 4,
+            Rejection::HostNotDeclared => 5,
+            Rejection::Destination => 6,
+            Rejection::OriginNotConfirmed => 7,
+            Rejection::RemoteUnavailable => 8,
+            Rejection::AllowEnv => 9,
+            Rejection::SecretNotConfirmed => 10,
+            Rejection::SecretMissing => 11,
+            Rejection::SecretUnusable => 12,
+            Rejection::LiveCredential => 13,
+            Rejection::NotTestCredential => 14,
+            Rejection::CredentialHostMismatch => 15,
+        };
+        for (index, rejection) in Rejection::ALL.into_iter().enumerate() {
+            assert_eq!(position(rejection), index);
+        }
+    }
+
+    #[test]
+    fn the_vocabulary_holds_the_fixed_words_and_nothing_else() {
+        for rejection in Rejection::ALL {
+            let reason = rejection.reason();
+            assert_eq!(vocabulary::run_reason(reason), Some(reason));
+            // A refusal ends a run before any step.
+            assert_eq!(vocabulary::step_reason(reason), None, "{reason}");
+            assert_eq!(vocabulary::check_reason(reason), None, "{reason}");
+        }
+        for failure in Failure::ALL {
+            let reason = failure.message();
+            assert_eq!(vocabulary::run_reason(reason), Some(reason));
+            assert_eq!(vocabulary::step_reason(reason), Some(reason));
+            assert_eq!(vocabulary::check_reason(reason), None, "{reason}");
+        }
+        assert_eq!(
+            vocabulary::run_reason("runtime unavailable"),
+            Some("runtime unavailable")
+        );
+        assert_eq!(vocabulary::step_reason("runtime unavailable"), None);
+        assert_eq!(
+            Report::runtime_unavailable().reason,
+            Some("runtime unavailable")
+        );
+        for failed in FailureReason::ALL {
+            let reason = failed.message();
+            assert_eq!(vocabulary::check_reason(reason), Some(reason));
+            assert_eq!(vocabulary::run_reason(reason), None, "{reason}");
+            assert_eq!(vocabulary::step_reason(reason), None, "{reason}");
+        }
+        for name in Assertion::OPERATORS {
+            assert_eq!(vocabulary::operator(name), Some(name));
+        }
+        // Only the exact text counts: no other case, padding, part or
+        // addition, and never an empty text.
+        for other in [
+            "",
+            " ",
+            "Connection failed",
+            "connection failed ",
+            " connection failed",
+            "connection",
+            "connection failed; key sk",
+            "value differs",
+            "status_is ",
+            "STATUS_IS",
+            "json_equals_capture \"/id\"",
+            "unrecognized reason",
+        ] {
+            assert_eq!(vocabulary::run_reason(other), None, "{other:?}");
+            assert_eq!(vocabulary::step_reason(other), None, "{other:?}");
+            assert_eq!(vocabulary::check_reason(other), None, "{other:?}");
+            assert_eq!(vocabulary::operator(other), None, "{other:?}");
+        }
     }
 }

@@ -28,7 +28,7 @@ use std::path::Path;
 
 use briven_contract::{format_label, parse_versioned};
 
-pub use briven_contract::validation::MAX_CONTRACT_BYTES;
+pub use briven_contract::validation::{is_slug, MAX_ASSERTIONS, MAX_CONTRACT_BYTES, MAX_STEPS};
 pub use briven_contract::{Contract, Issue, IssueKind, ValidationError};
 
 /// Version of this runner crate.

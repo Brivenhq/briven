@@ -119,6 +119,21 @@ pub enum FailureReason {
 }
 
 impl FailureReason {
+    /// Every failure reason. A reader of stored results uses it to recognize
+    /// the fixed texts of this format and to repeat nothing else.
+    pub const ALL: [Self; 10] = [
+        Self::StatusMismatch,
+        Self::BodyNotJson,
+        Self::ValueMissing,
+        Self::ValueMismatch,
+        Self::CaptureUnavailable,
+        Self::CaptureValueMissing,
+        Self::NotAnArray,
+        Self::ItemKeyMissing,
+        Self::DuplicateItem,
+        Self::ItemCountMismatch,
+    ];
+
     /// Fixed, sanitized description of the failure.
     pub fn message(self) -> &'static str {
         match self {
@@ -391,6 +406,34 @@ mod tests {
     use super::*;
 
     use serde_json::json;
+
+    /// The position of a reason in [`FailureReason::ALL`]. The match has no
+    /// wildcard, so a new reason does not compile until it is placed here.
+    fn position(reason: FailureReason) -> usize {
+        match reason {
+            FailureReason::StatusMismatch => 0,
+            FailureReason::BodyNotJson => 1,
+            FailureReason::ValueMissing => 2,
+            FailureReason::ValueMismatch => 3,
+            FailureReason::CaptureUnavailable => 4,
+            FailureReason::CaptureValueMissing => 5,
+            FailureReason::NotAnArray => 6,
+            FailureReason::ItemKeyMissing => 7,
+            FailureReason::DuplicateItem => 8,
+            FailureReason::ItemCountMismatch => 9,
+        }
+    }
+
+    #[test]
+    fn all_lists_every_failure_reason_once_with_a_distinct_text() {
+        for (index, reason) in FailureReason::ALL.into_iter().enumerate() {
+            assert_eq!(position(reason), index);
+        }
+        let mut texts: Vec<&str> = FailureReason::ALL.iter().map(|r| r.message()).collect();
+        texts.sort_unstable();
+        texts.dedup();
+        assert_eq!(texts.len(), 10);
+    }
 
     fn pointer(raw: &str) -> JsonPointer {
         JsonPointer::parse(raw).expect("valid pointer")

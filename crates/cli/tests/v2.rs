@@ -1250,7 +1250,7 @@ fn allow_host_and_allow_env_are_strict_flags_given_once() {
     let amount = pack(AMOUNT);
     let amount = amount.as_str();
     let usage = "error: expected run <file> [--base-url <loopback-origin>] [--format text|json] \
-                 [--allow-host <host>] [--allow-env <NAME>]\n";
+                 [--allow-host <host>] [--allow-env <NAME>] [--history <dir>]\n";
     // One run confirms one host and one variable. A second value is a usage
     // error, whether it repeats the first or names something else, so a host
     // meant for one contract and a variable meant for another never meet.

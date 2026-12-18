@@ -1,8 +1,8 @@
 # How Briven compares with existing API testing tools
 
-**Not benchmarked.** This is a written comparison, first made on 2026-12-16, revised on 2026-12-17 for contract format v2 ([ADR 0010](decisions/0010-contract-v2-remote.md)) and on 2026-12-18 after that work was reviewed. No other tool was installed, run or timed for it, and no vendor documentation was fetched. Statements about other tools reflect the author's understanding of their documented features. Check them against current documentation before using this comparison externally. ROADMAP M3 asks for a benchmark against a comparable workflow in existing tools. That benchmark has not been done.
+**Not benchmarked.** This is a written comparison, first made on 2026-12-16, revised on 2026-12-17 for contract format v2 ([ADR 0010](decisions/0010-contract-v2-remote.md)), on 2026-12-18 after that work was reviewed, and the same day for v0.3 ([ADR 0011](decisions/0011-adoption.md)). No other tool was installed, run or timed for it, and no vendor documentation was fetched. Statements about other tools reflect the author's understanding of their documented features. Check them against current documentation before using this comparison externally. ROADMAP M3 asks for a benchmark against a comparable workflow in existing tools. That benchmark has not been done.
 
-Briven's own remote path is also unproven: format v2 was tested only on loopback, and it has not been run against any real API. Its handling of a credential was attacked by an AI security reviewer, on loopback, and changed where that found gaps. None of the other tools was examined that way here, so nothing below says they handle credentials worse.
+Briven's own remote path has almost no use behind it. The automated tests stay on loopback. The only run against a real API is the founder's run of the Stripe pack against Stripe's test mode, reported on 2026-12-18: four contracts, each passed. Its handling of a credential was attacked by an AI security reviewer, on loopback, and changed where that found gaps. None of the other tools was examined that way here, so nothing below says they handle credentials worse.
 
 ## The question
 
@@ -87,7 +87,7 @@ What they already do:
 
 Where Briven differs:
 
-- Today: a command you run yourself. No scheduling, no alerting, no hosting, no history. On operational capability, Briven is far behind these products, and format v2 did not change that.
+- Today: a command you run yourself. No scheduling, no alerting, no hosting. Since v0.3 there is a local run history: results kept as files in a folder, and a report of when a contract's behavior changed between runs ([history.md](history.md)). That is a folder on one machine, not the hosted history, dashboards and alerting these products have. On operational capability, Briven is still far behind them.
 - In principle: scripts-free portable contracts and value-free evidence that could be shared across organizations and independently reproduced (SPEC section 9). Nothing implements sharing, reproduction or any network effect.
 
 ## Capability summary (from documentation knowledge, not tested)
@@ -97,7 +97,7 @@ Where Briven differs:
 | Detect the 1000 vs 1001 demo regression in CI | yes | yes (JS test) | yes | custom check needed | yes (multistep) |
 | Values carried between steps | yes, into assertions and requests | yes (scripts) | yes (captures) | yes (links) | yes |
 | Arbitrary code in test files | no, by design | yes (JavaScript) | no | Python hooks and checks | yes in most (JavaScript) |
-| Remote URLs | one declared HTTPS host per contract, confirmed on the command line; opt-in build; not yet run against a real API | yes, any | yes, any | yes | yes |
+| Remote URLs | one declared HTTPS host per contract, confirmed on the command line; opt-in build; run against one real API so far (Stripe test mode, by the founder) | yes, any | yes, any | yes | yes |
 | Headers and query strings | yes (headers from a declared allowlist) | yes | yes | yes | yes |
 | Authentication | bearer token only | many schemes | several schemes | yes | yes |
 | Variables and environments | no (one secret, no other variables) | yes | yes | yes | yes |
@@ -107,6 +107,7 @@ Where Briven differs:
 | Arithmetic, comparisons, patterns in assertions | no | yes | yes | yes | yes |
 | Input generation and fuzzing | no | no | no | yes | no |
 | Scheduling, alerting, hosted runs | no | Postman monitors | no | no | yes |
+| History of runs and when behavior changed | local files and a report (`briven history`); no retention policy, no alerting | per-run reports; history in Postman's cloud (as understood) | not built in (as understood) | not built in (as understood) | yes, hosted, with dashboards and alerting |
 | Results that never include values, bodies or the credential | yes, by construction | no | no (redaction of marked secrets, as understood) | no | no |
 | Hash of the exact test file in every result | yes | no | no | no | not known |
 | Assertion failure distinct from execution error | yes (exit 1 vs 3) | report only (as understood) | yes | yes | yes (in UI) |
@@ -127,11 +128,13 @@ Where Briven differs:
 
 - **Detection.** Everything the Stripe pack checks, a Newman collection can check, and Hurl can check all but the pagination case with comparable effort. Synthetic monitors do the same continuously, against live APIs, with alerting.
 - **Expressiveness.** Briven is behind every compared tool: two methods, one authentication scheme, no variables, no arithmetic (the pack's invoice total is a number its author added up), no response-header assertions, no cleanup of what a run creates, at most 10 steps.
-- **Maturity.** The compared tools are used daily against real APIs. Briven's remote path has not been run once, and its HTTPS build has not been compiled on the verification machine. The review of this work found a way to make Briven send a key in a URL, and a paginated step that reported a regression as an infrastructure error; both are fixed, and both are the kind of defect that years of use have removed from the older tools.
+- **Maturity.** The compared tools are used daily against real APIs. Briven's remote path has one reported run behind it, the Stripe pack against Stripe's test mode, and its `https` build has been compiled on one machine. The review of this work found a way to make Briven send a key in a URL, and a paginated step that reported a regression as an infrastructure error; both are fixed, and both are the kind of defect that years of use have removed from the older tools.
 - **Ecosystem, reporting formats and operations.** No change.
 
 ## Implications for the M3 gate
 
 ROADMAP M3 requires "at least one credible differentiation beyond regular multistep checks". On technology alone, this comparison still does **not** establish one. Points 1 to 5 are candidates only if interviewed integration engineers say that sharing contracts or evidence across teams or companies, without exposing data or credentials, solves a costly recurring problem. Until then, describe Briven as a constrained, evidence-oriented multistep checker, not as a new detection capability. Format v2 makes the demo more concrete (a real provider's test mode instead of a toy mock), which may help those conversations. It is not itself evidence of demand.
+
+Run history (v0.3) closes a small part of the operational gap and is not a differentiator: every hosted monitor has had history for years. The one thing specific to Briven is that its history holds no values either (point 2).
 
 Next step toward a benchmark, which needs founder approval because it means installing other tools and using a Stripe test key: express the Stripe pack in Hurl and in a Newman collection, then measure time to first failing run, lines written, what each report reveals, and what each tool does with the key, on the same machine.

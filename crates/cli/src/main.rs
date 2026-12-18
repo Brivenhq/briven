@@ -12,6 +12,12 @@
 //! Arguments stay OS strings. A contract path is opened exactly as given, even
 //! when it is not valid Unicode, so it can never be redirected to a different
 //! file by lossy conversion.
+//!
+//! `run --history <dir>` also saves the result document in a folder, and
+//! `history <dir>` reports what changed between the saved runs; see
+//! [`history`].
+
+mod history;
 
 use std::ffi::OsString;
 use std::io::{self, Write};
@@ -33,7 +39,13 @@ const VALIDATE_USAGE: &str =
     "error: `validate` expects exactly one contract file path; see `briven --help`\n";
 const UNREADABLE: &str = "error: the contract file could not be read; nothing was validated\n";
 const RUN_USAGE: &str = "error: expected run <file> [--base-url <loopback-origin>] \
-                         [--format text|json] [--allow-host <host>] [--allow-env <NAME>]\n";
+                         [--format text|json] [--allow-host <host>] [--allow-env <NAME>] \
+                         [--history <dir>]\n";
+const HISTORY_USAGE: &str = "error: expected history <dir> [--format text|json]\n";
+const HISTORY_UNUSABLE: &str = "error: the history directory could not be created, is not a \
+                                directory or cannot be written to; nothing was run\n";
+const HISTORY_UNSAVED: &str = "error: the result could not be saved to the history directory\n";
+const HISTORY_UNREADABLE: &str = "error: the history directory could not be read\n";
 
 type Loader<'a> = &'a dyn Fn(&Path) -> Result<Contract, LoadError>;
 
@@ -83,6 +95,11 @@ fn help_text() -> String {
         format!("  validate <file>  Validate a contract file (at most {MAX_CONTRACT_BYTES} bytes)"),
         String::from("  run <file> [--base-url <loopback-origin>] [--format text|json]"),
         String::from("             [--allow-host <host>] [--allow-env <NAME>]"),
+        String::from("             [--history <dir>]"),
+        String::from("  history <dir> [--format text|json]"),
+        String::from(
+            "                   Report the runs saved in <dir> and what changed between them",
+        ),
         String::new(),
         String::from("Run options:"),
         String::from(
@@ -95,14 +112,20 @@ fn help_text() -> String {
         ),
         String::from("                       bearer token from; no other variable is read"),
         String::from("  --format text|json   output format (default text)"),
+        String::from("  --history <dir>      also save the result in <dir>, as the JSON document"),
+        String::from(
+            "                       --format json prints; the folder is created if missing",
+        ),
         String::from("  Each option is given at most once."),
         format!("  Remote HTTPS in this build: {}", https_support()),
         String::new(),
         String::from("Exit codes:"),
-        String::from("  0  help, version, valid contract or passed run"),
+        String::from("  0  help, version, valid contract, passed run or history report"),
         String::from("  1  assertion failure"),
-        String::from("  2  usage error, invalid contract or origin, refused host or credential"),
-        String::from("  3  execution or output failure"),
+        String::from("  2  usage error, invalid contract or origin, refused host or credential,"),
+        String::from("     or a history folder that cannot be used or read"),
+        String::from("  3  execution or output failure, or a passed run whose result could not"),
+        String::from("     be saved in the history folder"),
     ];
     let mut text = lines.join("\n");
     text.push('\n');
@@ -141,6 +164,7 @@ fn run_command(args: &[OsString]) -> Outcome {
     let mut json = None;
     let mut allow_host = None;
     let mut allow_env = None;
+    let mut history_dir = None;
     while !rest.is_empty() {
         let [flag, value, tail @ ..] = rest else {
             return usage();
@@ -164,9 +188,19 @@ fn run_command(args: &[OsString]) -> Outcome {
             Some("--allow-env") if allow_env.is_none() => {
                 allow_env = Some(value.to_str().unwrap_or(""));
             }
+            // A path, used exactly as given, like the contract path.
+            Some("--history") if history_dir.is_none() && !is_option_like(value) => {
+                history_dir = Some(Path::new(value));
+            }
             _ => return usage(),
         }
         rest = tail;
+    }
+    // The folder is made ready first, and a file is created in it as a check:
+    // a run is not started when its result could not be kept. A folder that
+    // stops taking files during the run is found out when the result is saved.
+    if history_dir.is_some_and(|dir| history::prepare(dir).is_err()) {
+        return Outcome::usage_error(HISTORY_UNUSABLE.into());
     }
     let options = Options {
         base_url: base,
@@ -191,17 +225,69 @@ fn run_command(args: &[OsString]) -> Outcome {
         )),
         Err(_) => briven_runner::result::Report::runtime_unavailable(),
     };
-    let stdout = if json.unwrap_or(false) {
+    let json = json.unwrap_or(false);
+    let document = (json || history_dir.is_some()).then(|| {
         let json = serde_json::to_string(&report).expect("serializable report fields");
         format!("{}\n", ascii_only(&json))
-    } else {
-        report.to_string()
-    };
-    Outcome {
+    });
+    let mut outcome = Outcome {
         code: report.status.exit_code(),
-        stdout,
+        stdout: String::new(),
         stderr: String::new(),
+    };
+    // What is saved is the JSON document, whatever format is printed.
+    if let (Some(dir), Some(document)) = (history_dir, &document) {
+        if history::save(dir, &report.started_at, &report.run_id, document).is_err() {
+            outcome.stderr = HISTORY_UNSAVED.into();
+            // A pass that was not recorded is not reported as a success. Any
+            // other outcome keeps its own exit code.
+            if outcome.code == SUCCESS_EXIT {
+                outcome.code = OUTPUT_ERROR_EXIT;
+            }
+        }
     }
+    outcome.stdout = match document {
+        Some(document) if json => document,
+        _ => report.to_string(),
+    };
+    outcome
+}
+
+/// Whether an argument given where a folder is expected starts with `--`: an
+/// option whose value was left out. A folder with such a name is written with
+/// a prefix, for example `./--name`.
+fn is_option_like(value: &std::ffi::OsStr) -> bool {
+    value.as_encoded_bytes().starts_with(b"--")
+}
+
+/// `history <dir> [--format text|json]`: reads saved results and reports them
+/// per contract. Nothing is run and nothing is sent.
+fn history_command(args: &[OsString]) -> Outcome {
+    let usage = || Outcome::usage_error(HISTORY_USAGE.into());
+    let Some((dir, rest)) = args.split_first() else {
+        return usage();
+    };
+    if is_option_like(dir) {
+        return usage();
+    }
+    let json = match rest {
+        [] => false,
+        [flag, value] if flag.to_str() == Some("--format") => match value.to_str() {
+            Some("text") => false,
+            Some("json") => true,
+            _ => return usage(),
+        },
+        _ => return usage(),
+    };
+    let Ok(stored) = history::read(Path::new(dir)) else {
+        return Outcome::invalid(HISTORY_UNREADABLE.into());
+    };
+    let report = history::analyze(stored);
+    Outcome::success(if json {
+        format!("{}\n", ascii_only(&report.json()))
+    } else {
+        report.text()
+    })
 }
 
 /// Rewrites JSON text so that it is ASCII, without changing what it means.
@@ -311,6 +397,7 @@ fn dispatch_with(args: &[OsString], load: Loader<'_>) -> Outcome {
         "-h" | "--help" if !has_extra => Outcome::success(help_text()),
         "-V" | "--version" if !has_extra => Outcome::success(version_text()),
         "-h" | "--help" | "-V" | "--version" => extra_arguments(name),
+        "history" => history_command(&args[1..]),
         _ => match Command::parse(name) {
             Some(Command::Validate) => validate_command(&args[1..], load),
             Some(Command::Run) => run_command(&args[1..]),

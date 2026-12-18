@@ -2,11 +2,11 @@
 
 Formerly Plumb (and before that, Invariant). See [ADR 0009](docs/decisions/0009-rename-to-briven.md). Website: [briven.dev](https://briven.dev).
 
-Briven checks an API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
+Briven checks an API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. With `--history`, each result is kept in a local folder, and `briven history` reports when a contract that passed began to fail. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
 
 **Developer preview. Local by default.** Out of the box, Briven talks only to a loopback port. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published; you install from a checkout.
 
-Contract format v2 can also check a real API in its sandbox or test mode over HTTPS, with a key taken from an environment variable. That path is opt-in at build time and on the command line, and it has not yet been run against a real API. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
+Contract format v2 can also check a real API in its sandbox or test mode over HTTPS, with a key taken from an environment variable. That path is opt-in at build time and on the command line. The founder has run the Stripe pack against Stripe's test mode and reported that all four contracts passed. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
 
 ## Quickstart: catch the 1000 vs 1001 regression
 
@@ -208,11 +208,46 @@ stripe invoice total      exit 0    exit 1 (stripe-invoice-total-drift)    as ex
 demo passed: every scenario passes when healthy and is caught when regressed
 ```
 
+## Run history: when did the behavior change?
+
+Add `--history <dir>` to a run, and Briven also saves that run's result as one file in the folder. `briven history <dir>` reads the folder and reports, per contract, the runs it finds and every change between them: a contract or a step that passed before and fails now, or the reverse, with the start times of both runs.
+
+With the mock from the quickstart running in `healthy` mode, then restarted in `regression` mode:
+
+```powershell
+briven run examples/invoice.contract.json --history .briven-history; $LASTEXITCODE   # 0
+# restart the mock with --mode regression
+briven run examples/invoice.contract.json --history .briven-history; $LASTEXITCODE   # 1
+briven history .briven-history
+```
+
+Output of an actual run on the Windows verification machine:
+
+```text
+history: 2 result(s) read
+
+invoice-roundtrip (local-demo): 2 run(s)
+  now: assertion_failed since 2026-12-18T13:13:17.9407432Z (1 judged run(s))
+  changed at 2026-12-18T13:13:17.9407432Z: passed -> assertion_failed (previous judged run 2026-12-18T13:13:17.895454Z)
+    step retrieve: passed -> assertion_failed
+      assertion 2 (json_equals_capture): passed -> failed (value differs from the expected value)
+  runs, newest first:
+    2026-12-18T13:13:17.9407432Z  assertion_failed
+    2026-12-18T13:13:17.895454Z  passed
+```
+
+- **What is stored.** Exactly the document `--format json` prints, one file per run. It has no field for response values, request values or the credential, so a history folder holds none of them. It holds ids and pointers from the contract, the hash of the file that was run, the host of a remote run, the run id, times and durations, page counts, versions, and operators, statuses and fixed reasons ([docs/history.md](docs/history.md#what-is-saved) has the full list).
+- **What counts as a change.** A run is *judged* when the API answered and the answers were checked (`passed` or `assertion_failed`). Each judged run is compared with the judged run before it, for the same contract in the same environment. A run that could not be completed (`execution_error`) is listed and never compared, so a network failure between two passes is not a change.
+- **Safe to share a folder between runs.** A result appears under its final name only when it is complete, so runs that write at the same time do not disturb each other, and a report never reads half a file. A report opens only files with the names Briven gives results. Files that are cut short, edited into something else, saved under another name or not results at all are skipped and counted, and nothing in them is printed.
+- **Exit codes.** `briven history` exits 0 when it printed a report, whatever the report shows. Gate a CI job on the exit code of `briven run`; use the report to see what changed and since when. `--format json` gives the report as one JSON document.
+
+[docs/history.md](docs/history.md) has the details: file names, the report's JSON form, limits, and what a history folder cannot tell you.
+
 ## Real APIs in test mode (contract format v2)
 
 Contract format v2 adds what a real API needs: request headers and query strings, form bodies, a bearer token, values captured from one response and used in the next request, cursor pagination, and the `json_items_unique` operator. Format v1 contracts are unaffected. [Contract format v2 (summary)](#contract-format-v2-summary) lists the fields, and [ADR 0010](docs/decisions/0010-contract-v2-remote.md) explains the choices.
 
-**Status.** Everything in this section is tested on loopback only: with fake transports, real local sockets and a Stripe-shaped mock. Nothing has been run against a real API yet. The HTTPS code has never been compiled on the verification machine, because that build needs a C compiler and the machine has none. Treat the first real run as an experiment.
+**Status.** The automated tests cover this section on loopback only: with fake transports, real local sockets and a Stripe-shaped mock. No test contacts a remote host. On 2026-12-18 the founder reported running the four contracts of the Stripe pack against Stripe's test mode with their own test key: each passed (exit 0). That is one run per contract on one account; it was the founder's run, and no result of it is kept in this repository. The same day the `https` build was compiled on the Windows verification machine, and the lint and test gates pass there with the feature on. They still make no TLS connection. A run against any other API is an experiment.
 
 ### What has to be true before a request leaves your machine
 
@@ -268,7 +303,7 @@ A contract never contains a secret. It names an environment variable:
 
 ### The Stripe test-mode pack
 
-`contracts/stripe-test/` holds four contracts: create-then-retrieve amount integrity, `Idempotency-Key` replay, list pagination completeness and invoice total consistency. [contracts/stripe-test/README.md](contracts/stripe-test/README.md) describes them, the assumptions they make about Stripe, and what they leave behind in a test account. They were written from knowledge of Stripe's public documentation, which could not be opened while they were written, and **have not been run against Stripe**.
+`contracts/stripe-test/` holds four contracts: create-then-retrieve amount integrity, `Idempotency-Key` replay, list pagination completeness and invoice total consistency. [contracts/stripe-test/README.md](contracts/stripe-test/README.md) describes them, the assumptions they make about Stripe, and what they leave behind in a test account. They were written from knowledge of Stripe's public documentation, which could not be opened while they were written. On 2026-12-18 the founder reported that all four passed against Stripe's test mode (exit 0 each).
 
 Against the local Stripe-shaped mock, in the default build. Start the mock in one terminal:
 
@@ -333,6 +368,10 @@ A remote run prints `remote host: api.stripe.com` as its first line. If the firs
 | `run: execution_error (request would carry the secret outside the Authorization header)`, exit 3 | A response held the key, and a later step would have placed that value in its path, query or body. The request was not sent. The API or mock echoes credentials, or the contract captures the wrong field. |
 | The first step of a remote run fails `status_is`, exit 1 | Often a rejected key. The API's 401 or 403 is an ordinary response, and Briven never prints status codes or error bodies. Check the key and its permissions. |
 | `run: execution_error (page limit exceeded)` or `(pagination cursor unavailable)`, exit 3 | A paginated list could not be read to its end. Raise `max_pages` (at most 20), or check the `paginate` pointers against a real response. The pages that were read were checked, and nothing on them failed. |
+| `error: the history directory could not be created, is not a directory or cannot be written to; nothing was run`, exit 2 | The `--history` value names a file, a place that cannot be created, a folder in which no file can be created, or a network or device path. Nothing was sent. Pass a folder on a local drive that you may write to. |
+| `error: the result could not be saved to the history directory`, exit 3 after a pass | The run finished and its result was printed, but the history file could not be written, for example because the folder was removed or the disk is full. A failed run keeps its own exit code. |
+| `error: the history directory could not be read`, exit 2 | `briven history` was given a path that is not a readable local folder. It does not create one. |
+| `history: … N file(s) skipped` | The folder holds `.json` files that a report does not use: cut short, edited, renamed or saved under another name than Briven gave them, a second result of a run already read, or something else. They are ignored; nothing in them is shown. |
 
 ## Workspace layout
 
@@ -347,7 +386,7 @@ All packages are version `0.1.0`, edition 2021, `publish = false`, and use works
 
 `briven-runner` and `briven` have one optional cargo feature, `https`, which is off by default. It enables Reqwest's rustls support for remote runs and adds 18 crates to a Windows build, including the C library `aws-lc-sys`. Without it nothing in the build can open a TLS connection. `contracts/stripe-test/` holds the Stripe test-mode contract pack.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [ADR 0010](docs/decisions/0010-contract-v2-remote.md) records contract format v2 and opt-in remote HTTPS. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [ADR 0010](docs/decisions/0010-contract-v2-remote.md) records contract format v2 and opt-in remote HTTPS, and [ADR 0011](docs/decisions/0011-adoption.md) the v0.3 work, starting with run history. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
 
 Decisions:
 
@@ -366,7 +405,7 @@ rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --compo
 
 - Install x86_64 MinGW-w64 GNU binutils with both `dlltool.exe` and `as.exe` on PATH. MSYS2 UCRT64 binutils 2.47 was tested. The pinned Rust distribution alone lacked the assembler on the verified machine. Check with `Get-Command dlltool.exe, as.exe`. If they are unpacked in a folder rather than installed, add that folder to `PATH` for the session, for example `$env:PATH += ';C:\path\to\ucrt64\bin'`.
 - The first build needs the crates listed in `Cargo.lock`. Cargo downloads them from crates.io unless they are already in the local Cargo cache.
-- Only for `--features https` (remote runs): a C compiler on `PATH`, because that build compiles `aws-lc-sys`. For this toolchain that means MinGW-w64 GCC, for example the MSYS2 package `mingw-w64-ucrt-x86_64-gcc`; check with `Get-Command gcc.exe`. Depending on the version, `aws-lc-sys` may also ask for CMake or NASM; its error message says which. This build has not been made on the verification machine, which has no C compiler: there it stops with `failed to find tool "gcc.exe"`. The default build needs none of this.
+- Only for `--features https` (remote runs): a C compiler on `PATH`, because that build compiles `aws-lc-sys`. For this toolchain that means MinGW-w64 GCC, for example the MSYS2 package `mingw-w64-ucrt-x86_64-gcc`; check with `Get-Command gcc.exe`. On the verification machine this build was made with GCC 16.2.0 from MSYS2 UCRT64 (`C:\msys64\ucrt64\bin` on `PATH`), without CMake or NASM. Another version of `aws-lc-sys` or another target may ask for one of them; its error message says which. Without a C compiler the build stops with `failed to find tool "gcc.exe"`. The default build needs none of this.
 - Keep the checkout on a local drive letter such as `C:\`, not on a network share (`\\server\share`). Contract paths on a share are rejected by design, and a Windows CLI integration test fails with an explicit message if the repository is not on a drive letter.
 
 Run every command below from the repository root. The root contains `Cargo.toml` and `rust-toolchain.toml`.
@@ -403,6 +442,8 @@ The network and device path tests use no network:
 - CLI integration tests use the real local example file with and without verbatim, device, NT-object and mixed-separator prefixes. Host-named shares appear only in synthetic runner tests.
 
 The format v2 suites (`crates/contract/tests/v2.rs`, `crates/runner/tests/v2.rs`, `crates/cli/tests/v2.rs` and `crates/mock-api/tests/stripe.rs`) follow the same rules. They plant a fake key in the environment of every run and assert that it appears in no output: on passing runs, assertion failures, every rejection, every transport failure, and against a local server that echoes the key back. The key is searched for whole, in every eight-character piece, and in hex, decimal and base64 forms, and the search is itself tested against outputs that do hold it. Because a search cannot find what it does not expect, the CLI suite also checks the shape of every result: a JSON result may hold only the documented fields, with values that are fixed strings, names from the contract, a UUID, a timestamp, a hash or a count, and every text line must be one of the documented lines. The suites also assert that a rejected run sends nothing and reads no variable, that redirects are never followed, that an echoed key is not sent on in a later request, that a run leaves no file behind, and that the mock returns and prints no part of a key it was given. No test contacts a remote host. In a build with the `https` feature, the tests that would do so skip themselves, so the TLS handshake itself has no automated test.
+
+The run history suite (`crates/cli/tests/history.rs`, with unit tests in `crates/cli/src/history.rs`) runs the real binary with `--history` against in-process mocks. It checks that a pass followed by a regression is reported with the times of both runs, and the reverse; that a saved file is the JSON result byte for byte; that cut-off, edited, oversized, renamed, repeated and foreign files are skipped and that a canary written into them never appears in a report; that 16 runs started at once leave exactly 16 complete files and that nothing has a result's name while that result is being written; that a folder which takes no file stops the run before any request; and that a planted key is in no history file and no report after passing, failing, refused and transport-failure runs. As for results, the shape of every report is checked too: each JSON field and each text line must be one the report is documented to produce.
 
 The CLI suite also verifies exit 3 when a closed output pipe prevents writing either a valid result or an invalid contract diagnostic. Local verification is separate from hosted CI. The local handoff is in `.invariant-agents/handoff-2026-12-16.md` on the audited checkout.
 
@@ -493,18 +534,22 @@ The check is lexical only. It cannot detect mapped drives, `subst` drives, symbo
 ```text
 briven run <contract.json> [--base-url <loopback-origin>] [--format text|json]
                            [--allow-host <host>] [--allow-env <NAME>]
+                           [--history <dir>]
+briven history <dir> [--format text|json]
 ```
 
 Every option is given at most once; repeating one is a usage error. `--allow-host` and `--allow-env` apply to format v2 contracts. `--allow-host <host>` confirms the HTTPS host a `remote` contract declares; it is rejected for a `local-demo` or v1 contract and together with `--base-url`. For a `remote` contract, `--base-url` alone runs it against a local mock instead. `--allow-env <NAME>` confirms the environment variable a contract's `auth` reads; no other variable is ever read. A contract with `auth` runs only when the option names exactly its variable. For a contract without `auth`, a well-formed name changes nothing. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
+
+`--history <dir>` also saves the result as a file in `<dir>`, which is created if it does not exist. The folder is checked before the contract is read, by creating and removing an empty file in it: if it cannot be used then, nothing is run (exit 2). If the result cannot be saved after the run, stderr says so, and a run that passed exits 3 instead of 0. `briven history <dir>` reports the saved runs and what changed between them; it sends nothing and writes nothing. See [Run history](#run-history-when-did-the-behavior-change) and [docs/history.md](docs/history.md).
 
 The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB. A response that arrives within the limits is always evaluated, so an assertion failure is reported as exit 1 even if the 30-second limit passes during evaluation. The mock binds 127.0.0.1 only. `--port 0` selects an available port and the mock prints the chosen origin. Modes are `healthy`, `regression` (invoice retrieval adds one minor unit) and `duplicate-replay` (a payment replay with the same idempotency key creates a new payment). A POST to `/invoices` replaces the single in-memory invoice. `/payments` remembers the most recent idempotency key. The Stripe-shaped modes `stripe`, `stripe-amount-drift`, `stripe-replay-duplicates`, `stripe-page-overlap`, `stripe-page-gap` and `stripe-invoice-total-drift` serve a separate set of routes for the Stripe pack. They require a bearer token that starts with `sk_test_` or `rk_test_`, never return or print the `Authorization` value, and keep at most 512 objects of each kind in memory. They do return fields that a request set, such as a description, as Stripe's documented responses do. They imitate documented response shapes; they are not Stripe.
 
 | Exit | Meaning |
 | --- | --- |
-| 0 | Help, version, valid contract or passed run |
+| 0 | Help, version, valid contract, passed run or history report |
 | 1 | Assertion failure |
-| 2 | Usage, invalid origin or invalid/unreadable input, or a refused host, variable or credential |
-| 3 | Execution error, cancellation during execution, server or output failure |
+| 2 | Usage, invalid origin or invalid/unreadable input, a refused host, variable or credential, or a history folder that cannot be used or read |
+| 3 | Execution error, cancellation during execution, server or output failure, or a passed run whose result could not be saved with `--history` |
 
 Text is the default output. With `--format json`, a parsed run command emits a single JSON document on stdout, including for invalid input and execution errors. Parser usage errors go to stderr. [docs/result-format.md](docs/result-format.md) documents result v1 field by field, with the exit codes and the proposed stability promise. No response bodies, headers, actual values or expected values are included. IDs and pointers are visible, so never put sensitive information in them. The JSON document is ASCII: a pointer with other characters is written with `\uXXXX` escapes.
 
@@ -621,7 +666,7 @@ SPEC section 3A is authoritative. ADR 0010 explains the choices. Everything in t
 - Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. Distributing prebuilt binaries would also need a third-party notices file, which does not exist yet.
 - `contract_sha256` hashes exact bytes. `.gitattributes` keeps JSON files under `examples/` and every `*.contract.json` file LF on all platforms, so the examples hash identically on Windows and Linux (`crates/runner/tests/examples.rs` checks this). A contract stored under another name can still be converted by Git and hash differently.
 - Linux is covered only by the CI demo job, which has not run yet. macOS is unverified.
-- Remote runs are unproven. The `https` build has not been compiled or run on the verification machine, and the Stripe pack has not been run against Stripe. Dependency licenses for that build were reviewed for Windows only ([docs/licensing.md](docs/licensing.md)).
+- Remote runs have very little use behind them: one reported run of the Stripe pack against Stripe's test mode (four contracts, each exit 0, reported by the founder on 2026-12-18). No automated test makes a TLS connection, because no test contacts a remote host. The `https` build has been compiled and tested on the Windows verification machine only; Linux and macOS builds of it have not been made. Dependency licenses for that build were reviewed for Windows only ([docs/licensing.md](docs/licensing.md)).
 - Format v2 is deliberately narrow: GET and POST only, so a contract cannot delete what it creates; bearer tokens only; one host and one secret per contract; no arithmetic, numeric comparison or pattern matching; no assertions on response headers; no per-run unique values; at most 10 steps and 50 requests.
 - Live-key refusal recognizes marked keys such as `sk_live_…`. It cannot recognize a live key from a provider that does not mark them, or one written in a way the rule does not expect, such as `skLive…` or `prd_…`. For Stripe only the prefix is checked, not the rest of the key.
 - The check that keeps an echoed key out of later requests recognizes the key as it is, percent-encoded and JSON-escaped. It does not recognize a key that an API returns in another form.
@@ -631,6 +676,7 @@ SPEC section 3A is authoritative. ADR 0010 explains the choices. Everything in t
 - `contract_sha256` is reported for any readable file, whether or not it is a contract. Do not pass `briven` a file that holds a short secret.
 - The remote resolver accepts only public addresses, so a host reachable only through NAT64 or a private network cannot be used as a remote target.
 - `briven --version` still says `contract format v1`, and packages are still `0.1.0`. Whether format v2 makes this 0.2.0 is undecided.
+- Run history is a folder of files on one machine. It is not tamper-evident: whoever can write to the folder can add, change or remove results. Briven never deletes history files, compares only consecutive judged runs (no trends, no flakiness detection), and orders runs by the clock of the machine that made them. A report reads only files with the names Briven gave them, and at most the 10,000 newest of those.
 
 - Local file loading assumes ordinary files on a trusted machine. Execution deadlines apply to the workflow after file loading. Hosted CI has not been verified.
 
