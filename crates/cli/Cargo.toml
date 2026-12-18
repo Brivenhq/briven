@@ -10,6 +10,10 @@ license = "MIT OR Apache-2.0"
 name = "briven"
 path = "src/main.rs"
 
+[features]
+# See the `https` feature of briven-runner.
+https = ["briven-runner/https"]
+
 [dependencies]
 briven-runner = { path = "../runner" }
 tokio = { workspace = true, features = ["signal"] }

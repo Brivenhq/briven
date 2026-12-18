@@ -42,6 +42,7 @@ fn help_text() -> String {
         String::new(),
         String::from("Usage:"),
         String::from("  briven-mock --mode healthy|regression|duplicate-replay --port <port>"),
+        String::from("  briven-mock --mode stripe|stripe-<fault> --port <port>"),
         String::from("  briven-mock --help | -h"),
         String::from("  briven-mock --version | -V"),
         String::new(),
@@ -49,6 +50,20 @@ fn help_text() -> String {
         String::from("  healthy           invoices and payments behave correctly"),
         String::from("  regression        GET /invoices/demo returns 1 more minor unit"),
         String::from("  duplicate-replay  replaying a payment's idempotency key creates a new one"),
+        String::new(),
+        String::from(
+            "Stripe-shaped modes (a fake imitation for contracts/stripe-test, not Stripe):",
+        ),
+        String::from("  stripe                      every imitated behavior is correct"),
+        String::from(
+            "  stripe-amount-drift         a retrieved payment intent has 1 more minor unit",
+        ),
+        String::from("  stripe-replay-duplicates    Idempotency-Key is ignored"),
+        String::from("  stripe-page-overlap         starting_after is inclusive, so pages overlap"),
+        String::from(
+            "  stripe-page-gap             starting_after skips an item, so one is on no page",
+        ),
+        String::from("  stripe-invoice-total-drift  an invoice total is 1 more than its lines"),
         String::new(),
         String::from("Binds 127.0.0.1 only. Port 0 selects an available port."),
         String::from("Exit codes: 0 help/version, 2 usage, 3 server or output failure"),
@@ -112,7 +127,7 @@ fn dispatch(args: &[String]) -> Outcome {
         "-V" | "--version" if !has_extra => Outcome::success(version_text()),
         "-h" | "--help" | "-V" | "--version" => extra_arguments(first),
         "--mode" | "--port" => Outcome::usage_error(
-            "error: expected --mode healthy|regression|duplicate-replay --port <port>; no port was bound\n".into(),
+            "error: expected --mode <mode> --port <port>, with a mode listed by `briven-mock --help`; no port was bound\n".into(),
         ),
         _ => unrecognized(),
     }
@@ -218,6 +233,36 @@ mod tests {
             config(&args(&["--mode", "healthy", "--port", "70000"])),
             None
         );
+    }
+
+    #[test]
+    fn stripe_modes_are_accepted_and_listed() {
+        use briven_mock::StripeFault;
+        let help = help_text();
+        assert!(help.contains("  briven-mock --mode stripe|stripe-<fault> --port <port>\n"));
+        for (name, fault) in [
+            ("stripe", StripeFault::None),
+            ("stripe-amount-drift", StripeFault::AmountDrift),
+            ("stripe-replay-duplicates", StripeFault::ReplayDuplicates),
+            ("stripe-page-overlap", StripeFault::PageOverlap),
+            ("stripe-page-gap", StripeFault::PageGap),
+            ("stripe-invoice-total-drift", StripeFault::InvoiceTotalDrift),
+        ] {
+            let mode = Mode::Stripe(fault);
+            let expected = Some(Config { mode, port: 8090 });
+            assert_eq!(config(&args(&["--mode", name, "--port", "8090"])), expected);
+            assert_eq!(config(&args(&["--port", "8090", "--mode", name])), expected);
+            assert!(help.contains(&format!("  {name} ")), "{name}");
+        }
+        for unknown in [
+            "Stripe",
+            "stripe-",
+            "stripe-unknown",
+            "stripe_amount_drift",
+            "stripe ",
+        ] {
+            assert_eq!(config(&args(&["--mode", unknown, "--port", "80"])), None);
+        }
     }
 
     #[test]

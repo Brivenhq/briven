@@ -27,7 +27,7 @@ The result never includes the payment IDs, the key or the amounts (see [result-f
 
 ## Limitations to state in interviews
 
-- **The key travels in the JSON body.** Most real APIs take it in an `Idempotency-Key` header. Contract v1 cannot send headers (SPEC section 3), so the fixture accepts the key in the body. Running this against a real provider would need header support, which is a format change that has not been proposed.
+- **The key travels in the JSON body.** Most real APIs take it in an `Idempotency-Key` header. Contract v1 cannot send headers (SPEC section 3), so the fixture accepts the key in the body. Contract format v2 (2026-12-17, ADR 0010) can send the header: [`contracts/stripe-test/payment-intent-idempotency.contract.json`](../../contracts/stripe-test/payment-intent-idempotency.contract.json) replays a request with the real `Idempotency-Key` header, and `briven-mock --mode stripe-replay-duplicates` is the matching fault. That contract has been run only against the mock, not against Stripe.
 - **The check relies on the API returning a stable resource ID.** That is common for payment APIs but not universal.
 - **The fixture is simplified.** It remembers only the most recent key, and it does not model concurrent replays, in-flight requests, key expiry or per-account scoping.
 - **It is a sequential local observation.** A passing run does not prove that a real provider is idempotent under concurrency.

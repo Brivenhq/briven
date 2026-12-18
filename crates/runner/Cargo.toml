@@ -6,6 +6,13 @@ publish = false
 description = "Briven local workflow runner"
 license = "MIT OR Apache-2.0"
 
+[features]
+# HTTPS for format v2 contracts whose target is `remote`. It enables reqwest's
+# rustls support (aws-lc-rs and the platform certificate verifier), which needs
+# a C compiler to build. Without it the runner is loopback-only and rejects a
+# remote run before any request is made.
+https = ["reqwest/rustls"]
+
 [dependencies]
 briven-contract = { path = "../contract" }
 tokio.workspace = true

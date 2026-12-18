@@ -1,0 +1,106 @@
+{
+  "version": 2,
+  "id": "stripe-invoice-item-pagination",
+  "target": "remote",
+  "allow_hosts": ["api.stripe.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}},
+  "steps": [
+    {
+      "id": "customer",
+      "method": "POST",
+      "path": "/v1/customers",
+      "form": [
+        {"name": "name", "value": "Briven contract check: pagination"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "customer"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_exists", "pointer": "/id"}
+      ]
+    },
+    {
+      "id": "item-a",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "1000"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven pagination item A"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoiceitem"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 1000}
+      ]
+    },
+    {
+      "id": "item-b",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "2500"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven pagination item B"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoiceitem"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2500}
+      ]
+    },
+    {
+      "id": "item-c",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "499"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven pagination item C"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoiceitem"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 499}
+      ]
+    },
+    {
+      "id": "one-page",
+      "method": "GET",
+      "path": "/v1/invoiceitems",
+      "query": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "limit", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "list"},
+        {"op": "json_equals", "pointer": "/has_more", "expected": false},
+        {"op": "json_items_unique", "pointer": "/data", "key": "/id", "expected_count": 3}
+      ]
+    },
+    {
+      "id": "paged",
+      "method": "GET",
+      "path": "/v1/invoiceitems",
+      "query": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "limit", "value": "2"}
+      ],
+      "paginate": {
+        "cursor": {"last_item": {"items": "/data", "key": "/id"}},
+        "cursor_param": "starting_after",
+        "has_more": "/has_more",
+        "max_pages": 5
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "list"},
+        {"op": "json_items_unique", "pointer": "/data", "key": "/id", "expected_count": 3}
+      ]
+    }
+  ]
+}

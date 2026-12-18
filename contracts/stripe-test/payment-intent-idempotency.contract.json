@@ -1,0 +1,66 @@
+{
+  "version": 2,
+  "id": "stripe-payment-intent-idempotency",
+  "target": "remote",
+  "allow_hosts": ["api.stripe.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}},
+  "allow_headers": ["Idempotency-Key"],
+  "steps": [
+    {
+      "id": "first",
+      "method": "POST",
+      "path": "/v1/payment_intents",
+      "headers": [
+        {"name": "Idempotency-Key", "value": "briven-stripe-test-idempotency-v1"}
+      ],
+      "form": [
+        {"name": "amount", "value": "1500"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven contract check: idempotent replay"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "payment_intent"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_exists", "pointer": "/created"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 1500}
+      ]
+    },
+    {
+      "id": "replay",
+      "method": "POST",
+      "path": "/v1/payment_intents",
+      "headers": [
+        {"name": "Idempotency-Key", "value": "briven-stripe-test-idempotency-v1"}
+      ],
+      "form": [
+        {"name": "amount", "value": "1500"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven contract check: idempotent replay"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "first", "pointer": "/id"}},
+        {"op": "json_equals_capture", "pointer": "/created",
+         "from": {"step": "first", "pointer": "/created"}},
+        {"op": "json_equals", "pointer": "/amount", "expected": 1500}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/v1/payment_intents/{id}",
+      "path_params": [
+        {"name": "id", "from": {"step": "first", "pointer": "/id"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "replay", "pointer": "/id"}},
+        {"op": "json_equals", "pointer": "/object", "expected": "payment_intent"}
+      ]
+    }
+  ]
+}

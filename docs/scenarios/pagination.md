@@ -1,6 +1,17 @@
-# Scenario: duplicate or missing items across pages (design only)
+# Scenario: duplicate or missing items across pages
 
-Status: proposal for founder review, 2026-12-16. Nothing here is implemented. Contract format v1, the runner and the mock are unchanged.
+Status: implemented in contract format v2 on 2026-12-17 ([ADR 0010](../decisions/0010-contract-v2-remote.md)), as designed below on 2026-12-16. Contract format v1 is unchanged and still rejects the operator.
+
+What was built, beyond the operator this document proposed:
+
+- **`json_items_unique`** as specified in [Smallest design](#smallest-design-one-operator-json_items_unique), with the same fields, rules and fixed failure reasons, and two validation rules the design did not state: the entries of `from` must differ from one another, and neither `from` nor `count_from` may refer to a paginated step, which has no single response to capture.
+- **Query strings and cursor-following**, which the design listed as separate decisions. A v2 GET step can declare `paginate`; the runner then follows the cursor up to a hard cap of `max_pages` (at most 20), and `json_items_unique` sees all pages as one list. See SPEC sections 3A and 4A.
+- **A rule for lists that could not be read to their end** (cursor unusable, cap reached, or a later page failed). Such a list never passes. The pages that were read are still checked, and only what more pages could not undo is reported: an item without its key, a repeated item, or more distinct items than the count. Fewer items than the count is not reported, because the pages that were not read could hold them. Without a reportable failure the step is an execution error, so a timeout in the middle of a list is never reported as missing items.
+- **A contract and a mock.** [`contracts/stripe-test/invoice-item-pagination.contract.json`](../../contracts/stripe-test/invoice-item-pagination.contract.json) lists three items in one page and then two per page. `briven-mock --mode stripe-page-overlap` starts each later page with the cursor item instead of the item after it, so one item appears on two pages while every response keeps its status and shape. `--mode stripe-page-gap` starts each later page one item too late, so one item is on no page and none repeats. The contract passes in `--mode stripe`, fails in `stripe-page-overlap` with `an item appears more than once`, and fails in `stripe-page-gap` with `item count differs from the expected count`.
+
+Answers to [Decisions needed](#decisions-needed-before-implementing): 1 is still open, because there is no interview evidence yet and the founder authorized the work directly; 2, a new format version; 3, yes, as `query` entries rather than inside `path`; 4, done, as two mock modes (an overlapping page and a dropped item) rather than one, so that each failure reason can be seen on its own.
+
+The rest of this document is the original design, kept as written. Where it says "v1 cannot", that is still true of v1.
 
 ## The failure to catch
 
@@ -58,7 +69,7 @@ Fixed failure reasons, which never contain values, keys or indexes:
 - `item count differs from the expected count`
 - the existing capture reasons when a `from` step has no captured body
 
-Example contract for two pages. It is invalid today, because v1 rejects the unknown operator:
+Example contract for two pages. As written, with `"version": 1`, it is invalid, because v1 rejects the unknown operator. With `"version": 2` it is valid:
 
 ```json
 {
@@ -87,10 +98,10 @@ Example contract for two pages. It is invalid today, because v1 rejects the unkn
 
 ## What it does not solve
 
-- Query-string and cursor pagination: those need format changes for queries or dynamic paths (see the first section).
+- Query-string and cursor pagination: those need format changes for queries or dynamic paths (see the first section). Format v2 made those changes.
 - Ordering across pages (for example, a sort order violated at a page boundary) needs a separate ordering operator.
 - An incorrect `total`: if the server's own count is wrong, `count_from` agrees with the wrong count. A fixture or known dataset can use `expected_count`.
-- Large lists: 10 pages of at most 256 KiB.
+- Large lists: 10 pages of at most 256 KiB. In format v2: 20 pages per step and 50 requests per run, each response at most 256 KiB.
 
 ## Decisions needed before implementing
 

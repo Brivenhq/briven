@@ -1,29 +1,36 @@
 # Project license and dependency licenses
 
-Status: the founder chose the project license `MIT OR Apache-2.0` on 2026-12-16 ([below](#project-license)). The dependency inventory is unchanged. This is an engineering inventory, not legal advice. Get qualified legal review, with guardian support where applicable, before any open-source publication.
+Status: the founder chose the project license `MIT OR Apache-2.0` on 2026-12-16 ([below](#project-license)). The dependency inventory was extended on 2026-12-17 for the optional `https` feature (ADR 0010). **It is incomplete for that feature**: 32 crates that the feature put into `Cargo.lock` could not be read, and only the Windows build of it was examined. See [The `https` feature](#the-https-feature). This is an engineering inventory, not legal advice. Get qualified legal review, with guardian support where applicable, before any open-source publication.
 
 ## Method
 
-- `cargo metadata --offline --locked --format-version 1` on the committed `Cargo.lock`, run once for the whole graph and once each with `--filter-platform` for `x86_64-pc-windows-gnu`, `x86_64-unknown-linux-gnu` and `aarch64-apple-darwin`.
-- The license column is the SPDX expression that each crate declares in its own `Cargo.toml`. The license texts were not read line by line. A scan of the local Cargo cache found a license file in every crate except `r-efi`, which is not compiled for any of the three platforms. No crate ships a `NOTICE` file.
-- No tool was installed (for example `cargo-deny` or `cargo-about`), and no network was used. No security advisory database was checked.
+- `cargo metadata --offline --locked --format-version 1` on the committed `Cargo.lock`, run once for the whole graph and once each with `--filter-platform` for `x86_64-pc-windows-gnu`, `x86_64-unknown-linux-gnu` and `aarch64-apple-darwin`. This decides the "Platforms" column for the default build. `cargo metadata` does not apply feature resolution, so it can list an optional crate that is not compiled: `cargo tree` shows that `time-macros` is not compiled in the default Windows build. The table keeps the `cargo metadata` result, which errs toward listing more.
+- For the `https` feature: `cargo tree --workspace --features briven/https --target x86_64-pc-windows-gnu --offline --locked`, with all edge kinds and with `-e normal`, compared with the same command without the feature. This was possible for Windows only. For Linux and macOS, Cargo needs crates that are not in the local cache and stops (`failed to download` for `openssl-probe` and `core-foundation`), and no network was used to fetch them.
+- The license column is the SPDX expression that each crate declares in its own `Cargo.toml`. The license texts were not read line by line. A scan of the local Cargo cache found a license file in every crate that is present there except `r-efi`, which is not compiled for any of the three platforms. One cached crate ships a notices file: `cfg_aliases` (`NOTICES.md`), which is in the lockfile but not compiled in any Windows build.
+- No tool was installed (for example `cargo-deny` or `cargo-about`), and no network was used for the inventory. No security advisory database was checked.
 - npm: `package.json` and `package-lock.json` declare no dependencies. The Node tooling in `agents/` uses only Node built-ins.
 
 ## Summary
 
-The lockfile has 110 external crates: 8 direct and 102 transitive. Every declared license is permissive. None is copyleft in a way that applies, and no crate has an unknown or missing license expression.
+The lockfile has 175 external crates: 8 direct and 167 transitive. They fall into three groups.
+
+1. **The default build: 110 crates, unchanged.** These are the crates that were in the lockfile before 2026-12-17, at the same versions. 99 are compiled on at least one of the three desktop platforms (97 on each), and 11 on none. Every declared license is permissive, none is copyleft in a way that applies, and no crate has an unknown or missing license expression.
+2. **The `https` feature on Windows: 18 more crates**, all read. 12 are linked into the binary and 6 are used only while building. All declared licenses are permissive. See [The `https` feature](#the-https-feature).
+3. **In the lockfile but not compiled in any Windows build: 47 more crates.** Enabling Reqwest's `rustls` feature put them into `Cargo.lock` for other platforms and for optional features that Briven does not enable. 15 were read and are permissive. **32 could not be read**, because they are not in the local Cargo cache. Some of them are compiled in a Linux or macOS `https` build.
+
+Declared licenses of the 99 crates compiled in a default build:
 
 | Declared expression | Crates |
 | --- | ---: |
-| `MIT OR Apache-2.0` / `Apache-2.0 OR MIT` | 65 |
+| `MIT OR Apache-2.0` / `Apache-2.0 OR MIT` | 56 |
 | `MIT` | 21 |
 | `Unicode-3.0` | 18 |
 | `(MIT OR Apache-2.0) AND Unicode-3.0` (`unicode-ident`) | 1 |
 | `MIT AND BSD-3-Clause` (`matchit`) | 1 |
 | `Apache-2.0` (`sync_wrapper`) | 1 |
 | `Unlicense OR MIT` (`memchr`) | 1 |
-| `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` (`wasi`, not compiled here) | 1 |
-| `MIT OR Apache-2.0 OR LGPL-2.1-or-later` (`r-efi`, not compiled here) | 1 |
+
+The 11 crates of the first group that are compiled on none of the three platforms declare `MIT OR Apache-2.0` (9), `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` (`wasi`) and `MIT OR Apache-2.0 OR LGPL-2.1-or-later` (`r-efi`).
 
 Points worth attention:
 
@@ -33,6 +40,44 @@ Points worth attention:
 - **`r-efi`** offers LGPL-2.1-or-later only as one alternative. It is in the lockfile for UEFI targets and is not compiled for Windows, Linux or macOS.
 - Eleven crates in the lockfile (`bumpalo`, `js-sys`, `r-efi`, `rustversion`, `wasi`, five `wasm-bindgen*` crates and `web-sys`) are compiled for none of the three desktop platforms. They are listed for completeness because they are in `Cargo.lock`.
 
+## The `https` feature
+
+`briven-runner` and `briven` have an optional cargo feature, `https`, that enables Reqwest's `rustls` feature (ADR 0010). It is off by default, so the default build compiles none of the crates in this section. The founder approved Reqwest's rustls support on 2026-12-17. No other dependency was added.
+
+**Not built.** The verification machine has no C compiler, so this feature has never been compiled there. What follows comes from `cargo tree` and from the crates' manifests, not from a build.
+
+Crates a Windows `https` build adds (18):
+
+| Crate | Version | Declared license | Use |
+| --- | --- | --- | --- |
+| `aws-lc-rs` | 1.20.0 | `ISC AND (Apache-2.0 OR ISC)` | linked |
+| `aws-lc-sys` | 0.48.0 | `ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)` | linked (C library) |
+| `hyper-rustls` | 0.27.11 | `Apache-2.0 OR ISC OR MIT` | linked |
+| `once_cell` | 1.21.4 | `MIT OR Apache-2.0` | linked |
+| `rustls` | 0.23.49 | `Apache-2.0 OR ISC OR MIT` | linked |
+| `rustls-pki-types` | 1.16.0 | `MIT OR Apache-2.0` | linked |
+| `rustls-platform-verifier` | 0.7.1 | `MIT OR Apache-2.0` | linked |
+| `rustls-webpki` | 0.103.17 | `ISC` | linked |
+| `subtle` | 2.6.1 | `BSD-3-Clause` | linked |
+| `tokio-rustls` | 0.26.6 | `MIT OR Apache-2.0` | linked |
+| `untrusted` | 0.9.0 | `ISC` | linked |
+| `zeroize` | 1.9.2 | `Apache-2.0 OR MIT` | linked |
+| `cc` | 1.14.0 | `MIT OR Apache-2.0` | build time only |
+| `cmake` | 0.1.58 | `MIT OR Apache-2.0` | build time only |
+| `dunce` | 1.0.5 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | build time only |
+| `find-msvc-tools` | 0.1.18 | `MIT OR Apache-2.0` | build time only |
+| `jobserver` | 0.1.36 | `MIT OR Apache-2.0` | build time only |
+| `shlex` | 2.0.1 | `MIT OR Apache-2.0` | build time only |
+
+Points worth attention:
+
+- **`aws-lc-sys` is C code.** It builds and statically links AWS-LC, a cryptography library written in C and assembly. This is the first non-Rust library in a Briven binary, and it is why the build needs a C compiler. Its license expression is a conjunction: a binary that contains it must reproduce the ISC, Apache-2.0, MIT and BSD-3-Clause notices that its `LICENSE` file lists. That file was not read line by line.
+- **ISC** (`rustls-webpki`, `untrusted`, and part of `aws-lc-rs`) and **BSD-3-Clause** (`subtle`) are permissive. Both require the copyright notice to be reproduced, and BSD-3-Clause adds a non-endorsement clause.
+- **Certificates come from the operating system.** `rustls-platform-verifier` verifies server certificates with the platform's own verifier and trust store. On Windows it uses the already-listed `windows-sys`.
+- **32 crates were not read.** They are in the lockfile for this feature on other platforms, and they are not in the local Cargo cache: `android_system_properties`, `core-foundation`, `core-foundation-sys`, `jni`, `jni-macros`, `jni-sys`, `jni-sys-macros`, `openssl-probe`, `pkg-config`, `rustc_version`, `rustls-native-certs`, `rustls-platform-verifier-android`, `schannel`, `security-framework`, `security-framework-sys`, `semver`, `simd_cesu8`, `simdutf8`, `syn` 2.0.119, `web-time`, `webpki-root-certs`, eight `windows_*` 0.52.6 crates, `windows-link` 0.100.0, `windows-sys` 0.52.0 and `windows-targets` 0.52.6. The certificate verifier's manifest shows that a Linux build compiles `rustls-native-certs`, and a macOS build `core-foundation`, `core-foundation-sys`, `security-framework` and `security-framework-sys`; Cargo's errors show that the Linux build also needs `openssl-probe`. The complete lists for those platforms were not determined. Read these licenses, with network access, before building or distributing an `https` binary for Linux or macOS.
+- **15 crates were read but are not compiled on Windows**: `cfg_aliases` (`MIT`), `chacha20`, `getrandom` 0.2.17, `quinn`, `quinn-proto`, `quinn-udp`, `rand`, `rand_core`, `rand_pcg`, `thiserror`, `thiserror-impl` (all `MIT OR Apache-2.0`), `rustc-hash` (`Apache-2.0 OR MIT`), `lru-slab` (`MIT OR Apache-2.0 OR Zlib`), `tinyvec` (`Zlib OR Apache-2.0 OR MIT`) and `ring` (`Apache-2.0 AND ISC`). Most belong to Reqwest's HTTP/3 support, which Briven does not enable. Whether a Linux or macOS `https` build compiles any of them was not determined.
+- **No advisory check.** A TLS stack is security-sensitive, and no advisory database was consulted for these versions.
+
 ## Components outside Cargo metadata
 
 - **Rust standard library**, linked into every binary: `MIT OR Apache-2.0`.
@@ -41,7 +86,7 @@ Points worth attention:
 
 ## What distribution would require
 
-Publishing source under a permissive license creates no obligations from these dependencies. Distributing **binaries** (a release archive or installer) requires a third-party notices file with the license texts and copyright notices of every compiled crate: MIT, Apache-2.0, BSD-3-Clause and Unicode-3.0 texts. It also needs the MinGW and libgcc notices for Windows GNU builds. A generator such as `cargo-about` could produce that file. Installing it is a new tool and would need approval.
+Publishing source under a permissive license creates no obligations from these dependencies. Distributing **binaries** (a release archive or installer) requires a third-party notices file with the license texts and copyright notices of every compiled crate: MIT, Apache-2.0, BSD-3-Clause and Unicode-3.0 texts. A binary built with the `https` feature also needs the ISC text and the notices of AWS-LC (`aws-lc-sys`), and for Linux or macOS the 32 unread crates must be reviewed first. It also needs the MinGW and libgcc notices for Windows GNU builds. A generator such as `cargo-about` could produce that file. Installing it is a new tool and would need approval.
 
 ## Project license
 
@@ -74,11 +119,14 @@ Separate decisions that a license does not settle:
 
 ## Full inventory
 
-"Platforms" shows where the crate is compiled: Windows (`x86_64-pc-windows-gnu`), Linux (`x86_64-unknown-linux-gnu`) and macOS (`aarch64-apple-darwin`). "Direct" names the workspace packages that depend on the crate directly. `(dev)` marks a test-only dependency. The `briven` package also has a test-only dependency on the workspace's own `briven-mock`, which is not listed because it is not external.
+"Platforms" shows where the crate is compiled: Windows (`x86_64-pc-windows-gnu`), Linux (`x86_64-unknown-linux-gnu`) and macOS (`aarch64-apple-darwin`). For crates that only the `https` feature brings in, it says so, and whether the crate is used only at build time; "not on Windows" marks a crate that is in the lockfile for that feature but that no Windows build compiles. "Direct" names the workspace packages that depend on the crate directly. `(dev)` marks a test-only dependency. The `briven` package also has a test-only dependency on the workspace's own `briven-mock`, which is not listed because it is not external.
 
 | Crate | Version | Declared license | Relationship | Platforms |
 | --- | --- | --- | --- | --- |
+| `android_system_properties` | 0.1.7 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `atomic-waker` | 1.1.2 | `Apache-2.0 OR MIT` | transitive | all three |
+| `aws-lc-rs` | 1.20.0 | `ISC AND (Apache-2.0 OR ISC)` | transitive | `https` builds only (Windows checked) |
+| `aws-lc-sys` | 0.48.0 | `ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)` | transitive | `https` builds only (Windows checked) |
 | `axum` | 0.8.9 | `MIT` | direct: `briven-mock` | all three |
 | `axum-core` | 0.5.6 | `MIT` | transitive | all three |
 | `base64` | 0.23.1 | `MIT OR Apache-2.0` | transitive | all three |
@@ -86,18 +134,27 @@ Separate decisions that a license does not settle:
 | `block-buffer` | 0.12.2 | `MIT OR Apache-2.0` | transitive | all three |
 | `bumpalo` | 3.20.4 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |
 | `bytes` | 1.12.2 | `MIT` | transitive | all three |
+| `cc` | 1.14.0 | `MIT OR Apache-2.0` | transitive | `https` builds only, at build time (Windows checked) |
+| `cfg_aliases` | 0.2.2 | `MIT` | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `cfg-if` | 1.0.5 | `MIT OR Apache-2.0` | transitive | all three |
+| `chacha20` | 0.10.2 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `cmake` | 0.1.58 | `MIT OR Apache-2.0` | transitive | `https` builds only, at build time (Windows checked) |
+| `core-foundation` | 0.10.1 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `core-foundation-sys` | 0.8.7 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `cpufeatures` | 0.3.2 | `MIT OR Apache-2.0` | transitive | all three |
 | `crypto-common` | 0.2.2 | `MIT OR Apache-2.0` | transitive | all three |
 | `deranged` | 0.5.9 | `MIT OR Apache-2.0` | transitive | all three |
 | `digest` | 0.11.3 | `MIT OR Apache-2.0` | transitive | all three |
 | `displaydoc` | 0.2.7 | `MIT OR Apache-2.0` | transitive | all three |
-| `errno` | 0.3.15 | `MIT OR Apache-2.0` | transitive | Linux, macOS only |
+| `dunce` | 1.0.5 | `CC0-1.0 OR MIT-0 OR Apache-2.0` | transitive | `https` builds only, at build time (Windows checked) |
+| `errno` | 0.3.15 | `MIT OR Apache-2.0` | transitive | Linux and macOS only |
+| `find-msvc-tools` | 0.1.18 | `MIT OR Apache-2.0` | transitive | `https` builds only, at build time (Windows checked) |
 | `form_urlencoded` | 1.2.3 | `MIT OR Apache-2.0` | transitive | all three |
 | `futures-channel` | 0.3.34 | `MIT OR Apache-2.0` | transitive | all three |
 | `futures-core` | 0.3.34 | `MIT OR Apache-2.0` | transitive | all three |
 | `futures-task` | 0.3.34 | `MIT OR Apache-2.0` | transitive | all three |
 | `futures-util` | 0.3.34 | `MIT OR Apache-2.0` | transitive | all three |
+| `getrandom` | 0.2.17 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `getrandom` | 0.4.4 | `MIT OR Apache-2.0` | transitive | all three |
 | `http` | 1.6.0 | `MIT OR Apache-2.0` | transitive | all three |
 | `http-body` | 1.1.0 | `MIT` | transitive | all three |
@@ -106,6 +163,7 @@ Separate decisions that a license does not settle:
 | `httpdate` | 1.0.4 | `MIT OR Apache-2.0` | transitive | all three |
 | `hybrid-array` | 0.4.16 | `MIT OR Apache-2.0` | transitive | all three |
 | `hyper` | 1.13.1 | `MIT` | transitive | all three |
+| `hyper-rustls` | 0.27.11 | `Apache-2.0 OR ISC OR MIT` | transitive | `https` builds only (Windows checked) |
 | `hyper-util` | 0.1.22 | `MIT` | transitive | all three |
 | `icu_collections` | 2.4.0 | `Unicode-3.0` | transitive | all three |
 | `icu_locale_core` | 2.4.0 | `Unicode-3.0` | transitive | all three |
@@ -118,44 +176,81 @@ Separate decisions that a license does not settle:
 | `idna_adapter` | 1.2.2 | `Apache-2.0 OR MIT` | transitive | all three |
 | `ipnet` | 2.12.3 | `MIT OR Apache-2.0` | transitive | all three |
 | `itoa` | 1.0.19 | `MIT OR Apache-2.0` | transitive | all three |
+| `jni` | 0.22.5 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `jni-macros` | 0.22.5 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `jni-sys` | 0.4.1 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `jni-sys-macros` | 0.4.1 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `jobserver` | 0.1.36 | `MIT OR Apache-2.0` | transitive | `https` builds only, at build time (Windows checked) |
 | `js-sys` | 0.3.107 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |
 | `libc` | 0.2.191 | `MIT OR Apache-2.0` | transitive | all three |
 | `litemap` | 0.8.3 | `Unicode-3.0` | transitive | all three |
 | `log` | 0.4.35 | `MIT OR Apache-2.0` | transitive | all three |
+| `lru-slab` | 0.1.3 | `MIT OR Apache-2.0 OR Zlib` | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `matchit` | 0.8.4 | `MIT AND BSD-3-Clause` | transitive | all three |
 | `memchr` | 2.8.4 | `Unlicense OR MIT` | transitive | all three |
 | `mime` | 0.3.18 | `MIT OR Apache-2.0` | transitive | all three |
 | `mio` | 1.2.6 | `MIT` | transitive | all three |
 | `num-conv` | 0.2.2 | `MIT OR Apache-2.0` | transitive | all three |
+| `once_cell` | 1.21.4 | `MIT OR Apache-2.0` | transitive | `https` builds only (Windows checked) |
+| `openssl-probe` | 0.2.2 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `percent-encoding` | 2.3.2 | `MIT OR Apache-2.0` | transitive | all three |
 | `pin-project-lite` | 0.2.19 | `Apache-2.0 OR MIT` | transitive | all three |
+| `pkg-config` | 0.3.34 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `potential_utf` | 0.1.6 | `Unicode-3.0` | transitive | all three |
 | `powerfmt` | 0.2.1 | `MIT OR Apache-2.0` | transitive | all three |
 | `proc-macro2` | 1.0.107 | `MIT OR Apache-2.0` | transitive | all three |
+| `quinn` | 0.11.12 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `quinn-proto` | 0.11.19 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `quinn-udp` | 0.5.16 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `quote` | 1.0.47 | `MIT OR Apache-2.0` | transitive | all three |
 | `r-efi` | 7.2.0 | `MIT OR Apache-2.0 OR LGPL-2.1-or-later` | transitive | none (WebAssembly or UEFI targets only) |
+| `rand` | 0.10.5 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `rand_core` | 0.10.1 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `rand_pcg` | 0.10.3 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `reqwest` | 0.13.5 | `MIT OR Apache-2.0` | direct: `briven-runner` | all three |
+| `ring` | 0.17.14 | `Apache-2.0 AND ISC` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `rustc_version` | 0.4.1 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `rustc-hash` | 2.1.5 | `Apache-2.0 OR MIT` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `rustls` | 0.23.49 | `Apache-2.0 OR ISC OR MIT` | transitive | `https` builds only (Windows checked) |
+| `rustls-native-certs` | 0.8.5 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `rustls-pki-types` | 1.16.0 | `MIT OR Apache-2.0` | transitive | `https` builds only (Windows checked) |
+| `rustls-platform-verifier` | 0.7.1 | `MIT OR Apache-2.0` | transitive | `https` builds only (Windows checked) |
+| `rustls-platform-verifier-android` | 0.2.0 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `rustls-webpki` | 0.103.17 | `ISC` | transitive | `https` builds only (Windows checked) |
 | `rustversion` | 1.0.23 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |
+| `schannel` | 0.1.31 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `security-framework` | 3.7.0 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `security-framework-sys` | 2.17.0 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `semver` | 1.0.28 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `serde` | 1.0.230 | `MIT OR Apache-2.0` | direct: `briven-contract`, `briven-mock`, `briven-runner` | all three |
 | `serde_core` | 1.0.230 | `MIT OR Apache-2.0` | transitive | all three |
 | `serde_derive` | 1.0.230 | `MIT OR Apache-2.0` | transitive | all three |
-| `serde_json` | 1.0.157 | `MIT OR Apache-2.0` | direct: `briven`, `briven-contract`, `briven-mock`, `briven-runner` | all three |
+| `serde_json` | 1.0.157 | `MIT OR Apache-2.0` | direct: `briven-contract`, `briven-mock`, `briven-runner`, `briven` | all three |
 | `serde_path_to_error` | 0.1.20 | `MIT OR Apache-2.0` | transitive | all three |
 | `sha2` | 0.11.3 | `MIT OR Apache-2.0` | direct: `briven-runner` | all three |
-| `signal-hook-registry` | 1.4.9 | `MIT OR Apache-2.0` | transitive | Linux, macOS only |
+| `shlex` | 2.0.1 | `MIT OR Apache-2.0` | transitive | `https` builds only, at build time (Windows checked) |
+| `signal-hook-registry` | 1.4.9 | `MIT OR Apache-2.0` | transitive | Linux and macOS only |
+| `simd_cesu8` | 1.2.1 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `simdutf8` | 0.1.5 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `slab` | 0.4.12 | `MIT` | transitive | all three |
 | `smallvec` | 1.16.6 | `MIT OR Apache-2.0` | transitive | all three |
 | `socket2` | 0.6.7 | `MIT OR Apache-2.0` | transitive | all three |
 | `stable_deref_trait` | 1.2.1 | `MIT OR Apache-2.0` | transitive | all three |
+| `subtle` | 2.6.1 | `BSD-3-Clause` | transitive | `https` builds only (Windows checked) |
+| `syn` | 2.0.119 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `syn` | 3.0.10 | `MIT OR Apache-2.0` | transitive | all three |
 | `sync_wrapper` | 1.0.3 | `Apache-2.0` | transitive | all three |
 | `synstructure` | 0.14.0 | `MIT` | transitive | all three |
+| `thiserror` | 2.0.21 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `thiserror-impl` | 2.0.21 | `MIT OR Apache-2.0` | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `time` | 0.3.55 | `MIT OR Apache-2.0` | direct: `briven-runner` | all three |
 | `time-core` | 0.1.9 | `MIT OR Apache-2.0` | transitive | all three |
 | `time-macros` | 0.2.32 | `MIT OR Apache-2.0` | transitive | all three |
 | `tinystr` | 0.8.5 | `Unicode-3.0` | transitive | all three |
-| `tokio` | 1.54.2 | `MIT` | direct: `briven`, `briven-mock`, `briven-runner`, `briven-runner` (dev) | all three |
+| `tinyvec` | 1.13.3 | `Zlib OR Apache-2.0 OR MIT` | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `tokio` | 1.54.2 | `MIT` | direct: `briven-mock`, `briven-runner`, `briven-runner` (dev), `briven` | all three |
 | `tokio-macros` | 2.7.2 | `MIT` | transitive | all three |
+| `tokio-rustls` | 0.26.6 | `MIT OR Apache-2.0` | transitive | `https` builds only (Windows checked) |
 | `tower` | 0.5.3 | `MIT` | transitive | all three |
 | `tower-http` | 0.6.11 | `MIT` | transitive | all three |
 | `tower-layer` | 0.3.3 | `MIT` | transitive | all three |
@@ -165,6 +260,7 @@ Separate decisions that a license does not settle:
 | `try-lock` | 0.2.5 | `MIT` | transitive | all three |
 | `typenum` | 1.20.1 | `MIT OR Apache-2.0` | transitive | all three |
 | `unicode-ident` | 1.0.27 | `(MIT OR Apache-2.0) AND Unicode-3.0` | transitive | all three |
+| `untrusted` | 0.9.0 | `ISC` | transitive | `https` builds only (Windows checked) |
 | `url` | 2.5.9 | `MIT OR Apache-2.0` | transitive | all three |
 | `utf_types` | 1.0.0 | `Apache-2.0 OR MIT` | transitive | all three |
 | `utf8_iter` | 1.1.0 | `Apache-2.0 OR MIT` | transitive | all three |
@@ -177,13 +273,27 @@ Separate decisions that a license does not settle:
 | `wasm-bindgen-macro-support` | 0.2.130 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |
 | `wasm-bindgen-shared` | 0.2.130 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |
 | `web-sys` | 0.3.107 | `MIT OR Apache-2.0` | transitive | none (WebAssembly or UEFI targets only) |
+| `web-time` | 1.1.0 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `webpki-root-certs` | 1.0.12 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_aarch64_gnullvm` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_aarch64_msvc` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_i686_gnu` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_i686_gnullvm` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_i686_msvc` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_x86_64_gnu` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_x86_64_gnullvm` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows_x86_64_msvc` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
+| `windows-link` | 0.100.0 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `windows-link` | 0.2.1 | `MIT OR Apache-2.0` | transitive | Windows only |
+| `windows-sys` | 0.52.0 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `windows-sys` | 0.61.2 | `MIT OR Apache-2.0` | transitive | Windows only |
+| `windows-targets` | 0.52.6 | not read (crate not in the local Cargo cache) | transitive | not on Windows; Linux and macOS `https` builds not determined |
 | `writeable` | 0.6.4 | `Unicode-3.0` | transitive | all three |
 | `yoke` | 0.8.4 | `Unicode-3.0` | transitive | all three |
 | `yoke-derive` | 0.8.4 | `Unicode-3.0` | transitive | all three |
 | `zerofrom` | 0.1.8 | `Unicode-3.0` | transitive | all three |
 | `zerofrom-derive` | 0.1.8 | `Unicode-3.0` | transitive | all three |
+| `zeroize` | 1.9.2 | `Apache-2.0 OR MIT` | transitive | `https` builds only (Windows checked) |
 | `zerotrie` | 0.2.5 | `Unicode-3.0` | transitive | all three |
 | `zerovec` | 0.11.9 | `Unicode-3.0` | transitive | all three |
 | `zerovec-derive` | 0.11.7 | `Unicode-3.0` | transitive | all three |

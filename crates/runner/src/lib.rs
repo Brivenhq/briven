@@ -1,7 +1,12 @@
 //! Workflow runner for Briven.
 //!
 //! Loading is bounded and offline. Execution uses an injectable transport
-//! after the entire contract and literal loopback origin have been validated.
+//! after the entire contract and its destination have been validated. The
+//! destination is a literal loopback origin unless a format v2 contract
+//! declares one remote host and the caller confirms it; see [`Options`].
+//!
+//! A contract's secret is a reference to an environment variable. It is read
+//! last, checked, and handed only to the transport; see [`secret`].
 //!
 //! Before any file is opened, contract paths that name a Windows network,
 //! device or verbatim location are rejected as unreadable. See
@@ -9,16 +14,19 @@
 //! asks the operating system to contact a share or open a device by path.
 
 mod execution;
+pub mod remote;
+pub mod request;
 pub mod result;
+pub mod secret;
 pub mod transport;
-pub use execution::{run, run_file};
+pub use execution::{run, run_file, run_file_with, run_with, Options, REMOTE_REQUEST_INTERVAL};
 
 use std::fmt;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 
-use briven_contract::{format_label, parse_contract};
+use briven_contract::{format_label, parse_versioned};
 
 pub use briven_contract::validation::MAX_CONTRACT_BYTES;
 pub use briven_contract::{Contract, Issue, IssueKind, ValidationError};
@@ -191,9 +199,10 @@ pub fn read_bounded<R: Read>(reader: R) -> io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-/// Validates contract bytes completely. Performs no I/O.
+/// Validates contract bytes completely, in format v1 or v2 as the contract's
+/// `version` says. Performs no I/O and reads no environment variable.
 pub fn validate_bytes(bytes: &[u8]) -> Result<Contract, ValidationError> {
-    parse_contract(bytes)
+    parse_versioned(bytes)
 }
 
 fn open_file(path: &Path) -> io::Result<File> {

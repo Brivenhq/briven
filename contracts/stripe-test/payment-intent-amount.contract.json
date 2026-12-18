@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "id": "stripe-payment-intent-amount",
+  "target": "remote",
+  "allow_hosts": ["api.stripe.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}},
+  "steps": [
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/v1/payment_intents",
+      "form": [
+        {"name": "amount", "value": "2000"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven contract check: amount integrity"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "payment_intent"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2000},
+        {"op": "json_equals", "pointer": "/currency", "expected": "usd"}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/v1/payment_intents/{id}",
+      "path_params": [
+        {"name": "id", "from": {"step": "create", "pointer": "/id"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "create", "pointer": "/id"}},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2000},
+        {"op": "json_equals_capture", "pointer": "/amount",
+         "from": {"step": "create", "pointer": "/amount"}},
+        {"op": "json_equals_capture", "pointer": "/currency",
+         "from": {"step": "create", "pointer": "/currency"}}
+      ]
+    }
+  ]
+}

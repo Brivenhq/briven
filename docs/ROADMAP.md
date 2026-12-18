@@ -2,7 +2,9 @@
 Version 0.1 | 2026-12-15
 
 ## Status (2026-12-17)
-M0 and M1 accepted. M2 accepted by the founder at local commit 35ece6d. M3 developer preview engineering committed locally at 229fae7 and awaiting founder review. A founder-authorized demo scenario pack (idempotency scenario, pagination design, LF-pinned contracts) followed at 4a9a94d. The project was then renamed from Invariant to Plumb (ADR 0007), and the repository was prepared for publication: license `MIT OR Apache-2.0`, security policy and contributing guide (ADR 0008). It was later renamed from Plumb to Briven (ADR 0009). Pushed, private, to `brivenhq/briven`; not public. M4–M6 not started.
+M0 and M1 accepted. M2 accepted by the founder at local commit 35ece6d. M3 developer preview engineering committed locally at 229fae7 and awaiting founder review. A founder-authorized demo scenario pack (idempotency scenario, pagination design, LF-pinned contracts) followed at 4a9a94d. The project was then renamed from Invariant to Plumb (ADR 0007), and the repository was prepared for publication: license `MIT OR Apache-2.0`, security policy and contributing guide (ADR 0008). It was later renamed from Plumb to Briven (ADR 0009). Pushed, private, to `brivenhq/briven`; not public. M5–M6 not started.
+
+On 2026-12-17 the founder authorized part of M4 ahead of its gate (ADR 0010): contract format v2, an opt-in remote HTTPS transport and a first contract pack for Stripe test mode, committed locally and not pushed. This is engineering only. The M3 gate is still unmet, so nothing here is evidence of demand. Still open from M4: the pack has not been run against Stripe (the founder runs it with their own test key), the HTTPS build has not been compiled on the verification machine, provider terms have not been checked, and test cleanup is not modeled.
 
 Work in bounded milestones; the founder reviews each gate. Dates are target windows, not guarantees. AI can implement code rapidly but cannot substitute for market evidence or independent security review. Budget figures are planning caps, excluding founder labor and existing AI subscriptions.
 
@@ -20,6 +22,8 @@ Package local preview; README quickstart with two terminals, example contract, s
 Gate: at least five independently report recurring costly issues; three agree to test; at least one credible differentiation beyond regular multistep checks. Otherwise pause cloud work and refine the wedge or abandon the thesis. Local preview can still be useful learning work.
 
 ## M4 — Authorized sandbox adapter (days 31–45, conditional)
+Partly started early by founder decision; see Status and ADR 0010. The generic format v2 with one confirmed host per contract stands in for the adapter described here. The gate below is unchanged and not yet met.
+
 Choose provider from interview evidence; Stripe sandbox is one candidate. Verify terms, use only test-mode access with adult help where required, choose fixed operations and allowlisted destinations, explicit test setup/cleanup, no live writes. Add documented error classes and compare behavior across authorized test environments. Security review before any remote execution. Gate: reproducible meaningful behavior checks, safe test lifecycle, no sensitive evidence, no unsupported provider-wide claims. If sandboxes cannot model the reported failure, reconsider approach.
 
 ## M5 — Private hosted alpha (days 46–75, conditional)

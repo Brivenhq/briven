@@ -1,11 +1,16 @@
-//! Contract format v1 for Briven.
+//! Contract formats v1 and v2 for Briven.
 //!
-//! This crate implements the M1 contract semantics from `docs/SPEC.md`:
+//! This crate implements the contract semantics from `docs/SPEC.md`:
 //!
 //! - [`validation`]: bounded, strict parsing of contract JSON into typed,
 //!   validated [`Contract`] values with sanitized [`ValidationError`]s.
+//!   [`parse_contract`] accepts format v1 only; [`parse_versioned`] accepts
+//!   v1 and v2.
+//! - [`v2`]: the format v2 grammar: headers, query parameters, form bodies,
+//!   an environment-backed credential, captured values in requests, cursor
+//!   pagination and the `remote` target.
 //! - [`pointer`]: RFC 6901 JSON Pointer syntax and resolution.
-//! - [`assertions`]: pure evaluation of the four v1 assertion operators.
+//! - [`assertions`]: pure evaluation of the assertion operators.
 //!
 //! The crate performs no I/O, network access or code execution. Transport and
 //! workflow execution belong to the `briven-runner` crate (implemented in M2).
@@ -32,16 +37,26 @@
 
 pub mod assertions;
 pub mod pointer;
+pub mod v2;
 pub mod validation;
 
 pub use pointer::JsonPointer;
-pub use validation::{parse_contract, Contract, Issue, IssueKind, ValidationError};
+pub use validation::{
+    parse_contract, parse_versioned, Contract, Issue, IssueKind, ValidationError,
+};
 
-/// The only contract format version defined by SPEC v0.1.
+/// The contract format version defined by SPEC v0.1, and the only one
+/// [`parse_contract`] accepts.
 pub const FORMAT_VERSION: u32 = 1;
 
-/// The only target name accepted by v0.1 contracts.
+/// Contract format v2, accepted by [`parse_versioned`].
+pub const FORMAT_VERSION_2: u32 = 2;
+
+/// The only target name accepted by v1 contracts: a loopback demo service.
 pub const LOCAL_DEMO_TARGET: &str = "local-demo";
+
+/// The v2 target name for one HTTPS host declared in `allow_hosts`.
+pub const REMOTE_TARGET: &str = "remote";
 
 /// Human-readable label for the supported contract format, e.g. `contract format v1`.
 pub fn format_label() -> String {

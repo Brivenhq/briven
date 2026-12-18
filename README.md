@@ -2,9 +2,11 @@
 
 Formerly Plumb (and before that, Invariant). See [ADR 0009](docs/decisions/0009-rename-to-briven.md). Website: [briven.dev](https://briven.dev).
 
-Briven checks a local API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
+Briven checks an API against an explicit JSON contract. The demo catches a changed invoice amount even though both requests still return HTTP 200 with the same JSON shape. See [SPEC](docs/SPEC.md) and [ROADMAP](docs/ROADMAP.md).
 
-**M3 developer preview.** Local only. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published; you install from a checkout.
+**Developer preview. Local by default.** Out of the box, Briven talks only to a loopback port. Use fake data and trusted local services. The demo performs a real POST to a loopback port. It provides no evidence about any external provider. No crate is published; you install from a checkout.
+
+Contract format v2 can also check a real API in its sandbox or test mode over HTTPS, with a key taken from an environment variable. That path is opt-in at build time and on the command line, and it has not yet been run against a real API. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
 
 ## Quickstart: catch the 1000 vs 1001 regression
 
@@ -97,9 +99,11 @@ Each scenario is one example contract and one mock mode that breaks exactly what
 | --- | --- | --- | --- | --- |
 | Amount changes on read | `examples/invoice.contract.json` | `--mode healthy`: exit 0 | `--mode regression`: exit 1 | Retrieval returns 1001 for an invoice created with 1000 (`json_equals_capture "/amount_minor"`). |
 | Idempotent replay | `examples/payment-idempotency.contract.json` | `--mode healthy`: exit 0 | `--mode duplicate-replay`: exit 1 | Replaying a POST with the same idempotency key creates a second payment instead of returning the first (`json_equals_capture "/id"`). See [docs/scenarios/idempotency.md](docs/scenarios/idempotency.md). |
-| Duplicate or missing items across pages | design only | | | Needs one new operator. See [docs/scenarios/pagination.md](docs/scenarios/pagination.md). Not implemented. |
+| Duplicate or missing items across pages | `contracts/stripe-test/invoice-item-pagination.contract.json` (format v2) | `--mode stripe`: exit 0 | `--mode stripe-page-overlap` or `--mode stripe-page-gap`: exit 1 | Following the cursor returns one item on two pages, or leaves one item on no page (`json_items_unique "/data"`). See [docs/scenarios/pagination.md](docs/scenarios/pagination.md). |
 
-Each contract passes against the other scenario's regressed mode, because it checks only its own scenario. A test (`crates/cli/tests/demo.rs`) runs every contract against every mode and asserts this.
+Each contract passes against the other scenario's regressed mode, because it checks only its own scenario. A test (`crates/cli/tests/demo.rs`) runs both example contracts against every v1 mode and asserts this.
+
+The pagination scenario is one of four format v2 contracts in the Stripe test-mode pack, which has its own mock modes. `crates/cli/tests/v2.rs` runs every pack contract against every Stripe-shaped mode and asserts that each fault fails exactly one contract. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
 
 To try the idempotency scenario by hand, follow the quickstart with `examples/payment-idempotency.contract.json` and `--mode duplicate-replay` instead.
 
@@ -111,6 +115,12 @@ To try the idempotency scenario by hand, follow the quickstart with `examples/pa
 - for each scenario, start the mock on a free port in healthy mode and then in the regressed mode, run the scenario's contract against each, and stop the mock;
 - print the results side by side.
 
+There are seven scenarios: the two above, and the four contracts of the Stripe test-mode pack against the local Stripe-shaped mock. The pagination contract runs twice, once against a repeated item and once against a dropped one. Nothing contacts Stripe or any other remote host.
+
+The pack's runs use a fake key that the scripts set for the `briven` process only. If your shell already has a key in `STRIPE_TEST_KEY`, the scripts do not use it and do not print it; `crates/cli/tests/scripts.rs` runs the script of the platform with such a key planted and checks both. The mock processes and the two v1 runs still inherit your environment. None of them reads the variable.
+
+The scripts run the binaries from Cargo's target directory: `CARGO_TARGET_DIR` when it is set, `target/` otherwise.
+
 They exit 0 only if every healthy run exits 0 and every regressed run exits 1.
 
 ```powershell
@@ -121,49 +131,187 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demo.ps1
 RUSTUP_TOOLCHAIN=1.100.1 bash scripts/demo.sh   # on Windows Git Bash, omit RUSTUP_TOOLCHAIN
 ```
 
-Actual output of `scripts/demo.ps1 -NoBuild` on Windows (the ports are chosen by the system):
+Excerpts of the actual output of `scripts/demo.ps1 -NoBuild` on Windows, 2026-12-17 (the ports are chosen by the system). The first scenario, the two pagination scenarios (without the second one's healthy run, which repeats the first) and the closing table are shown; the other four scenarios print in the same form.
 
 ```text
 #### scenario: amount changes on read (examples/invoice.contract.json)
 
-== healthy: briven-mock at http://127.0.0.1:61686
-> briven run examples/invoice.contract.json --base-url http://127.0.0.1:61686
+== healthy: briven-mock at http://127.0.0.1:49567
+> briven run examples/invoice.contract.json --base-url http://127.0.0.1:49567
 create: passed
 retrieve: passed
 run: passed in 3 ms
 exit code: 0
 
-== regression: briven-mock at http://127.0.0.1:61689
-> briven run examples/invoice.contract.json --base-url http://127.0.0.1:61689
+== regression: briven-mock at http://127.0.0.1:49570
+> briven run examples/invoice.contract.json --base-url http://127.0.0.1:49570
 create: passed
 retrieve: assertion_failed
   json_equals_capture "/amount_minor": value differs from the expected value
 run: assertion_failed in 3 ms
 exit code: 1
+```
 
-#### scenario: idempotent replay (examples/payment-idempotency.contract.json)
+```text
+#### scenario: stripe list uniqueness (contracts/stripe-test/invoice-item-pagination.contract.json)
 
-== healthy: briven-mock at http://127.0.0.1:61692
-> briven run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:61692
-create: passed
-replay: passed
-run: passed in 2 ms
+== stripe: briven-mock at http://127.0.0.1:49609
+> briven run contracts/stripe-test/invoice-item-pagination.contract.json --base-url http://127.0.0.1:49609 --allow-env STRIPE_TEST_KEY
+customer: passed
+item-a: passed
+item-b: passed
+item-c: passed
+one-page: passed
+paged: passed (2 pages)
+run: passed in 6 ms
 exit code: 0
 
-== duplicate-replay: briven-mock at http://127.0.0.1:61695
-> briven run examples/payment-idempotency.contract.json --base-url http://127.0.0.1:61695
-create: passed
-replay: assertion_failed
-  json_equals_capture "/id": value differs from the expected value
-run: assertion_failed in 3 ms
+== stripe-page-overlap: briven-mock at http://127.0.0.1:49617
+> briven run contracts/stripe-test/invoice-item-pagination.contract.json --base-url http://127.0.0.1:49617 --allow-env STRIPE_TEST_KEY
+customer: passed
+item-a: passed
+item-b: passed
+item-c: passed
+one-page: passed
+paged: assertion_failed (2 pages)
+  json_items_unique "/data": an item appears more than once
+run: assertion_failed in 7 ms
 exit code: 1
+```
 
+The same contract against a mock that drops an item instead of repeating one:
+
+```text
+== stripe-page-gap: briven-mock at http://127.0.0.1:53125
+> briven run contracts/stripe-test/invoice-item-pagination.contract.json --base-url http://127.0.0.1:53125 --allow-env STRIPE_TEST_KEY
+customer: passed
+item-a: passed
+item-b: passed
+item-c: passed
+one-page: passed
+paged: assertion_failed (2 pages)
+  json_items_unique "/data": item count differs from the expected count
+run: assertion_failed in 6 ms
+exit code: 1
+```
+
+```text
 == side by side (expected: healthy exit 0, regressed exit 1)
-scenario                 healthy   regressed (mock mode)            verdict
-amount changes on read   exit 0    exit 1 (regression)              as expected
-idempotent replay        exit 0    exit 1 (duplicate-replay)        as expected
+scenario                  healthy   regressed (mock mode)                  verdict
+amount changes on read    exit 0    exit 1 (regression)                    as expected
+idempotent replay         exit 0    exit 1 (duplicate-replay)              as expected
+stripe amount integrity   exit 0    exit 1 (stripe-amount-drift)           as expected
+stripe idempotent replay  exit 0    exit 1 (stripe-replay-duplicates)      as expected
+stripe list uniqueness    exit 0    exit 1 (stripe-page-overlap)           as expected
+stripe list completeness  exit 0    exit 1 (stripe-page-gap)               as expected
+stripe invoice total      exit 0    exit 1 (stripe-invoice-total-drift)    as expected
 demo passed: every scenario passes when healthy and is caught when regressed
 ```
+
+## Real APIs in test mode (contract format v2)
+
+Contract format v2 adds what a real API needs: request headers and query strings, form bodies, a bearer token, values captured from one response and used in the next request, cursor pagination, and the `json_items_unique` operator. Format v1 contracts are unaffected. [Contract format v2 (summary)](#contract-format-v2-summary) lists the fields, and [ADR 0010](docs/decisions/0010-contract-v2-remote.md) explains the choices.
+
+**Status.** Everything in this section is tested on loopback only: with fake transports, real local sockets and a Stripe-shaped mock. Nothing has been run against a real API yet. The HTTPS code has never been compiled on the verification machine, because that build needs a C compiler and the machine has none. Treat the first real run as an experiment.
+
+### What has to be true before a request leaves your machine
+
+1. The binary was built with `--features https`. The default build contains no TLS code and refuses every remote run.
+2. The contract says `"target": "remote"` and names exactly one host in `allow_hosts`.
+3. You pass `--allow-host` with that same host.
+4. If the contract has `auth`, you pass `--allow-env` with the name of the variable it reads.
+
+Each of the two options is given once, so one run confirms one host and one variable. If anything is missing, the run ends with exit 2 and a fixed reason, before any request and before the variable is read.
+
+`briven validate <file>` shows what you would be confirming, without making a request or reading the variable: the host, the variable's name, the headers the contract may set, the most requests it can send, and each step's method and path. It does not show header, query or body values; read the contract for those.
+
+```powershell
+briven validate contracts/stripe-test/payment-intent-idempotency.contract.json
+```
+
+```text
+valid: contract `stripe-payment-intent-idempotency` with 3 step(s)
+  format: v2
+  target: remote, https://api.stripe.com (a run needs --allow-host api.stripe.com)
+  secret: bearer token from environment variable STRIPE_TEST_KEY (a run needs --allow-env STRIPE_TEST_KEY)
+  headers: idempotency-key
+  requests: at most 3
+  steps:
+    first: POST /v1/payment_intents
+    replay: POST /v1/payment_intents
+    retrieve: GET /v1/payment_intents/{id}
+```
+
+A remote run is then bounded:
+
+- HTTPS on port 443 to that one host, with certificate verification always on. No option turns it off.
+- No redirects, no proxies (proxy environment variables are ignored) and no retries.
+- 5 seconds per request, 30 seconds per run, at most 50 requests per run, at least 250 ms between requests, and 256 KiB per response.
+- A DNS answer that is not a public address (loopback, private, link-local and similar) is refused, so a host name cannot steer the run into your local network.
+
+### Secrets
+
+A contract never contains a secret. It names an environment variable:
+
+```json
+"auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}}
+```
+
+- The variable is read once, after every other check has passed, and only if you passed `--allow-env STRIPE_TEST_KEY`. A contract cannot make Briven read a variable you did not name.
+- The value is sent only as the `Authorization: Bearer` header. It is never logged and never part of a result or an error message, even when the API echoes it back: a result is built from fixed strings and names written in the contract, and has no field that response data could fill.
+- An API that echoes the key cannot get it sent on either. Before each request, Briven looks for the key in the request's path, query, headers and body, as it is, percent-encoded and JSON-escaped. If a captured value would put it there, the request is not sent and the run ends with `request would carry the secret outside the Authorization header` (exit 3). A key that comes back transformed in some other way, for example base64-encoded, is not recognized.
+- A key that is recognizably live is refused before any request: any value with a part `live`, `prod` or `production` between `_`, `-` or `.`, such as `sk_live_…`. Briven cannot recognize a live key from a provider that does not mark them, so using a test key remains your responsibility.
+- Stripe test keys and Stripe's host belong together. A contract for `api.stripe.com` accepts only `sk_test_…` and `rk_test_…`, also against a mock, and a key of that shape is refused by a contract for any other host. A contract you did not write cannot send your Stripe test key somewhere else, even if you confirm its host.
+- A contract with `auth` and `"target": "local-demo"` needs `--base-url`. A key is never sent to the default port, where any local program could be listening.
+- A contract whose text holds a Stripe key marker (`sk_live_`, `sk_test_`, `rk_live_`, `rk_test_`, `whsec_`) is invalid, wherever the marker is: a path, a name, a pointer, a value. A literal header, query, form or JSON body value that starts with `Bearer ` or `Basic ` is invalid too. This catches a pasted Stripe key or `Authorization` value. It is not a secret scanner, and it does not recognize other providers' keys.
+- The value stays in the process's memory and environment for the length of the run. Briven does not protect against other programs running as you.
+
+### The Stripe test-mode pack
+
+`contracts/stripe-test/` holds four contracts: create-then-retrieve amount integrity, `Idempotency-Key` replay, list pagination completeness and invoice total consistency. [contracts/stripe-test/README.md](contracts/stripe-test/README.md) describes them, the assumptions they make about Stripe, and what they leave behind in a test account. They were written from Stripe's public documentation and **have not been run against Stripe**.
+
+Against the local Stripe-shaped mock, in the default build. Start the mock in one terminal:
+
+```powershell
+briven-mock --mode stripe --port 8089
+```
+
+In another terminal (PowerShell; in bash use `export STRIPE_TEST_KEY=sk_test_mock_briven_local_only`). The key is a fake that only the mock accepts:
+
+```powershell
+$env:STRIPE_TEST_KEY = 'sk_test_mock_briven_local_only'
+briven run contracts/stripe-test/invoice-item-pagination.contract.json --base-url http://127.0.0.1:8089 --allow-env STRIPE_TEST_KEY; $LASTEXITCODE
+```
+
+```text
+customer: passed
+item-a: passed
+item-b: passed
+item-c: passed
+one-page: passed
+paged: passed (2 pages)
+run: passed in 7 ms
+0
+```
+
+Restart the mock with `--mode stripe-page-overlap` and the same command exits 1 with `json_items_unique "/data": an item appears more than once`. With `--mode stripe-page-gap` it exits 1 with `item count differs from the expected count`. The other fault modes are `stripe-amount-drift`, `stripe-replay-duplicates` and `stripe-invoice-total-drift`; each fault mode breaks exactly one contract of the pack.
+
+Against Stripe's test mode, with your own test key. This needs a C compiler on `PATH` for the one-time HTTPS build (see [Prerequisites](#prerequisites-windows)):
+
+```powershell
+cargo build --locked -p briven --features https
+$env:STRIPE_TEST_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Stripe test key' -AsSecureString)).Password
+.\target\debug\briven.exe run contracts\stripe-test\payment-intent-amount.contract.json --allow-host api.stripe.com --allow-env STRIPE_TEST_KEY; $LASTEXITCODE
+```
+
+```bash
+cargo build --locked -p briven --features https
+read -r -s -p 'Stripe test key: ' STRIPE_TEST_KEY && export STRIPE_TEST_KEY
+./target/debug/briven run contracts/stripe-test/payment-intent-amount.contract.json --allow-host api.stripe.com --allow-env STRIPE_TEST_KEY; echo $?
+```
+
+A remote run prints `remote host: api.stripe.com` as its first line. If the first step fails `status_is`, the key was probably rejected: Stripe's 401 is an ordinary response to Briven, which never prints status codes or error bodies.
+
 
 ## If something goes wrong
 
@@ -174,6 +322,17 @@ demo passed: every scenario passes when healthy and is caught when regressed
 | `run: invalid (invalid contract)`, exit 2 | Run `briven validate <file>` to list the issues. |
 | `run: invalid (forbidden origin)`, exit 2 | `--base-url` must be `http://127.0.0.1:<port>` or `http://[::1]:<port>`. Hostnames such as `localhost` are rejected. |
 | `error: local mock server failed`, exit 3 | The mock could not bind, usually because port 8089 is in use. Start the mock with another port, for example `--port 8090`, and pass `--base-url http://127.0.0.1:8090` to `briven run`. |
+| `run: invalid (remote host not confirmed)`, exit 2 | The contract's target is `remote`. Pass `--allow-host <host>` to reach the host it declares, or `--base-url` to use a local mock. |
+| `run: invalid (secret environment variable not confirmed)`, exit 2 | The contract reads a key from an environment variable. `briven validate <file>` shows its name. Pass `--allow-env <NAME>`. |
+| `run: invalid (secret environment variable not set)`, exit 2 | The confirmed variable is unset or empty in the shell that runs `briven`. |
+| `run: invalid (remote transport unavailable)`, exit 2 | The binary was built without HTTPS. Rebuild with `--features https`, or use `--base-url` with a local mock. |
+| `run: invalid (live credential refused)` or `(credential is not a test-mode key for this host)`, exit 2 | Briven sends test-mode keys only. For `api.stripe.com` the key must start with `sk_test_` or `rk_test_`. |
+| `run: invalid (credential is a test-mode key for another host)`, exit 2 | The variable holds a Stripe test key, and the contract does not declare `api.stripe.com`. Briven sends a Stripe key only to Stripe's host or to a mock standing in for it. |
+| `run: invalid (loopback origin not confirmed)`, exit 2 | The contract sends a key and its target is `local-demo`. Pass `--base-url` with the loopback origin that should receive it. |
+| `error: expected run <file> …` after repeating an option, exit 2 | Every option is given at most once. One run confirms one host and one variable. |
+| `run: execution_error (request would carry the secret outside the Authorization header)`, exit 3 | A response held the key, and a later step would have placed that value in its path, query or body. The request was not sent. The API or mock echoes credentials, or the contract captures the wrong field. |
+| The first step of a remote run fails `status_is`, exit 1 | Often a rejected key. The API's 401 or 403 is an ordinary response, and Briven never prints status codes or error bodies. Check the key and its permissions. |
+| `run: execution_error (page limit exceeded)` or `(pagination cursor unavailable)`, exit 3 | A paginated list could not be read to its end. Raise `max_pages` (at most 20), or check the `paginate` pointers against a real response. The pages that were read were checked, and nothing on them failed. |
 
 ## Workspace layout
 
@@ -186,7 +345,9 @@ demo passed: every scenario passes when healthy and is caught when regressed
 
 All packages are version `0.1.0`, edition 2021, `publish = false`, and use workspace resolver 2. The toolchain is pinned in `rust-toolchain.toml` to `1.100.1-x86_64-pc-windows-gnu`, with `rustfmt` and `clippy`.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
+`briven-runner` and `briven` have one optional cargo feature, `https`, which is off by default. It enables Reqwest's rustls support for remote runs and adds 18 crates to a Windows build, including the C library `aws-lc-sys`. Without it nothing in the build can open a TLS connection. `contracts/stripe-test/` holds the Stripe test-mode contract pack.
+
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [ADR 0010](docs/decisions/0010-contract-v2-remote.md) records contract format v2 and opt-in remote HTTPS. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
 
 Decisions:
 
@@ -205,6 +366,7 @@ rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --compo
 
 - Install x86_64 MinGW-w64 GNU binutils with both `dlltool.exe` and `as.exe` on PATH. MSYS2 UCRT64 binutils 2.47 was tested. The pinned Rust distribution alone lacked the assembler on the verified machine. Check with `Get-Command dlltool.exe, as.exe`. If they are unpacked in a folder rather than installed, add that folder to `PATH` for the session, for example `$env:PATH += ';C:\path\to\ucrt64\bin'`.
 - The first build needs the crates listed in `Cargo.lock`. Cargo downloads them from crates.io unless they are already in the local Cargo cache.
+- Only for `--features https` (remote runs): a C compiler on `PATH`, because that build compiles `aws-lc-sys`. For this toolchain that means MinGW-w64 GCC, for example the MSYS2 package `mingw-w64-ucrt-x86_64-gcc`; check with `Get-Command gcc.exe`. Depending on the version, `aws-lc-sys` may also ask for CMake or NASM; its error message says which. This build has not been made on the verification machine, which has no C compiler: there it stops with `failed to find tool "gcc.exe"`. The default build needs none of this.
 - Keep the checkout on a local drive letter such as `C:\`, not on a network share (`\\server\share`). Contract paths on a share are rejected by design, and a Windows CLI integration test fails with an explicit message if the repository is not on a drive letter.
 
 Run every command below from the repository root. The root contains `Cargo.toml` and `rust-toolchain.toml`.
@@ -231,7 +393,7 @@ cargo test --workspace --locked
 
 Each check exits with code 0 (`$LASTEXITCODE -eq 0`) when it succeeds.
 
-The workspace tests use fake responses and dynamic loopback ports. No test runs a nested `cargo build`. The CLI end-to-end test (`crates/cli/tests/demo.rs`) runs the real `briven` binary, which Cargo locates through `CARGO_BIN_EXE_briven`, against the mock fixture served in-process on a fresh port. The mock's own test (`crates/mock-api/tests/demo.rs`) runs the real `briven-mock` binary. The demo scripts and the CI demo job run both binaries together. The connection-failure test holds a bound, non-listening socket for its whole duration, so the refused port can never be reused by another process mid-test.
+The workspace tests use fake responses and dynamic loopback ports. No test runs a nested `cargo build`. The CLI end-to-end test (`crates/cli/tests/demo.rs`) runs the real `briven` binary, which Cargo locates through `CARGO_BIN_EXE_briven`, against the mock fixture served in-process on a fresh port. The mock's own test (`crates/mock-api/tests/demo.rs`) runs the real `briven-mock` binary. The demo scripts and the CI demo job run both binaries together, and `crates/cli/tests/scripts.rs` runs the platform's demo script with the binaries of the test run. That test needs `briven-mock` built next to `briven`, which `cargo test --workspace` does; `cargo test -p briven` in a clean checkout fails it with a message that says so. The connection-failure test holds a bound, non-listening socket for its whole duration, so the refused port can never be reused by another process mid-test.
 
 Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
 
@@ -239,6 +401,8 @@ The network and device path tests use no network:
 
 - Runner unit tests pass synthetic host-named paths (for example `\\server\share\contract.json`) through an injected opener that panics if it is ever called. This proves rejection happens before any open.
 - CLI integration tests use the real local example file with and without verbatim, device, NT-object and mixed-separator prefixes. Host-named shares appear only in synthetic runner tests.
+
+The format v2 suites (`crates/contract/tests/v2.rs`, `crates/runner/tests/v2.rs`, `crates/cli/tests/v2.rs` and `crates/mock-api/tests/stripe.rs`) follow the same rules. They plant a fake key in the environment of every run and assert that it appears in no output: on passing runs, assertion failures, every rejection, every transport failure, and against a local server that echoes the key back. The key is searched for whole, in every eight-character piece, and in hex, decimal and base64 forms, and the search is itself tested against outputs that do hold it. Because a search cannot find what it does not expect, the CLI suite also checks the shape of every result: a JSON result may hold only the documented fields, with values that are fixed strings, names from the contract, a UUID, a timestamp, a hash or a count, and every text line must be one of the documented lines. The suites also assert that a rejected run sends nothing and reads no variable, that redirects are never followed, that an echoed key is not sent on in a later request, that a run leaves no file behind, and that the mock returns and prints no part of a key it was given. No test contacts a remote host. In a build with the `https` feature, the tests that would do so skip themselves, so the TLS handshake itself has no automated test.
 
 The CLI suite also verifies exit 3 when a closed output pipe prevents writing either a valid result or an invalid contract diagnostic. Local verification is separate from hosted CI. The local handoff is in `.invariant-agents/handoff-2026-12-16.md` on the audited checkout.
 
@@ -328,20 +492,23 @@ The check is lexical only. It cannot detect mapped drives, `subst` drives, symbo
 
 ```text
 briven run <contract.json> [--base-url <loopback-origin>] [--format text|json]
+                           [--allow-host <host>] [--allow-env <NAME>]
 ```
 
-The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB. A response that arrives within the limits is always evaluated, so an assertion failure is reported as exit 1 even if the 30-second limit passes during evaluation. The mock binds 127.0.0.1 only. `--port 0` selects an available port and the mock prints the chosen origin. Modes are `healthy`, `regression` (invoice retrieval adds one minor unit) and `duplicate-replay` (a payment replay with the same idempotency key creates a new payment). A POST to `/invoices` replaces the single in-memory invoice. `/payments` remembers the most recent idempotency key.
+Every option is given at most once; repeating one is a usage error. `--allow-host` and `--allow-env` apply to format v2 contracts. `--allow-host <host>` confirms the HTTPS host a `remote` contract declares; it is rejected for a `local-demo` or v1 contract and together with `--base-url`. For a `remote` contract, `--base-url` alone runs it against a local mock instead. `--allow-env <NAME>` confirms the environment variable a contract's `auth` reads; no other variable is ever read. A contract with `auth` runs only when the option names exactly its variable. For a contract without `auth`, a well-formed name changes nothing. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
+
+The default origin is `http://127.0.0.1:8089`. Supply only `http://127.0.0.1:<port>` or `http://[::1]:<port>` with port 1–65535, without a trailing slash. Hostnames, proxy settings, credentials, redirects and retries are unsupported. A redirect is evaluated as the original response. The request limit is 5 seconds including streaming, the workflow limit is 30 seconds and each response is capped at 256 KiB. A response that arrives within the limits is always evaluated, so an assertion failure is reported as exit 1 even if the 30-second limit passes during evaluation. The mock binds 127.0.0.1 only. `--port 0` selects an available port and the mock prints the chosen origin. Modes are `healthy`, `regression` (invoice retrieval adds one minor unit) and `duplicate-replay` (a payment replay with the same idempotency key creates a new payment). A POST to `/invoices` replaces the single in-memory invoice. `/payments` remembers the most recent idempotency key. The Stripe-shaped modes `stripe`, `stripe-amount-drift`, `stripe-replay-duplicates`, `stripe-page-overlap`, `stripe-page-gap` and `stripe-invoice-total-drift` serve a separate set of routes for the Stripe pack. They require a bearer token that starts with `sk_test_` or `rk_test_`, never return or print the `Authorization` value, and keep at most 512 objects of each kind in memory. They do return fields that a request set, such as a description, as Stripe's documented responses do. They imitate documented response shapes; they are not Stripe.
 
 | Exit | Meaning |
 | --- | --- |
 | 0 | Help, version, valid contract or passed run |
 | 1 | Assertion failure |
-| 2 | Usage, invalid origin or invalid/unreadable input |
+| 2 | Usage, invalid origin or invalid/unreadable input, or a refused host, variable or credential |
 | 3 | Execution error, cancellation during execution, server or output failure |
 
-Text is the default output. With `--format json`, a parsed run command emits a single JSON document on stdout, including for invalid input and execution errors. Parser usage errors go to stderr. [docs/result-format.md](docs/result-format.md) documents result v1 field by field, with the exit codes and the proposed stability promise. No response bodies, headers, actual values or expected values are included. IDs and pointers are visible, so never put sensitive information in them.
+Text is the default output. With `--format json`, a parsed run command emits a single JSON document on stdout, including for invalid input and execution errors. Parser usage errors go to stderr. [docs/result-format.md](docs/result-format.md) documents result v1 field by field, with the exit codes and the proposed stability promise. No response bodies, headers, actual values or expected values are included. IDs and pointers are visible, so never put sensitive information in them. The JSON document is ASCII: a pointer with other characters is written with `\uXXXX` escapes.
 
-For invalid input, the text output names the category without echoing the input: `contract file unreadable`, `invalid contract` or `forbidden origin`, followed by a fixed hint.
+For invalid input, the text output names the category without echoing the input: `contract file unreadable`, `invalid contract`, `forbidden origin` or one of the format v2 reasons listed in [docs/result-format.md](docs/result-format.md), followed by a fixed hint.
 
 Commands are case-sensitive. Unknown commands and options, including command names that are not valid Unicode, are rejected without being echoed.
 
@@ -381,6 +548,55 @@ JSON comparisons use `serde_json::Value` equality: structural and type-sensitive
 
 Only successful steps supply captures. Status-only assertions work even when the body is not JSON.
 
+## Contract format v2 (summary)
+
+SPEC section 3A is authoritative. ADR 0010 explains the choices. Everything in the v1 summary above still applies; a v2 contract starts with `"version": 2`, and a v1 contract cannot use any of the following.
+
+```json
+{
+  "version": 2,
+  "id": "orders-roundtrip",
+  "target": "remote",
+  "allow_hosts": ["api.example.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "EXAMPLE_TEST_KEY"}},
+  "allow_headers": ["Idempotency-Key"],
+  "steps": [
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/v1/orders",
+      "headers": [{"name": "Idempotency-Key", "value": "order-check-1"}],
+      "form": [{"name": "amount", "value": "1000"}],
+      "assertions": [{"op": "status_is", "expected": 200}, {"op": "json_exists", "pointer": "/id"}]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/v1/orders/{id}",
+      "path_params": [{"name": "id", "from": {"step": "create", "pointer": "/id"}}],
+      "query": [{"name": "expand", "value": "items"}],
+      "assertions": [
+        {"op": "json_equals_capture", "pointer": "/amount", "from": {"step": "create", "pointer": "/amount"}}
+      ]
+    }
+  ]
+}
+```
+
+(The example is illustrative. `api.example.com` is not a real API.)
+
+- **Target.** `local-demo`, or `remote` with exactly one host in `allow_hosts`: a lowercase DNS name with no scheme, port, path or IP address.
+- **`auth`.** Only `{"scheme": "bearer", "token": {"env": "NAME"}}`, with `NAME` matching `[A-Z][A-Z0-9_]{0,63}`.
+- **Headers.** A step's `headers` (at most 8 literal `{name, value}` pairs) may use only names listed in the contract's `allow_headers` (at most 8). These can never be set, listed or not: `Host`, `Content-Length`, `Content-Type`, `Connection`, `Keep-Alive`, `Proxy-Authenticate`, `Proxy-Authorization`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`, `Upgrade`, `Authorization`, `Cookie`, `Set-Cookie`, `Expect`, `Accept-Encoding`, `Content-Encoding`, `X-HTTP-Method-Override`, `X-HTTP-Method` and `X-Method-Override`.
+- **`query`** (at most 16) and **`form`** (at most 32, POST only, not together with `json`). Each entry is `{name, value}` or `{name, from: {step, pointer}}`.
+- **Path placeholders.** A whole path segment may be `{name}`, filled by a `path_params` entry (at most 4).
+- **`json_set`** (at most 8): `{pointer, from}` replaces an existing location in the `json` body with a captured value.
+- **Captured values in requests** come from earlier steps that passed. In a path, query or form they must be a non-empty string or an integer of at most 1024 bytes. They are percent-encoded, and `.` or `..` is refused as a path segment. There is no string interpolation: a captured value always replaces one whole value.
+- **`paginate`** (GET only): `cursor` is `{"pointer": "/next"}` or `{"last_item": {"items": "/data", "key": "/id"}}`; `cursor_param` names the query parameter that carries it; `has_more` optionally points to a boolean; `max_pages` is 1 to 20. A list that is not read to its end never passes: the pages that were read are still checked, a failure found on them is reported (exit 1), and otherwise the step is an execution error (exit 3). A paginated step cannot be a capture source, for a request or for an assertion.
+- **`json_items_unique`**: `pointer` (an array), `key` (a pointer into each item), optional `from` (up to 9 different arrays from earlier steps) and at most one of `expected_count` and `count_from`. On a paginated step it checks all pages as one list. [docs/scenarios/pagination.md](docs/scenarios/pagination.md) has the details.
+- **Request budget.** Each step counts as one request, or as `max_pages` if it paginates. A contract that could send more than 50 requests is invalid.
+- **Literal credentials.** `sk_live_`, `sk_test_`, `rk_live_`, `rk_test_` or `whsec_` anywhere in the contract's text makes it invalid, except in the name of the `auth` variable. So does a literal header, query, form or JSON body value that starts with `Bearer ` or `Basic `, which also refuses an ordinary phrase such as `Basic plan`.
+
 ## Troubleshooting
 
 | Symptom | Recovery |
@@ -405,6 +621,16 @@ Only successful steps supply captures. Status-only assertions work even when the
 - Dependency licenses are listed in [docs/licensing.md](docs/licensing.md) from Cargo metadata. Distributing prebuilt binaries would also need a third-party notices file, which does not exist yet.
 - `contract_sha256` hashes exact bytes. `.gitattributes` keeps JSON files under `examples/` and every `*.contract.json` file LF on all platforms, so the examples hash identically on Windows and Linux (`crates/runner/tests/examples.rs` checks this). A contract stored under another name can still be converted by Git and hash differently.
 - Linux is covered only by the CI demo job, which has not run yet. macOS is unverified.
+- Remote runs are unproven. The `https` build has not been compiled or run on the verification machine, and the Stripe pack has not been run against Stripe. Dependency licenses for that build were reviewed for Windows only ([docs/licensing.md](docs/licensing.md)).
+- Format v2 is deliberately narrow: GET and POST only, so a contract cannot delete what it creates; bearer tokens only; one host and one secret per contract; no arithmetic, numeric comparison or pattern matching; no assertions on response headers; no per-run unique values; at most 10 steps and 50 requests.
+- Live-key refusal recognizes marked keys such as `sk_live_…`. It cannot recognize a live key from a provider that does not mark them, or one written in a way the rule does not expect, such as `skLive…` or `prd_…`. For Stripe only the prefix is checked, not the rest of the key.
+- The check that keeps an echoed key out of later requests recognizes the key as it is, percent-encoded and JSON-escaped. It does not recognize a key that an API returns in another form.
+- A result says whether each check passed. A contract that compares a response value with a literal therefore learns whether they are equal, which lets a contract confirm a guess of a whole echoed value, never read a part of it.
+- Responses are held in memory until a step is evaluated. The bounds are 256 KiB per response, 20 pages per step and 50 requests per run; the security review measured a peak near 500 MB in a debug build for a list built to be as expensive as possible.
+- On Windows, environment variable names are not case-sensitive, so `--allow-env STRIPE_TEST_KEY` also reads a variable set as `stripe_test_key`.
+- `contract_sha256` is reported for any readable file, whether or not it is a contract. Do not pass `briven` a file that holds a short secret.
+- The remote resolver accepts only public addresses, so a host reachable only through NAT64 or a private network cannot be used as a remote target.
+- `briven --version` still says `contract format v1`, and packages are still `0.1.0`. Whether format v2 makes this 0.2.0 is undecided.
 
 - Local file loading assumes ordinary files on a trusted machine. Execution deadlines apply to the workflow after file loading. Hosted CI has not been verified.
 

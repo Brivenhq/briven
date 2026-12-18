@@ -1,10 +1,16 @@
-//! Strict, bounded parsing and validation of contract format v1.
+//! Strict, bounded parsing and validation of contract format v1, and the
+//! validated model shared with format v2.
 //!
 //! [`parse_contract`] accepts untrusted bytes and returns either a fully
 //! validated [`Contract`] or a [`ValidationError`] listing sanitized issues.
 //! Issue messages are fixed strings, and locations are built only from field
 //! names, array indexes or line and column numbers, so raw input is never
 //! echoed. Validation completes before any request could be made.
+//!
+//! [`parse_contract`] accepts format v1 only and is unchanged by v2.
+//! [`parse_versioned`] reads the `version` field and applies the v1 grammar
+//! here or the v2 grammar in [`crate::v2`]. Both produce the same [`Contract`]
+//! model; a v1 contract simply has none of the v2 request features.
 //!
 //! Every schema object (contract, step, assertion and capture source) must be a
 //! JSON object; positional arrays are rejected. Optional operator fields
@@ -25,7 +31,8 @@ use serde_json::error::Category;
 use serde_json::Value;
 
 use crate::pointer::JsonPointer;
-use crate::{FORMAT_VERSION, LOCAL_DEMO_TARGET};
+use crate::v2::{Auth, Header, ItemCount, JsonSet, Paginate, Param, Segment, Target};
+use crate::{FORMAT_VERSION, FORMAT_VERSION_2, LOCAL_DEMO_TARGET, REMOTE_TARGET};
 
 /// Maximum contract size in bytes (64 KiB).
 pub const MAX_CONTRACT_BYTES: usize = 64 * 1024;
@@ -40,11 +47,16 @@ pub const MAX_PATH_BYTES: usize = 1024;
 /// Maximum number of issues reported for one contract.
 pub const MAX_ISSUES: usize = 32;
 
-/// A validated v1 contract. Only [`parse_contract`] constructs it.
+/// A validated contract. Only [`parse_contract`] (format v1) and
+/// [`parse_versioned`] (format v1 or v2) construct it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Contract {
-    id: String,
-    steps: Vec<Step>,
+    pub(crate) version: u32,
+    pub(crate) id: String,
+    pub(crate) target: Target,
+    pub(crate) auth: Option<Auth>,
+    pub(crate) allow_headers: Vec<String>,
+    pub(crate) steps: Vec<Step>,
 }
 
 impl Contract {
@@ -53,30 +65,65 @@ impl Contract {
         &self.id
     }
 
-    /// The contract format version (always 1).
+    /// The contract format version: 1 or 2.
     pub fn version(&self) -> u32 {
-        FORMAT_VERSION
+        self.version
     }
 
-    /// The contract target (always `local-demo`).
+    /// The contract target: `local-demo`, or `remote` (format v2 only).
     pub fn target(&self) -> &'static str {
-        LOCAL_DEMO_TARGET
+        match self.target {
+            Target::LocalDemo => LOCAL_DEMO_TARGET,
+            Target::Remote { .. } => REMOTE_TARGET,
+        }
+    }
+
+    /// The single HTTPS host a `remote` contract declares in `allow_hosts`.
+    /// `None` for `local-demo` contracts, which includes every v1 contract.
+    pub fn remote_host(&self) -> Option<&str> {
+        match &self.target {
+            Target::LocalDemo => None,
+            Target::Remote { host } => Some(host),
+        }
+    }
+
+    /// The environment-backed bearer credential every request carries, if any.
+    /// The contract holds only the variable's name, never a value.
+    pub fn auth(&self) -> Option<&Auth> {
+        self.auth.as_ref()
+    }
+
+    /// Lowercase header names that steps may set. Empty for v1 contracts.
+    pub fn allow_headers(&self) -> &[String] {
+        &self.allow_headers
     }
 
     /// The steps, in execution order.
     pub fn steps(&self) -> &[Step] {
         &self.steps
     }
+
+    /// The most requests a run of this contract can send: one per step, or
+    /// `max_pages` for a paginated step.
+    pub fn max_requests(&self) -> usize {
+        self.steps.iter().map(Step::max_requests).sum()
+    }
 }
 
 /// A validated step.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Step {
-    id: String,
-    method: Method,
-    path: String,
-    json: Option<Value>,
-    assertions: Vec<Assertion>,
+    pub(crate) id: String,
+    pub(crate) method: Method,
+    pub(crate) path: String,
+    pub(crate) segments: Vec<Segment>,
+    pub(crate) headers: Vec<Header>,
+    pub(crate) query: Vec<Param>,
+    pub(crate) json: Option<Value>,
+    pub(crate) json_set: Vec<JsonSet>,
+    pub(crate) form: Option<Vec<Param>>,
+    pub(crate) paginate: Option<Paginate>,
+    pub(crate) assertions: Vec<Assertion>,
 }
 
 impl Step {
@@ -90,9 +137,29 @@ impl Step {
         self.method
     }
 
-    /// The literal relative request path.
+    /// The relative request path exactly as written in the contract. In
+    /// format v2 it may contain `{name}` placeholders; [`Step::segments`]
+    /// gives the parsed form.
     pub fn path(&self) -> &str {
         &self.path
+    }
+
+    /// The path split at `/`, after the leading one. Joining the segments
+    /// with `/` behind a leading `/` rebuilds the path. Every segment of a v1
+    /// step is literal.
+    pub fn segments(&self) -> &[Segment] {
+        &self.segments
+    }
+
+    /// Literal request headers. Names are lowercase and listed in the
+    /// contract's `allow_headers`. Always empty for v1 steps.
+    pub fn headers(&self) -> &[Header] {
+        &self.headers
+    }
+
+    /// Query parameters, in contract order. Always empty for v1 steps.
+    pub fn query(&self) -> &[Param] {
+        &self.query
     }
 
     /// The JSON request body; only POST steps may have one.
@@ -100,9 +167,52 @@ impl Step {
         self.json.as_ref()
     }
 
+    /// Locations in the JSON body that are overwritten with captured values
+    /// before the request is sent. Always empty for v1 steps.
+    pub fn json_set(&self) -> &[JsonSet] {
+        &self.json_set
+    }
+
+    /// The form-encoded request body; only POST steps may have one, and never
+    /// together with a JSON body. Always `None` for v1 steps.
+    pub fn form(&self) -> Option<&[Param]> {
+        self.form.as_deref()
+    }
+
+    /// Cursor pagination settings. Always `None` for v1 steps.
+    pub fn paginate(&self) -> Option<&Paginate> {
+        self.paginate.as_ref()
+    }
+
     /// The assertions, in evaluation order.
     pub fn assertions(&self) -> &[Assertion] {
         &self.assertions
+    }
+
+    /// The most requests this step can send.
+    pub fn max_requests(&self) -> usize {
+        self.paginate
+            .as_ref()
+            .map_or(1, |paginate| paginate.max_pages() as usize)
+    }
+
+    /// Whether this step reads a captured value of the step `id`, in an
+    /// assertion or in its request.
+    pub fn reads_capture_of(&self, id: &str) -> bool {
+        self.captures().any(|capture| capture.step == id)
+    }
+
+    /// Every capture this step reads: request inputs first, then assertions.
+    fn captures(&self) -> impl Iterator<Item = &Capture> {
+        let segments = self.segments.iter().filter_map(Segment::capture);
+        let params = self
+            .query
+            .iter()
+            .chain(self.form.iter().flatten())
+            .filter_map(Param::capture);
+        let json = self.json_set.iter().map(JsonSet::source);
+        let assertions = self.assertions.iter().flat_map(Assertion::captures);
+        segments.chain(params).chain(json).chain(assertions)
     }
 }
 
@@ -137,6 +247,16 @@ pub enum Assertion {
     JsonExists { pointer: JsonPointer },
     /// The value at `pointer` equals a value captured from an earlier step.
     JsonEqualsCapture { pointer: JsonPointer, from: Capture },
+    /// Format v2 only. The array at `pointer`, together with the arrays named
+    /// by `from` in earlier steps, holds items that are all distinct by
+    /// `key`. With `count`, the number of distinct items equals it. On a
+    /// paginated step the array of every page is included.
+    JsonItemsUnique {
+        pointer: JsonPointer,
+        key: JsonPointer,
+        from: Vec<Capture>,
+        count: Option<ItemCount>,
+    },
 }
 
 impl Assertion {
@@ -147,6 +267,7 @@ impl Assertion {
             Self::JsonEquals { .. } => "json_equals",
             Self::JsonExists { .. } => "json_exists",
             Self::JsonEqualsCapture { .. } => "json_equals_capture",
+            Self::JsonItemsUnique { .. } => "json_items_unique",
         }
     }
 
@@ -156,7 +277,23 @@ impl Assertion {
             Self::StatusIs { .. } => None,
             Self::JsonEquals { pointer, .. }
             | Self::JsonExists { pointer }
-            | Self::JsonEqualsCapture { pointer, .. } => Some(pointer),
+            | Self::JsonEqualsCapture { pointer, .. }
+            | Self::JsonItemsUnique { pointer, .. } => Some(pointer),
+        }
+    }
+
+    /// Every capture this assertion reads from an earlier step.
+    fn captures(&self) -> Vec<&Capture> {
+        match self {
+            Self::StatusIs { .. } | Self::JsonEquals { .. } | Self::JsonExists { .. } => Vec::new(),
+            Self::JsonEqualsCapture { from, .. } => vec![from],
+            Self::JsonItemsUnique { from, count, .. } => {
+                let counted = match count {
+                    Some(ItemCount::Capture(capture)) => Some(capture),
+                    Some(ItemCount::Literal(_)) | None => None,
+                };
+                from.iter().chain(counted).collect()
+            }
         }
     }
 }
@@ -193,12 +330,117 @@ pub enum IssueKind {
     InvalidPointer,
     UnknownCaptureStep,
     ForwardCapture,
+    // Format v2 and version dispatch. Format v1 never reports these.
+    VersionNotSupported,
+    InvalidTargetV2,
+    HostsRequired,
+    HostsNotAllowed,
+    HostCount,
+    InvalidHost,
+    UnsupportedAuthScheme,
+    InvalidEnvName,
+    HeaderCount,
+    InvalidHeaderName,
+    BlockedHeader,
+    HeaderNotAllowed,
+    DuplicateHeader,
+    InvalidHeaderValue,
+    LiteralCredential,
+    QueryCount,
+    FormCount,
+    InvalidParamName,
+    InvalidParamValue,
+    ValueSourceChoice,
+    InvalidPathV2,
+    PathParamCount,
+    DuplicatePathParam,
+    UnknownPathParam,
+    UnusedPathParam,
+    FormNotAllowed,
+    BodyConflict,
+    JsonSetCount,
+    JsonSetWithoutJson,
+    JsonSetTarget,
+    PaginateNotAllowed,
+    PageCap,
+    CursorChoice,
+    CursorParamConflict,
+    CapturePaginated,
+    RequestBudget,
+    ItemSourceCount,
+    DuplicateItemSource,
+    ItemCountChoice,
+    ItemCountOutOfRange,
 }
 
 impl IssueKind {
     /// Fixed, sanitized description of the issue.
     pub fn message(self) -> &'static str {
         match self {
+            Self::VersionNotSupported => "version must be the integer 1 or 2",
+            Self::InvalidTargetV2 => "target must be `local-demo` or `remote`",
+            Self::HostsRequired => "allow_hosts is required when target is `remote`",
+            Self::HostsNotAllowed => "allow_hosts is only allowed when target is `remote`",
+            Self::HostCount => "allow_hosts must contain exactly 1 host",
+            Self::InvalidHost => {
+                "host must be a lowercase DNS name of at most 253 bytes with at least two \
+                 labels and a final label that starts with a letter, without a port, path \
+                 or IP address"
+            }
+            Self::UnsupportedAuthScheme => "auth scheme must be `bearer`",
+            Self::InvalidEnvName => "environment variable name must match [A-Z][A-Z0-9_]{0,63}",
+            Self::HeaderCount => "at most 8 headers are allowed",
+            Self::InvalidHeaderName => "header name must match [A-Za-z][A-Za-z0-9-]{0,63}",
+            Self::BlockedHeader => {
+                "header is never allowed: the runner sets it, or it is a hop-by-hop or \
+                 credential header"
+            }
+            Self::HeaderNotAllowed => "header name is not listed in allow_headers",
+            Self::DuplicateHeader => "header name repeats an earlier header name",
+            Self::InvalidHeaderValue => {
+                "header value must be 1 to 256 visible ASCII characters without leading or \
+                 trailing spaces"
+            }
+            Self::LiteralCredential => {
+                "literal value looks like a credential; reference a secret with `auth` and \
+                 an environment variable instead"
+            }
+            Self::QueryCount => "query must contain at most 16 entries",
+            Self::FormCount => "form must contain at most 32 entries",
+            Self::InvalidParamName => {
+                "name must be 1 to 128 visible ASCII characters without spaces"
+            }
+            Self::InvalidParamValue => {
+                "value must be at most 1024 bytes without control characters"
+            }
+            Self::ValueSourceChoice => "exactly one of `value` and `from` is required",
+            Self::InvalidPathV2 => {
+                "path must be at most 1024 bytes and start with `/`; each segment is a \
+                 `{name}` placeholder or uses only ASCII letters, digits and `-._~`, without \
+                 empty interior or dot segments"
+            }
+            Self::PathParamCount => "path_params must contain at most 4 entries",
+            Self::DuplicatePathParam => "path parameter name repeats an earlier name",
+            Self::UnknownPathParam => "path placeholder has no path_params entry",
+            Self::UnusedPathParam => "path_params entry matches no path placeholder",
+            Self::FormNotAllowed => "a form body is only allowed for POST",
+            Self::BodyConflict => "a step may have a json body or a form body, not both",
+            Self::JsonSetCount => "json_set must contain at most 8 entries",
+            Self::JsonSetWithoutJson => "json_set requires a json body",
+            Self::JsonSetTarget => {
+                "json_set pointer must name an existing location below the root of the json \
+                 body, and entries must not overlap"
+            }
+            Self::PaginateNotAllowed => "paginate is only allowed for GET",
+            Self::PageCap => "max_pages must be an integer from 1 to 20",
+            Self::CursorChoice => "cursor must have exactly one of `pointer` and `last_item`",
+            Self::CursorParamConflict => "cursor_param repeats a query parameter name",
+            Self::CapturePaginated => "capture must not refer to a paginated step",
+            Self::RequestBudget => "the steps could send more than 50 requests in one run",
+            Self::ItemSourceCount => "from must contain at most 9 entries",
+            Self::DuplicateItemSource => "from repeats an earlier entry",
+            Self::ItemCountChoice => "at most one of `expected_count` and `count_from` is allowed",
+            Self::ItemCountOutOfRange => "expected_count must be an integer from 0 to 100000",
             Self::TooLarge => "contract exceeds the 65536-byte limit",
             Self::Syntax => "input is not well-formed UTF-8 JSON",
             Self::UnknownField => "unknown field",
@@ -282,7 +524,7 @@ pub struct ValidationError {
 }
 
 impl ValidationError {
-    fn single(issue: Issue) -> Self {
+    pub(crate) fn single(issue: Issue) -> Self {
         Self {
             issues: vec![issue],
             truncated: false,
@@ -319,10 +561,10 @@ impl fmt::Display for ValidationError {
 impl std::error::Error for ValidationError {}
 
 /// Deserializes `T` only from a JSON object, never from a positional array.
-struct Object<T>(T);
+pub(crate) struct Object<T>(pub(crate) T);
 
 impl<T> Object<T> {
-    fn into_inner(self) -> T {
+    pub(crate) fn into_inner(self) -> T {
         self.0
     }
 }
@@ -383,13 +625,13 @@ struct RawAssertion {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RawCapture {
-    step: String,
-    pointer: String,
+pub(crate) struct RawCapture {
+    pub(crate) step: String,
+    pub(crate) pointer: String,
 }
 
 /// Keeps an explicit JSON `null` distinct from an absent field.
-fn present<'de, D>(deserializer: D) -> Result<Option<Value>, D::Error>
+pub(crate) fn present<'de, D>(deserializer: D) -> Result<Option<Value>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -413,13 +655,13 @@ where
 }
 
 #[derive(Default)]
-struct Issues {
+pub(crate) struct Issues {
     issues: Vec<Issue>,
     truncated: bool,
 }
 
 impl Issues {
-    fn at(&mut self, kind: IssueKind, path: String) {
+    pub(crate) fn at(&mut self, kind: IssueKind, path: String) {
         if self.issues.len() < MAX_ISSUES {
             let location = Location::Field(path);
             self.issues.push(Issue { kind, location });
@@ -428,7 +670,11 @@ impl Issues {
         }
     }
 
-    fn finish(self) -> ValidationError {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.issues.is_empty()
+    }
+
+    pub(crate) fn finish(self) -> ValidationError {
         ValidationError {
             issues: self.issues,
             truncated: self.truncated,
@@ -436,15 +682,13 @@ impl Issues {
     }
 }
 
-/// Parses and fully validates untrusted contract bytes.
+/// Parses and fully validates untrusted contract bytes in format v1.
+///
+/// Format v2 input is rejected here exactly as before v2 existed: `version`
+/// must be 1 and every v2 field is an unknown field. Use [`parse_versioned`]
+/// to accept both formats.
 pub fn parse_contract(bytes: &[u8]) -> Result<Contract, ValidationError> {
-    if bytes.len() > MAX_CONTRACT_BYTES {
-        let issue = Issue {
-            kind: IssueKind::TooLarge,
-            location: Location::Document,
-        };
-        return Err(ValidationError::single(issue));
-    }
+    check_size(bytes)?;
     let raw: RawContract = match serde_json::from_slice::<Object<RawContract>>(bytes) {
         Ok(raw) => raw.into_inner(),
         Err(error) => return Err(ValidationError::single(serde_issue(&error))),
@@ -456,7 +700,47 @@ pub fn parse_contract(bytes: &[u8]) -> Result<Contract, ValidationError> {
     }
 }
 
-fn serde_issue(error: &serde_json::Error) -> Issue {
+/// Parses and fully validates untrusted contract bytes in format v1 or v2.
+///
+/// The `version` field selects the grammar. A document whose version cannot
+/// be read is reported by the v1 grammar, so malformed input produces the
+/// same issues as [`parse_contract`]. An integer version other than 1 or 2
+/// is the single issue [`IssueKind::VersionNotSupported`].
+pub fn parse_versioned(bytes: &[u8]) -> Result<Contract, ValidationError> {
+    check_size(bytes)?;
+    let Ok(probe) = serde_json::from_slice::<Object<VersionProbe>>(bytes) else {
+        return parse_contract(bytes);
+    };
+    match probe.into_inner().version {
+        Some(version) if version == u64::from(FORMAT_VERSION_2) => crate::v2::parse(bytes),
+        Some(version) if version != u64::from(FORMAT_VERSION) => {
+            let mut out = Issues::default();
+            out.at(IssueKind::VersionNotSupported, "/version".to_owned());
+            Err(out.finish())
+        }
+        Some(_) | None => parse_contract(bytes),
+    }
+}
+
+/// Reads only `version`; every other field is skipped without being kept.
+#[derive(Deserialize)]
+struct VersionProbe {
+    #[serde(default)]
+    version: Option<u64>,
+}
+
+pub(crate) fn check_size(bytes: &[u8]) -> Result<(), ValidationError> {
+    if bytes.len() > MAX_CONTRACT_BYTES {
+        let issue = Issue {
+            kind: IssueKind::TooLarge,
+            location: Location::Document,
+        };
+        return Err(ValidationError::single(issue));
+    }
+    Ok(())
+}
+
+pub(crate) fn serde_issue(error: &serde_json::Error) -> Issue {
     let kind = match error.classify() {
         Category::Syntax | Category::Eof | Category::Io => IssueKind::Syntax,
         Category::Data => data_kind(&error.to_string()),
@@ -510,7 +794,11 @@ fn check_contract(raw: RawContract, out: &mut Issues) -> Option<Contract> {
     }
     let steps: Option<Vec<Step>> = steps.into_iter().collect();
     Some(Contract {
+        version: FORMAT_VERSION,
         id: raw.id,
+        target: Target::LocalDemo,
+        auth: None,
+        allow_headers: Vec::new(),
         steps: steps?,
     })
 }
@@ -544,11 +832,19 @@ fn check_step(index: usize, raw: RawStep, ids: &[String], out: &mut Issues) -> O
         assertions.push(check_assertion(&location, index, assertion, ids, out));
     }
     let assertions: Option<Vec<Assertion>> = assertions.into_iter().collect();
+    let segments = raw.path.split('/').skip(1);
+    let segments = segments.map(|part| Segment::Literal(part.to_owned()));
     Some(Step {
         id: raw.id,
         method: method?,
+        segments: segments.collect(),
         path: raw.path,
+        headers: Vec::new(),
+        query: Vec::new(),
         json: raw.json,
+        json_set: Vec::new(),
+        form: None,
+        paginate: None,
         assertions: assertions?,
     })
 }
@@ -638,30 +934,34 @@ fn check_capture(
     })
 }
 
-fn status_code(value: &Value) -> Option<u16> {
+pub(crate) fn status_code(value: &Value) -> Option<u16> {
     let code = u16::try_from(value.as_u64()?).ok()?;
     (100..=599).contains(&code).then_some(code)
 }
 
-fn forbid(present: bool, base: &str, name: &str, out: &mut Issues) {
+pub(crate) fn forbid(present: bool, base: &str, name: &str, out: &mut Issues) {
     if present {
         out.at(IssueKind::FieldNotAllowed, format!("{base}/{name}"));
     }
 }
 
-fn require<T>(value: Option<T>, base: &str, name: &str, out: &mut Issues) -> Option<T> {
+pub(crate) fn require<T>(value: Option<T>, base: &str, name: &str, out: &mut Issues) -> Option<T> {
     if value.is_none() {
         out.at(IssueKind::MissingOperatorField, format!("{base}/{name}"));
     }
     value
 }
 
-fn checked_pointer(raw: Option<String>, base: &str, out: &mut Issues) -> Option<JsonPointer> {
+pub(crate) fn checked_pointer(
+    raw: Option<String>,
+    base: &str,
+    out: &mut Issues,
+) -> Option<JsonPointer> {
     let raw = require(raw, base, "pointer", out)?;
     parse_pointer(&raw, format!("{base}/pointer"), out)
 }
 
-fn parse_pointer(raw: &str, path: String, out: &mut Issues) -> Option<JsonPointer> {
+pub(crate) fn parse_pointer(raw: &str, path: String, out: &mut Issues) -> Option<JsonPointer> {
     match JsonPointer::parse(raw) {
         Ok(pointer) => Some(pointer),
         Err(_) => {

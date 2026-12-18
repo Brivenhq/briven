@@ -3,7 +3,7 @@ name: Rust foundation
 on:
   push:
     branches: [main]
-    paths: ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**", "examples/**", "scripts/**", ".gitattributes", ".github/workflows/ci.yml"]
+    paths: ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**", "examples/**", "contracts/**", "scripts/**", ".gitattributes", ".github/workflows/ci.yml"]
   pull_request:
   workflow_dispatch:
 
@@ -25,8 +25,16 @@ jobs:
       - run: cargo test --workspace --locked
 
   # Build briven and briven-mock and run the demo script: every scenario against a
-  # healthy and a regressed mock. Loopback only; the script fails unless each
-  # healthy run exits 0 and each regressed run exits 1.
+  # healthy and a regressed mock, including the Stripe test-mode pack against the
+  # local Stripe-shaped mock. Loopback only; the script fails unless each healthy
+  # run exits 0 and each regressed run exits 1. Both jobs use the default build:
+  # the `https` feature is not built or tested here.
+  #
+  # The step builds outside ./target, so a script that runs binaries from
+  # anywhere but Cargo's target directory fails. STRIPE_TEST_KEY stands where an
+  # operator's own key would be and is not a key: a script that handed it to
+  # briven would fail, because briven refuses a key marked live, and a script
+  # that printed it fails the check after the run.
   demo:
     strategy:
       fail-fast: false
@@ -50,4 +58,13 @@ jobs:
       - name: Install pinned Rust toolchain
         run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal --no-self-update
       - name: Run demo
-        run: ${{ matrix.demo }}
+        shell: bash
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/briven-target
+          STRIPE_TEST_KEY: sk_live_briven_ci_canary_not_a_key
+        run: |
+          ${{ matrix.demo }} 2>&1 | tee "$RUNNER_TEMP/demo.log"
+          if grep -qiF "canary_not_a_key" "$RUNNER_TEMP/demo.log"; then
+            echo "error: the demo printed the key from the environment" >&2
+            exit 1
+          fi

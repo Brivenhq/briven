@@ -1,17 +1,27 @@
-//! Pure evaluation of v1 assertion operators.
+//! Pure evaluation of the assertion operators.
 //!
 //! Evaluation has no side effects and performs no I/O. Failure reasons are
 //! fixed categories with sanitized messages; actual and expected values are
 //! never included. Status assertions do not require a JSON body; JSON
 //! assertions against a body that is not valid JSON fail with
 //! [`FailureReason::BodyNotJson`].
+//!
+//! A paginated v2 step observes one response per page. [`evaluate_pages`]
+//! applies `status_is`, `json_equals`, `json_exists` and
+//! `json_equals_capture` to every page, and `json_items_unique` to the items
+//! of all pages together.
+//!
+//! A list that was not read to its end proves less. [`evaluate_unfinished`]
+//! reports only what the pages that were not read could not undo, so a list
+//! cut short by a timeout is never reported as a list with items missing.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use serde_json::Value;
 
 use crate::pointer::JsonPointer;
+use crate::v2::ItemCount;
 use crate::validation::{Assertion, Capture};
 
 /// A response body as seen by assertions.
@@ -98,6 +108,14 @@ pub enum FailureReason {
     CaptureUnavailable,
     /// No value exists at the capture pointer in the referenced body.
     CaptureValueMissing,
+    /// `json_items_unique`: a referenced value is not an array.
+    NotAnArray,
+    /// `json_items_unique`: an array element has no value at the key pointer.
+    ItemKeyMissing,
+    /// `json_items_unique`: two items have the same key.
+    DuplicateItem,
+    /// `json_items_unique`: the number of distinct items is not the expected count.
+    ItemCountMismatch,
 }
 
 impl FailureReason {
@@ -110,6 +128,10 @@ impl FailureReason {
             Self::ValueMismatch => "value differs from the expected value",
             Self::CaptureUnavailable => "the referenced step has no captured JSON body",
             Self::CaptureValueMissing => "no value exists at the capture pointer",
+            Self::NotAnArray => "value is not an array",
+            Self::ItemKeyMissing => "an item has no value at the key pointer",
+            Self::DuplicateItem => "an item appears more than once",
+            Self::ItemCountMismatch => "item count differs from the expected count",
         }
     }
 }
@@ -126,7 +148,90 @@ pub fn evaluate(
     observation: &Observation,
     captures: &Captures,
 ) -> AssertionOutcome {
-    let result = match assertion {
+    outcome(evaluate_one(
+        assertion,
+        std::slice::from_ref(observation),
+        captures,
+        true,
+    ))
+}
+
+/// Evaluates one assertion against every page a step observed, in order.
+///
+/// `json_items_unique` reads the items of all pages as one list; every other
+/// operator must hold for each page. A step always observes at least one page:
+/// an empty slice fails rather than passing with nothing checked.
+pub fn evaluate_pages(
+    assertion: &Assertion,
+    pages: &[Observation],
+    captures: &Captures,
+) -> AssertionOutcome {
+    if pages.is_empty() {
+        return AssertionOutcome::Failed(FailureReason::BodyNotJson);
+    }
+    outcome(evaluate_one(assertion, pages, captures, true))
+}
+
+/// Evaluates one assertion against the pages of a list that was not read to
+/// its end, in order.
+///
+/// A failure is one that more pages could not undo, and it fails exactly as
+/// in [`evaluate_pages`]: an operator that does not hold on a page that was
+/// read, a missing array or item key, a repeated item, a count that is not an
+/// integer, or more distinct items than `json_items_unique` expects. Fewer
+/// distinct items than expected is not a failure here, because the missing
+/// items may be on the pages that were not read.
+///
+/// [`AssertionOutcome::Passed`] therefore means only that the pages read hold
+/// no failure. It is not a pass of the assertion, and a caller must not
+/// report it as one.
+pub fn evaluate_unfinished(
+    assertion: &Assertion,
+    pages: &[Observation],
+    captures: &Captures,
+) -> AssertionOutcome {
+    if pages.is_empty() {
+        return AssertionOutcome::Failed(FailureReason::BodyNotJson);
+    }
+    outcome(evaluate_one(assertion, pages, captures, false))
+}
+
+fn outcome(result: Result<(), FailureReason>) -> AssertionOutcome {
+    match result {
+        Ok(()) => AssertionOutcome::Passed,
+        Err(reason) => AssertionOutcome::Failed(reason),
+    }
+}
+
+/// `complete` says whether `pages` are the whole list.
+fn evaluate_one(
+    assertion: &Assertion,
+    pages: &[Observation],
+    captures: &Captures,
+    complete: bool,
+) -> Result<(), FailureReason> {
+    if let Assertion::JsonItemsUnique {
+        pointer,
+        key,
+        from,
+        count,
+    } = assertion
+    {
+        let sources = ItemSources { pointer, from };
+        let count = count.as_ref().map(|count| (count, complete));
+        return items_unique(pages, &sources, key, count, captures);
+    }
+    pages
+        .iter()
+        .try_for_each(|page| evaluate_page(assertion, page, captures))
+}
+
+fn evaluate_page(
+    assertion: &Assertion,
+    observation: &Observation,
+    captures: &Captures,
+) -> Result<(), FailureReason> {
+    match assertion {
         Assertion::StatusIs { expected } => check(
             observation.status == *expected,
             FailureReason::StatusMismatch,
@@ -137,11 +242,119 @@ pub fn evaluate(
         Assertion::JsonEqualsCapture { pointer, from } => {
             equals_capture(observation, pointer, from, captures)
         }
-    };
-    match result {
-        Ok(()) => AssertionOutcome::Passed,
-        Err(reason) => AssertionOutcome::Failed(reason),
+        Assertion::JsonItemsUnique { .. } => {
+            let page = std::slice::from_ref(observation);
+            evaluate_one(assertion, page, captures, true)
+        }
     }
+}
+
+/// The arrays `json_items_unique` reads: one in each page of this step, and
+/// one in each earlier step named by `from`.
+struct ItemSources<'a> {
+    pointer: &'a JsonPointer,
+    from: &'a [Capture],
+}
+
+/// Structural problems (a missing array, a non-array, an item without a key)
+/// are reported before a duplicate, and a duplicate before a wrong count, so
+/// one duplicated item and one missing item never cancel out.
+///
+/// `count` is the expected count and whether the pages are the whole list.
+/// On part of a list only too many items are a wrong count.
+fn items_unique(
+    pages: &[Observation],
+    sources: &ItemSources<'_>,
+    key: &JsonPointer,
+    count: Option<(&ItemCount, bool)>,
+    captures: &Captures,
+) -> Result<(), FailureReason> {
+    let mut seen = HashSet::new();
+    let mut repeated = false;
+    for page in pages {
+        let items = json_target(page, sources.pointer)?;
+        repeated |= collect_keys(items, key, &mut seen)?;
+    }
+    for source in sources.from {
+        let items = captured(source, captures)?;
+        repeated |= collect_keys(items, key, &mut seen)?;
+    }
+    check(!repeated, FailureReason::DuplicateItem)?;
+    let Some((count, complete)) = count else {
+        return Ok(());
+    };
+    let expected = match count {
+        ItemCount::Literal(expected) => Some(*expected),
+        ItemCount::Capture(source) => captured(source, captures)?.as_u64(),
+    };
+    let distinct = u64::try_from(seen.len()).ok();
+    let matches = match (expected, distinct) {
+        (Some(expected), Some(distinct)) if !complete => distinct <= expected,
+        (expected, distinct) => expected.is_some() && expected == distinct,
+    };
+    check(matches, FailureReason::ItemCountMismatch)
+}
+
+/// Adds the key of every element of `items` to `seen`. Returns whether any
+/// key was already there.
+fn collect_keys(
+    items: &Value,
+    key: &JsonPointer,
+    seen: &mut HashSet<String>,
+) -> Result<bool, FailureReason> {
+    let items = items.as_array().ok_or(FailureReason::NotAnArray)?;
+    let mut repeated = false;
+    for item in items {
+        let value = key.resolve(item).ok_or(FailureReason::ItemKeyMissing)?;
+        let mut canonical = String::new();
+        write_canonical(value, &mut canonical);
+        repeated |= !seen.insert(canonical);
+    }
+    Ok(repeated)
+}
+
+/// Writes a text form that is equal for two values exactly when they are
+/// equal under `json_equals`: type-sensitive, object keys in sorted order
+/// whatever order the map iterates in, and both float zeros written as one.
+fn write_canonical(value: &Value, out: &mut String) {
+    match value {
+        Value::Number(number) if number.as_f64() == Some(0.0) && number.is_f64() => {
+            out.push_str("0.0");
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {
+            out.push_str(&value.to_string());
+        }
+        Value::Array(items) => {
+            out.push('[');
+            for item in items {
+                write_canonical(item, out);
+                out.push(',');
+            }
+            out.push(']');
+        }
+        Value::Object(map) => {
+            let mut entries: Vec<(&String, &Value)> = map.iter().collect();
+            entries.sort_by(|a, b| a.0.cmp(b.0));
+            out.push('{');
+            for (name, item) in entries {
+                out.push_str(&Value::String(name.clone()).to_string());
+                out.push(':');
+                write_canonical(item, out);
+                out.push(',');
+            }
+            out.push('}');
+        }
+    }
+}
+
+fn captured<'a>(source: &Capture, captures: &'a Captures) -> Result<&'a Value, FailureReason> {
+    let body = captures
+        .body(&source.step)
+        .ok_or(FailureReason::CaptureUnavailable)?;
+    source
+        .pointer
+        .resolve(body)
+        .ok_or(FailureReason::CaptureValueMissing)
 }
 
 fn check(condition: bool, reason: FailureReason) -> Result<(), FailureReason> {
@@ -167,14 +380,10 @@ fn equals_capture(
     captures: &Captures,
 ) -> Result<(), FailureReason> {
     let actual = json_target(observation, pointer)?;
-    let source = captures
-        .body(&from.step)
-        .ok_or(FailureReason::CaptureUnavailable)?;
-    let captured = from
-        .pointer
-        .resolve(source)
-        .ok_or(FailureReason::CaptureValueMissing)?;
-    check(actual == captured, FailureReason::ValueMismatch)
+    check(
+        actual == captured(from, captures)?,
+        FailureReason::ValueMismatch,
+    )
 }
 
 #[cfg(test)]

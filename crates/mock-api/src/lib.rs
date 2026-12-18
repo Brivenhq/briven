@@ -15,6 +15,9 @@
 //! Each mode breaks at most one scenario, so a contract fails only in the mode
 //! that breaks what it checks. State is bounded: one invoice and one payment.
 //!
+//! The `stripe` modes serve a different, Stripe-shaped API instead; see
+//! [`stripe`]. They share nothing with the two scenarios above.
+//!
 //! The binary `briven-mock` binds 127.0.0.1 and calls [`serve`]. Tests in
 //! other packages can call [`serve`] on their own loopback listener.
 
@@ -27,6 +30,9 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use std::io;
 use std::sync::{Arc, Mutex};
+
+pub mod stripe;
+pub use stripe::StripeFault;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -52,6 +58,8 @@ pub enum Mode {
     /// Replaying a payment with the same idempotency key creates a second
     /// payment instead of returning the first.
     DuplicateReplay,
+    /// The Stripe-shaped API of [`stripe`], with at most one fault.
+    Stripe(StripeFault),
 }
 
 impl Mode {
@@ -61,6 +69,12 @@ impl Mode {
             "healthy" => Some(Self::Healthy),
             "regression" => Some(Self::Regression),
             "duplicate-replay" => Some(Self::DuplicateReplay),
+            "stripe" => Some(Self::Stripe(StripeFault::None)),
+            "stripe-amount-drift" => Some(Self::Stripe(StripeFault::AmountDrift)),
+            "stripe-replay-duplicates" => Some(Self::Stripe(StripeFault::ReplayDuplicates)),
+            "stripe-page-overlap" => Some(Self::Stripe(StripeFault::PageOverlap)),
+            "stripe-page-gap" => Some(Self::Stripe(StripeFault::PageGap)),
+            "stripe-invoice-total-drift" => Some(Self::Stripe(StripeFault::InvoiceTotalDrift)),
             _ => None,
         }
     }
@@ -168,6 +182,9 @@ async fn pay(
 ///
 /// The caller chooses the address. The binary binds 127.0.0.1 only.
 pub async fn serve(listener: tokio::net::TcpListener, mode: Mode) -> io::Result<()> {
+    if let Mode::Stripe(fault) = mode {
+        return axum::serve(listener, stripe::router(fault)).await;
+    }
     let app = Router::new()
         .route("/invoices", post(create))
         .route("/invoices/demo", get(retrieve))

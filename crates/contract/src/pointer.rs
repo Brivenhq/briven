@@ -90,6 +90,20 @@ impl JsonPointer {
         }
         Some(current)
     }
+
+    /// Mutable form of [`JsonPointer::resolve`], with the same rules. Format
+    /// v2 uses it to place a captured value into a JSON request body.
+    pub fn resolve_mut<'a>(&self, document: &'a mut Value) -> Option<&'a mut Value> {
+        let mut current = document;
+        for part in &self.parts {
+            current = match current {
+                Value::Object(map) => map.get_mut(part.as_str())?,
+                Value::Array(items) => items.get_mut(array_index(part)?)?,
+                _ => return None,
+            };
+        }
+        Some(current)
+    }
 }
 
 fn unescape(part: &str) -> Result<String, PointerError> {

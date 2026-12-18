@@ -1,0 +1,126 @@
+{
+  "version": 2,
+  "id": "stripe-invoice-total",
+  "target": "remote",
+  "allow_hosts": ["api.stripe.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}},
+  "steps": [
+    {
+      "id": "customer",
+      "method": "POST",
+      "path": "/v1/customers",
+      "form": [
+        {"name": "name", "value": "Briven contract check: invoice total"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "customer"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_exists", "pointer": "/id"}
+      ]
+    },
+    {
+      "id": "item-a",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "1000"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven invoice line A"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount", "expected": 1000}
+      ]
+    },
+    {
+      "id": "item-b",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "2500"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven invoice line B"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2500}
+      ]
+    },
+    {
+      "id": "item-c",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "499"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven invoice line C"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount", "expected": 499}
+      ]
+    },
+    {
+      "id": "invoice",
+      "method": "POST",
+      "path": "/v1/invoices",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "pending_invoice_items_behavior", "value": "include"},
+        {"name": "auto_advance", "value": "false"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoice"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_equals", "pointer": "/status", "expected": "draft"},
+        {"op": "json_equals", "pointer": "/currency", "expected": "usd"},
+        {"op": "json_equals", "pointer": "/subtotal", "expected": 3999},
+        {"op": "json_equals", "pointer": "/total", "expected": 3999},
+        {"op": "json_equals", "pointer": "/amount_due", "expected": 3999}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/v1/invoices/{invoice}",
+      "path_params": [
+        {"name": "invoice", "from": {"step": "invoice", "pointer": "/id"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "invoice", "pointer": "/id"}},
+        {"op": "json_equals_capture", "pointer": "/customer",
+         "from": {"step": "customer", "pointer": "/id"}},
+        {"op": "json_equals", "pointer": "/status", "expected": "draft"},
+        {"op": "json_equals", "pointer": "/subtotal", "expected": 3999},
+        {"op": "json_equals", "pointer": "/total", "expected": 3999},
+        {"op": "json_equals_capture", "pointer": "/total",
+         "from": {"step": "invoice", "pointer": "/total"}},
+        {"op": "json_equals", "pointer": "/amount_due", "expected": 3999}
+      ]
+    },
+    {
+      "id": "lines",
+      "method": "GET",
+      "path": "/v1/invoices/{invoice}/lines",
+      "path_params": [
+        {"name": "invoice", "from": {"step": "invoice", "pointer": "/id"}}
+      ],
+      "query": [
+        {"name": "limit", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "list"},
+        {"op": "json_equals", "pointer": "/has_more", "expected": false},
+        {"op": "json_items_unique", "pointer": "/data", "key": "/id", "expected_count": 3}
+      ]
+    }
+  ]
+}
