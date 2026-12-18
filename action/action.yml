@@ -1,0 +1,78 @@
+name: Briven contract check
+description: >-
+  Run Briven contracts against an API in CI and fail the job when a contract
+  does not pass. Writes a value-free summary to the job summary.
+
+inputs:
+  contracts:
+    description: >-
+      Contract files to run, one per line, relative to the working directory.
+      A line that names a folder runs every *.contract.json file directly
+      inside it. At most 50 files.
+    required: true
+  base-url:
+    description: >-
+      Loopback origin of a mock that runs in the same job, for example
+      http://127.0.0.1:8089. Leave empty to use allow-host, or the default
+      loopback origin for a local-demo contract.
+    required: false
+    default: ""
+  allow-host:
+    description: >-
+      The HTTPS host the contracts declare, for example api.stripe.com. Needs
+      https set to "true".
+    required: false
+    default: ""
+  allow-env:
+    description: >-
+      NAME of the environment variable that holds the test-mode key. Never the
+      key itself. Set the variable with "env:" on the step that uses this
+      action, from a GitHub secret.
+    required: false
+    default: ""
+  https:
+    description: >-
+      Build Briven with HTTPS support ("true" or "false"). Needed for
+      allow-host. The build then needs a C compiler on the runner.
+    required: false
+    default: "false"
+  history-dir:
+    description: >-
+      Folder that keeps the results (briven run --history). Default: the
+      folder briven-history in the runner's temporary directory.
+    required: false
+    default: ""
+  briven-bin:
+    description: >-
+      Path to a briven binary to use. When it is empty, Briven is built from
+      the source this action is part of.
+    required: false
+    default: ""
+
+outputs:
+  failed:
+    description: Number of contracts that did not exit 0.
+    value: ${{ steps.check.outputs.failed }}
+  history-dir:
+    description: The folder that holds the saved results.
+    value: ${{ steps.check.outputs.history-dir }}
+  summary-file:
+    description: A file with the Markdown that was added to the job summary.
+    value: ${{ steps.check.outputs.summary-file }}
+
+runs:
+  using: composite
+  steps:
+    # Every input goes through the environment. None is written into the
+    # script text, so nothing a workflow passes can run as shell code.
+    - id: check
+      shell: bash
+      env:
+        BRIVEN_CONTRACTS: ${{ inputs.contracts }}
+        BRIVEN_BASE_URL: ${{ inputs.base-url }}
+        BRIVEN_ALLOW_HOST: ${{ inputs.allow-host }}
+        BRIVEN_ALLOW_ENV: ${{ inputs.allow-env }}
+        BRIVEN_HTTPS: ${{ inputs.https }}
+        BRIVEN_HISTORY_DIR: ${{ inputs.history-dir }}
+        BRIVEN_BIN: ${{ inputs.briven-bin }}
+      run: bash "$GITHUB_ACTION_PATH/briven-check.sh"

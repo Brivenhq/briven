@@ -227,21 +227,48 @@ Output of an actual run on the Windows verification machine:
 history: 2 result(s) read
 
 invoice-roundtrip (local-demo): 2 run(s)
-  now: assertion_failed since 2026-12-18T13:13:17.9407432Z (1 judged run(s))
-  changed at 2026-12-18T13:13:17.9407432Z: passed -> assertion_failed (previous judged run 2026-12-18T13:13:17.895454Z)
+  now: assertion_failed since 2026-12-18T14:04:23.0151622Z (1 judged run(s))
+    failing step retrieve:
+      assertion 2 (json_equals_capture): value differs from the expected value
+  changed at 2026-12-18T14:04:23.0151622Z: passed -> assertion_failed (previous judged run 2026-12-18T14:04:22.9878213Z)
     step retrieve: passed -> assertion_failed
       assertion 2 (json_equals_capture): passed -> failed (value differs from the expected value)
   runs, newest first:
-    2026-12-18T13:13:17.9407432Z  assertion_failed
-    2026-12-18T13:13:17.895454Z  passed
+    2026-12-18T14:04:23.0151622Z  assertion_failed
+    2026-12-18T14:04:22.9878213Z  passed
 ```
 
 - **What is stored.** Exactly the document `--format json` prints, one file per run. It has no field for response values, request values or the credential, so a history folder holds none of them. It holds ids and pointers from the contract, the hash of the file that was run, the host of a remote run, the run id, times and durations, page counts, versions, and operators, statuses and fixed reasons ([docs/history.md](docs/history.md#what-is-saved) has the full list).
 - **What counts as a change.** A run is *judged* when the API answered and the answers were checked (`passed` or `assertion_failed`). Each judged run is compared with the judged run before it, for the same contract in the same environment. A run that could not be completed (`execution_error`) is listed and never compared, so a network failure between two passes is not a change.
 - **Safe to share a folder between runs.** A result appears under its final name only when it is complete, so runs that write at the same time do not disturb each other, and a report never reads half a file. A report opens only files with the names Briven gives results. Files that are cut short, edited into something else, saved under another name or not results at all are skipped and counted, and nothing in them is printed.
-- **Exit codes.** `briven history` exits 0 when it printed a report, whatever the report shows. Gate a CI job on the exit code of `briven run`; use the report to see what changed and since when. `--format json` gives the report as one JSON document.
+- **Exit codes.** `briven history` exits 0 when it printed a report, whatever the report shows. Gate a CI job on the exit code of `briven run`; use the report to see what changed and since when. `--format json` gives the report as one JSON document, and `--format markdown` as Markdown for a CI job summary.
 
-[docs/history.md](docs/history.md) has the details: file names, the report's JSON form, limits, and what a history folder cannot tell you.
+[docs/history.md](docs/history.md) has the details: file names, the report's JSON and Markdown forms, limits, and what a history folder cannot tell you.
+
+## Run contracts in CI (GitHub Action)
+
+`action/` holds a composite GitHub Action that builds Briven, runs the contracts you name, saves each result with `--history`, fails the job when a contract does not exit 0, and adds a value-free summary to the job summary.
+
+**It has not run on GitHub yet.** It was written and tested on the Windows verification machine on 2026-12-18; its tests run the action's script with Git's bash against the local mock. `.github/workflows/action-demo.yml` uses the action against the mock on a GitHub runner, and its first run there will be the first real proof.
+
+```yaml
+- uses: brivenhq/briven/action@<commit SHA>
+  with:
+    contracts: contracts/stripe-test
+    allow-host: api.stripe.com
+    allow-env: STRIPE_TEST_KEY
+    https: "true"
+  env:
+    STRIPE_TEST_KEY: ${{ secrets.STRIPE_TEST_KEY }}
+```
+
+- **The key is never an input.** It comes from a GitHub secret into an environment variable of the step, and the action is given only the variable's name. `briven run` is started with that variable; the toolchain installation, the build, the history report and the script's helper tools are started without it. That is a precaution, not isolation.
+- **Your repository does not configure the build.** Cargo is started in the Briven source, so a `.cargo/config.toml` in your working directory is not read, and the Rust and Cargo variables of the job's environment are not passed to the build.
+- **The job fails on exit 1, 2 or 3** of any contract. Every contract is still run, and each exit code is in the log and in the summary.
+- **The summary** has one row per contract (its path, a fixed phrase and the exit code) and the output of `briven history --format markdown`. It holds no request data, no response data and no key.
+- **No other action is used**, and nothing is downloaded except the pinned Rust toolchain, if the runner lacks it, and the crates in `Cargo.lock`.
+
+[action/README.md](action/README.md) has the inputs, the outputs, an example summary, what to do to keep a key secret, and what has not been verified.
 
 ## Real APIs in test mode (contract format v2)
 
@@ -386,7 +413,7 @@ All packages are version `0.1.0`, edition 2021, `publish = false`, and use works
 
 `briven-runner` and `briven` have one optional cargo feature, `https`, which is off by default. It enables Reqwest's rustls support for remote runs and adds 18 crates to a Windows build, including the C library `aws-lc-sys`. Without it nothing in the build can open a TLS connection. `contracts/stripe-test/` holds the Stripe test-mode contract pack.
 
-See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [ADR 0010](docs/decisions/0010-contract-v2-remote.md) records contract format v2 and opt-in remote HTTPS, and [ADR 0011](docs/decisions/0011-adoption.md) the v0.3 work, starting with run history. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
+See Cargo.lock for resolved versions. [ADR 0004](docs/decisions/0004-local-runner.md) records M2 transport, evidence and dependency decisions. [ADR 0005](docs/decisions/0005-developer-preview.md) records the M3 changes, and [ADR 0006](docs/decisions/0006-demo-scenarios.md) the demo scenario pack. [ADR 0007](docs/decisions/0007-rename-to-plumb.md) and [ADR 0009](docs/decisions/0009-rename-to-briven.md) record the renames, and [ADR 0008](docs/decisions/0008-publication-preparation.md) the publication preparation. [ADR 0010](docs/decisions/0010-contract-v2-remote.md) records contract format v2 and opt-in remote HTTPS, and [ADR 0011](docs/decisions/0011-adoption.md) the v0.3 work: run history and the GitHub Action in `action/`. [docs/licensing.md](docs/licensing.md) lists every dependency license, and [docs/differentiation.md](docs/differentiation.md) compares Briven with existing tools.
 
 Decisions:
 
@@ -406,6 +433,7 @@ rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --compo
 - Install x86_64 MinGW-w64 GNU binutils with both `dlltool.exe` and `as.exe` on PATH. MSYS2 UCRT64 binutils 2.47 was tested. The pinned Rust distribution alone lacked the assembler on the verified machine. Check with `Get-Command dlltool.exe, as.exe`. If they are unpacked in a folder rather than installed, add that folder to `PATH` for the session, for example `$env:PATH += ';C:\path\to\ucrt64\bin'`.
 - The first build needs the crates listed in `Cargo.lock`. Cargo downloads them from crates.io unless they are already in the local Cargo cache.
 - Only for `--features https` (remote runs): a C compiler on `PATH`, because that build compiles `aws-lc-sys`. For this toolchain that means MinGW-w64 GCC, for example the MSYS2 package `mingw-w64-ucrt-x86_64-gcc`; check with `Get-Command gcc.exe`. On the verification machine this build was made with GCC 16.2.0 from MSYS2 UCRT64 (`C:\msys64\ucrt64\bin` on `PATH`), without CMake or NASM. Another version of `aws-lc-sys` or another target may ask for one of them; its error message says which. Without a C compiler the build stops with `failed to find tool "gcc.exe"`. The default build needs none of this.
+- Git for Windows, for its `bash.exe`. The test suite runs the GitHub Action's script (`action/briven-check.sh`) with it. The tests find it through `git --exec-path`, or take the bash named in the environment variable `BRIVEN_TEST_BASH`. Without a bash, the tests in `crates/cli/tests/action.rs` fail with a message that says so; they are not skipped.
 - Keep the checkout on a local drive letter such as `C:\`, not on a network share (`\\server\share`). Contract paths on a share are rejected by design, and a Windows CLI integration test fails with an explicit message if the repository is not on a drive letter.
 
 Run every command below from the repository root. The root contains `Cargo.toml` and `rust-toolchain.toml`.
@@ -434,7 +462,7 @@ Each check exits with code 0 (`$LASTEXITCODE -eq 0`) when it succeeds.
 
 The workspace tests use fake responses and dynamic loopback ports. No test runs a nested `cargo build`. The CLI end-to-end test (`crates/cli/tests/demo.rs`) runs the real `briven` binary, which Cargo locates through `CARGO_BIN_EXE_briven`, against the mock fixture served in-process on a fresh port. The mock's own test (`crates/mock-api/tests/demo.rs`) runs the real `briven-mock` binary. The demo scripts and the CI demo job run both binaries together, and `crates/cli/tests/scripts.rs` runs the platform's demo script with the binaries of the test run. That test needs `briven-mock` built next to `briven`, which `cargo test --workspace` does; `cargo test -p briven` in a clean checkout fails it with a message that says so. The connection-failure test holds a bound, non-listening socket for its whole duration, so the refused port can never be reused by another process mid-test.
 
-Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
+Tests that need files on disk create them in the system temp directory, and only with exclusive creation. An existing file with the same name is never overwritten: the test picks another name. Tests delete only files they created. The action suite is the exception: each of its tests works in a folder of its own under Cargo's directory for test files (`CARGO_TARGET_TMPDIR`, inside the build folder), which it empties before it starts. A regression test in the runner and in the CLI integration tests checks that a pre-existing file survives unchanged.
 
 The network and device path tests use no network:
 
@@ -443,7 +471,9 @@ The network and device path tests use no network:
 
 The format v2 suites (`crates/contract/tests/v2.rs`, `crates/runner/tests/v2.rs`, `crates/cli/tests/v2.rs` and `crates/mock-api/tests/stripe.rs`) follow the same rules. They plant a fake key in the environment of every run and assert that it appears in no output: on passing runs, assertion failures, every rejection, every transport failure, and against a local server that echoes the key back. The key is searched for whole, in every eight-character piece, and in hex, decimal and base64 forms, and the search is itself tested against outputs that do hold it. Because a search cannot find what it does not expect, the CLI suite also checks the shape of every result: a JSON result may hold only the documented fields, with values that are fixed strings, names from the contract, a UUID, a timestamp, a hash or a count, and every text line must be one of the documented lines. The suites also assert that a rejected run sends nothing and reads no variable, that redirects are never followed, that an echoed key is not sent on in a later request, that a run leaves no file behind, and that the mock returns and prints no part of a key it was given. No test contacts a remote host. In a build with the `https` feature, the tests that would do so skip themselves, so the TLS handshake itself has no automated test.
 
-The run history suite (`crates/cli/tests/history.rs`, with unit tests in `crates/cli/src/history.rs`) runs the real binary with `--history` against in-process mocks. It checks that a pass followed by a regression is reported with the times of both runs, and the reverse; that a saved file is the JSON result byte for byte; that cut-off, edited, oversized, renamed, repeated and foreign files are skipped and that a canary written into them never appears in a report; that 16 runs started at once leave exactly 16 complete files and that nothing has a result's name while that result is being written; that a folder which takes no file stops the run before any request; and that a planted key is in no history file and no report after passing, failing, refused and transport-failure runs. As for results, the shape of every report is checked too: each JSON field and each text line must be one the report is documented to produce.
+The run history suite (`crates/cli/tests/history.rs`, with unit tests in `crates/cli/src/history.rs`) runs the real binary with `--history` against in-process mocks. It checks that a pass followed by a regression is reported with the times of both runs, and the reverse; that a saved file is the JSON result byte for byte; that cut-off, edited, oversized, renamed, repeated and foreign files are skipped and that a canary written into them never appears in a report; that 16 runs started at once leave exactly 16 complete files and that nothing has a result's name while that result is being written; that a folder which takes no file stops the run before any request; and that a planted key is in no history file and no report after passing, failing, refused and transport-failure runs. As for results, the shape of every report is checked too: each JSON field and each text or Markdown line must be one the report is documented to produce.
+
+The action suite (`crates/cli/tests/action.rs`) runs `action/briven-check.sh` with bash the way the composite action does: inputs in environment variables, a runner temp folder, a step summary file and an output file. With the real binary and in-process mocks it checks the exit code, the outputs and the summary for a pass and a regression; that a planted key reaches `briven run` through the named variable and appears in no log, summary, output or history file; that an input that cannot be used stops the step before anything runs; and that a file name with shell or Markdown syntax in it is neither run nor shown. With stand-ins for `briven`, `rustup`, `cargo` and the script's helper tools it checks each exit code's wording; that `briven run` is the only program given the key; the exact toolchain and build commands; that the build is started in the Briven source without the cargo configuration and the Rust and Cargo variables of the job; and that the output of each run stands between a `::stop-commands::` line and the line that ends it. It does not run GitHub Actions: how GitHub itself loads the action is checked only by `.github/workflows/action-demo.yml`, which has not run yet.
 
 The CLI suite also verifies exit 3 when a closed output pipe prevents writing either a valid result or an invalid contract diagnostic. Local verification is separate from hosted CI. The local handoff is in `.invariant-agents/handoff-2026-12-16.md` on the audited checkout.
 
@@ -535,7 +565,7 @@ The check is lexical only. It cannot detect mapped drives, `subst` drives, symbo
 briven run <contract.json> [--base-url <loopback-origin>] [--format text|json]
                            [--allow-host <host>] [--allow-env <NAME>]
                            [--history <dir>]
-briven history <dir> [--format text|json]
+briven history <dir> [--format text|json|markdown]
 ```
 
 Every option is given at most once; repeating one is a usage error. `--allow-host` and `--allow-env` apply to format v2 contracts. `--allow-host <host>` confirms the HTTPS host a `remote` contract declares; it is rejected for a `local-demo` or v1 contract and together with `--base-url`. For a `remote` contract, `--base-url` alone runs it against a local mock instead. `--allow-env <NAME>` confirms the environment variable a contract's `auth` reads; no other variable is ever read. A contract with `auth` runs only when the option names exactly its variable. For a contract without `auth`, a well-formed name changes nothing. See [Real APIs in test mode](#real-apis-in-test-mode-contract-format-v2).
@@ -677,6 +707,7 @@ SPEC section 3A is authoritative. ADR 0010 explains the choices. Everything in t
 - The remote resolver accepts only public addresses, so a host reachable only through NAT64 or a private network cannot be used as a remote target.
 - `briven --version` still says `contract format v1`, and packages are still `0.1.0`. Whether format v2 makes this 0.2.0 is undecided.
 - Run history is a folder of files on one machine. It is not tamper-evident: whoever can write to the folder can add, change or remove results. Briven never deletes history files, compares only consecutive judged runs (no trends, no flakiness detection), and orders runs by the clock of the machine that made them. A report reads only files with the names Briven gave them, and at most the 10,000 newest of those.
+- The GitHub Action has not run on GitHub. Its script was tested with Git's bash on Windows, outside GitHub Actions. It builds Briven in every job, which takes a few minutes and is not cached, and it keeps history only for the length of one job unless you save the folder yourself. See [action/README.md](action/README.md#what-has-not-been-verified).
 
 - Local file loading assumes ordinary files on a trusted machine. Execution deadlines apply to the workflow after file loading. Hosted CI has not been verified.
 

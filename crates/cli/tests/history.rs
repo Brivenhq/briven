@@ -391,10 +391,26 @@ fn assert_report_shape(report: &Value) {
         assert!(is_slug(text_of(&contract["contract_id"])), "{contract}");
         let current = &contract["current"];
         if !current.is_null() {
-            assert_eq!(keys(current), ["runs", "since", "status"], "{current}");
+            let fields = ["failing", "runs", "since", "status"];
+            assert_eq!(keys(current), fields, "{current}");
             assert!(evaluated.contains(&text_of(&current["status"])));
             assert!(is_timestamp(text_of(&current["since"])));
             assert!(current["runs"].is_u64());
+            let failing = current["failing"].as_array().unwrap();
+            assert!(failing.is_empty() || current["status"] == "assertion_failed");
+            for step in failing {
+                assert_eq!(keys(step), ["assertions", "id"], "{step}");
+                assert!(is_slug(text_of(&step["id"])), "{step}");
+                for check in step["assertions"].as_array().unwrap() {
+                    assert_eq!(keys(check), ["index", "operator", "reason"], "{check}");
+                    assert!((1..=20).contains(&check["index"].as_u64().unwrap()));
+                    assert!(OPERATORS.contains(&text_of(&check["operator"])), "{check}");
+                    assert!(
+                        null_or(&check["reason"], |r| REASONS.contains(&r)),
+                        "{check}"
+                    );
+                }
+            }
         }
         for run in contract["runs"].as_array().unwrap() {
             assert_run_shape(run, &[]);
@@ -483,10 +499,11 @@ fn is_check_line(line: &str) -> bool {
         Some((outcomes, reasons)) => (outcomes, reasons.strip_suffix(')')),
         None => (tail, Some("")),
     };
-    let Some((from, to)) = outcomes.split_once(" -> ") else {
-        return false;
-    };
     let known = |reason: &str| REASONS.contains(&reason);
+    let Some((from, to)) = outcomes.split_once(" -> ") else {
+        // An assertion that fails now: its reason and nothing else.
+        return is_number(index) && OPERATORS.contains(&operator) && known(tail);
+    };
     let reasons = reasons.is_some_and(|reasons| match reasons.split_once("; was: ") {
         Some((now, before)) => known(now) && known(before),
         None => reasons.is_empty() || known(reasons.strip_prefix("was: ").unwrap_or(reasons)),
@@ -578,8 +595,12 @@ fn assert_text_shape(text: &str) {
         } else if let Some(rest) = line.strip_prefix("      ") {
             is_check_line(rest)
         } else if let Some(rest) = line.strip_prefix("    ") {
+            let failing = rest.strip_prefix("failing step ");
             match rest.strip_prefix("step ") {
                 Some(step) => step_line(step),
+                None if failing.is_some() => failing
+                    .and_then(|id| id.strip_suffix(':'))
+                    .is_some_and(is_slug),
                 None => {
                     let earlier = rest.strip_prefix("... and ");
                     earlier.is_some_and(|n| is_count(n, " earlier run(s)")) || run_line(rest)
@@ -609,6 +630,191 @@ fn assert_text_shape(text: &str) {
     }
     assert!(text.ends_with('\n') && !text.contains('\r'), "{text:?}");
     assert!(text.is_ascii(), "{text:?}");
+}
+
+/// Whether `text` is one Markdown code span whose content `valid` accepts.
+fn spanned(text: &str, valid: impl Fn(&str) -> bool) -> bool {
+    let inner = text.strip_prefix('`').and_then(|t| t.strip_suffix('`'));
+    inner.is_some_and(|inner| !inner.contains('`') && valid(inner))
+}
+
+/// `` `local-demo` `` or `` `remote`, `host` ``.
+fn is_place_markdown(text: &str) -> bool {
+    match text.strip_prefix("`remote`, ") {
+        Some(host) => spanned(host, is_host),
+        None => text == "`local-demo`",
+    }
+}
+
+/// `` `status` `` or `` `status` (reason) ``.
+fn is_status_markdown(text: &str) -> bool {
+    let status = |text: &str| spanned(text, |s| RUN_STATUSES.contains(&s));
+    match text.split_once(" (") {
+        Some((label, reason)) => {
+            let reason = reason.strip_suffix(')');
+            status(label) && reason.is_some_and(|r| REASONS.contains(&r))
+        }
+        None => status(text),
+    }
+}
+
+/// `` `contract` (place) ``, and what follows it.
+fn subject_markdown(text: &str) -> Option<&str> {
+    let (contract, rest) = text.split_once(" (")?;
+    let (place, rest) = rest.split_once(')')?;
+    (spanned(contract, is_slug) && is_place_markdown(place)).then_some(rest)
+}
+
+/// Checks every line of a Markdown history report.
+fn assert_markdown_shape(text: &str) {
+    let evaluated = |text: &str| spanned(text, |s| ["passed", "assertion_failed"].contains(&s));
+    let counts = |line: &str| {
+        let Some(rest) = line.strip_suffix('.') else {
+            return false;
+        };
+        let mut parts = rest.split(", ");
+        let read = parts.next().is_some_and(|p| is_count(p, " result(s) read"));
+        read && parts.all(|part| {
+            is_count(part, " file(s) skipped")
+                || is_count(part, " older file(s) not read (limit 10000)")
+        })
+    };
+    let row = |line: &str| {
+        let inner = line.strip_prefix("| ").and_then(|l| l.strip_suffix(" |"));
+        let cells: Vec<&str> = inner.map(|i| i.split(" | ").collect()).unwrap_or_default();
+        let [contract, place, runs, latest, now, since] = cells.as_slice() else {
+            return false;
+        };
+        let judged = evaluated(now) && spanned(since, is_timestamp);
+        spanned(contract, is_slug)
+            && is_place_markdown(place)
+            && is_number(runs)
+            && is_status_markdown(latest)
+            && (judged || (*now == "no judged run" && since.is_empty()))
+    };
+    let failing = |item: &str| {
+        let Some(rest) = subject_markdown(item).and_then(|r| r.strip_prefix(", step ")) else {
+            return false;
+        };
+        match rest.split_once(", ") {
+            Some((step, check)) => {
+                let plain = check.replacen("(`", "(", 1).replacen("`)", ")", 1);
+                spanned(step, is_slug)
+                    && check.matches('`').count() == 2
+                    && !plain.contains(" -> ")
+                    && is_check_line(&plain)
+            }
+            None => spanned(rest, is_slug),
+        }
+    };
+    let change = |item: &str| {
+        let note = "; the contract file differs between these runs";
+        let item = item.strip_suffix(note).unwrap_or(item);
+        let Some(rest) = subject_markdown(item).and_then(|r| r.strip_prefix(" at ")) else {
+            return false;
+        };
+        let Some((at, rest)) = rest.split_once(": ") else {
+            return false;
+        };
+        let Some((statuses, previous)) = rest.split_once(" (previous judged run ") else {
+            return false;
+        };
+        let statuses = statuses.split_once(" -> ");
+        spanned(at, is_timestamp)
+            && statuses.is_some_and(|(from, to)| evaluated(from) && evaluated(to))
+            && previous
+                .strip_suffix(')')
+                .is_some_and(|p| spanned(p, is_timestamp))
+    };
+    let step = |item: &str| {
+        let Some((id, statuses)) = item.split_once(": ") else {
+            return false;
+        };
+        let statuses = statuses.split_once(" -> ");
+        spanned(id, is_slug)
+            && statuses.is_some_and(|(from, to)| {
+                (from == "not evaluated" || evaluated(from)) && evaluated(to)
+            })
+    };
+    let check = |item: &str| {
+        let plain = item.replacen("(`", "(", 1).replacen("`)", ")", 1);
+        let spans = if item.starts_with("assertions not compared") {
+            0
+        } else {
+            2
+        };
+        item.matches('`').count() == spans
+            && (spans == 0 || plain.contains(" -> "))
+            && is_check_line(&plain)
+    };
+    let refused = |item: &str| {
+        let Some((at, rest)) = item.split_once(": ") else {
+            return false;
+        };
+        let (status, contract) = match rest.split_once(", same file as contract ") {
+            Some((status, contract)) => (status, spanned(contract, is_slug)),
+            None => (rest, true),
+        };
+        spanned(at, is_timestamp) && is_status_markdown(status) && contract
+    };
+    const FAILING: &str = "Failing now:";
+    const CHANGES: &str = "Behavior changes between judged runs, newest first:";
+    const REFUSED: &str =
+        "Results without a contract id (runs refused before they started), newest first:";
+    let mut lines = text.lines();
+    assert_eq!(lines.next(), Some("#### Run history"), "{text:?}");
+    assert_eq!(lines.next(), Some(""), "{text:?}");
+    assert!(lines.next().is_some_and(counts), "{text:?}");
+    let mut section = "";
+    for line in lines {
+        let known = if line.is_empty() {
+            true
+        } else if [FAILING, CHANGES, REFUSED].contains(&line) {
+            section = line;
+            true
+        } else if line == "| Contract | Environment | Runs | Latest run | Behavior now | Since |"
+            || line == "| --- | --- | --- | --- | --- | --- |"
+            || line == "No behavior change between judged runs."
+        {
+            section.is_empty() || line.starts_with("No ") && section == FAILING
+        } else if line.starts_with("| ") {
+            section.is_empty() && row(line)
+        } else if let Some(item) = line.strip_prefix("    - ") {
+            section == CHANGES && check(item)
+        } else if let Some(item) = line.strip_prefix("  - step ") {
+            section == CHANGES && step(item)
+        } else if let Some(rest) = line.strip_prefix("- ... and ") {
+            match section {
+                FAILING => is_count(rest, " more failing step(s) or assertion(s)"),
+                CHANGES => is_count(rest, " earlier change(s)"),
+                REFUSED => is_count(rest, " earlier result(s)"),
+                _ => false,
+            }
+        } else if let Some(item) = line.strip_prefix("- ") {
+            match section {
+                FAILING => failing(item),
+                CHANGES => change(item),
+                REFUSED => refused(item),
+                _ => false,
+            }
+        } else {
+            false
+        };
+        assert!(known, "a line that no report is built from: {line:?}");
+    }
+    assert!(text.ends_with('\n') && !text.contains('\r'), "{text:?}");
+    assert!(text.is_ascii(), "{text:?}");
+}
+
+fn history_markdown(history: &Scratch) -> String {
+    let args = ["history", history.path(), "--format", "markdown"];
+    let output = briven(&args, None);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert!(output.stderr.is_empty());
+    let text = stdout(&output);
+    assert!(!text.contains(history.name()), "the folder is not named");
+    assert_markdown_shape(&text);
+    text
 }
 
 #[test]
@@ -685,6 +891,109 @@ fn the_shape_checks_refuse_anything_a_report_is_not_built_from() {
         "a report ends with a line break"
     );
     assert!(refused("no headline\n"));
+    // The line that says what fails now takes a fixed reason and nothing else.
+    let failing = good.replace(
+        "\x20 changed at",
+        "\x20   failing step retrieve:\n\
+         \x20     assertion 2 (json_equals_capture): value differs from the expected value\n\
+         \x20 changed at",
+    );
+    assert!(!refused(&failing));
+    for (from, to) in [
+        ("failing step retrieve:", "failing step q7Xw8Zk9Jy!:"),
+        ("failing step retrieve:", "failing step retrieve: k9Jy"),
+        (
+            "(json_equals_capture): value differs from the expected value",
+            "(json_equals_capture): got q7Xw8Zk9Jy",
+        ),
+    ] {
+        assert!(failing.contains(from), "{from}");
+        assert!(refused(&failing.replace(from, to)), "{to}");
+    }
+
+    // The same for a Markdown report.
+    let refused = |text: &str| {
+        let text = text.to_owned();
+        std::panic::catch_unwind(move || assert_markdown_shape(&text)).is_err()
+    };
+    let good = "#### Run history\n\
+        \n\
+        4 result(s) read, 1 file(s) skipped.\n\
+        \n\
+        | Contract | Environment | Runs | Latest run | Behavior now | Since |\n\
+        | --- | --- | --- | --- | --- | --- |\n\
+        | `invoice-roundtrip` | `local-demo` | 2 | `assertion_failed` | `assertion_failed` \
+        | `2026-12-18T04:00:00.25Z` |\n\
+        | `stripe-invoice-total` | `remote`, `api.stripe.com` | 1 \
+        | `execution_error` (connection failed) | no judged run |  |\n\
+        \n\
+        Failing now:\n\
+        \n\
+        - `invoice-roundtrip` (`local-demo`), step `retrieve`, assertion 2 \
+        (`json_equals_capture`): value differs from the expected value\n\
+        \n\
+        Behavior changes between judged runs, newest first:\n\
+        \n\
+        - `invoice-roundtrip` (`local-demo`) at `2026-12-18T04:00:00.25Z`: `passed` -> \
+        `assertion_failed` (previous judged run `2026-12-17T04:00:01Z`)\n\
+        \x20 - step `retrieve`: `passed` -> `assertion_failed`\n\
+        \x20   - assertion 2 (`json_equals_capture`): passed -> failed \
+        (value differs from the expected value)\n\
+        \n\
+        Results without a contract id (runs refused before they started), newest first:\n\
+        \n\
+        - `2026-12-18T05:00:00Z`: `invalid` (live credential refused), same file as contract \
+        `invoice-roundtrip`\n";
+    assert!(!refused(good));
+    for (from, to) in [
+        ("| `invoice-roundtrip` |", "| `Invoice Roundtrip` |"),
+        ("| `invoice-roundtrip` |", "| invoice-roundtrip |"),
+        ("| `invoice-roundtrip` |", "| `invoice`<b>`roundtrip` |"),
+        ("| `local-demo` |", "| `q7Xw8Zk9Jy` |"),
+        ("`remote`, `api.stripe.com`", "`remote`, `API.EXAMPLE.COM`"),
+        ("`remote`, `api.stripe.com`", "`remote`, [x](http://k9Jy)"),
+        ("(connection failed)", "(key k9Jy)"),
+        ("| no judged run |  |", "| no judged run | k9Jy |"),
+        ("| 2 |", "| 2 runs to k9Jy |"),
+        (
+            "step `retrieve`, assertion 2",
+            "step `q7Xw8Zk9Jy!`, assertion 2",
+        ),
+        ("step `retrieve`, assertion 2", "step retrieve, assertion 2"),
+        (
+            "(`json_equals_capture`): value differs from the expected value",
+            "(`json_equals_capture`): got q7Xw8Zk9Jy",
+        ),
+        (
+            "(`json_equals_capture`): value differs from the expected value",
+            "(`json_equals_capture \"/amount\"`): value differs from the expected value",
+        ),
+        ("at `2026-12-18T04:00:00.25Z`:", "at `q7Xw8Zk9Jy`:"),
+        (
+            "at `2026-12-18T04:00:00.25Z`:",
+            "at 2026-12-18T04:00:00.25Z:",
+        ),
+        ("- step `retrieve`: `passed`", "- step `retrieve`: `k9Jy`"),
+        (
+            "passed -> failed (value differs from the expected value)",
+            "passed -> failed (value differs; key ends in k9Jy)",
+        ),
+        ("(live credential refused)", "(sk_test_PLAN)"),
+        (
+            "same file as contract `invoice-roundtrip`",
+            "same file as contract `../x`",
+        ),
+        ("4 result(s) read", "4 result(s) read from /home/q7Xw8Zk9Jy"),
+        ("Failing now:", "Failing now: k9Jy"),
+        ("#### Run history", "#### Run history of k9Jy"),
+    ] {
+        assert!(good.contains(from), "{from}");
+        assert!(refused(&good.replace(from, to)), "{to}");
+    }
+    assert!(refused("#### Run history\n\n0 result(s) read."));
+    assert!(refused("0 result(s) read.\n"));
+    // A line is accepted only in the part of the report it belongs to.
+    assert!(refused(&good.replace("Failing now:\n\n", "")));
 }
 
 #[test]
@@ -745,7 +1054,11 @@ fn a_regression_after_a_pass_is_flagged_with_the_time_of_both_runs() {
     assert_eq!(report["contracts"].as_array().unwrap().len(), 1);
     assert_eq!(contract["contract_id"], "invoice-roundtrip");
     assert_eq!(contract["environment"], "local-demo");
-    let current = json!({"status": "assertion_failed", "since": second["started_at"], "runs": 1});
+    let failing = json!([{"id": "retrieve", "assertions": [
+        {"index": 2, "operator": "json_equals_capture", "reason": VALUE_DIFFERS},
+    ]}]);
+    let current = json!({"status": "assertion_failed", "since": second["started_at"], "runs": 1,
+                         "failing": failing});
     assert_eq!(contract["current"], current);
     let runs = json!([
         {"run_id": first["run_id"], "started_at": first["started_at"], "status": "passed",
@@ -783,6 +1096,8 @@ fn a_regression_after_a_pass_is_flagged_with_the_time_of_both_runs() {
          \n\
          invoice-roundtrip (local-demo): 2 run(s)\n\
          \x20 now: assertion_failed since {at} (1 judged run(s))\n\
+         \x20   failing step retrieve:\n\
+         \x20     assertion 2 (json_equals_capture): {VALUE_DIFFERS}\n\
          \x20 changed at {at}: passed -> assertion_failed (previous judged run {previous})\n\
          \x20   step retrieve: passed -> assertion_failed\n\
          \x20     assertion 2 (json_equals_capture): passed -> failed ({VALUE_DIFFERS})\n\
@@ -791,6 +1106,29 @@ fn a_regression_after_a_pass_is_flagged_with_the_time_of_both_runs() {
          \x20   {previous}  passed\n"
     );
     assert_eq!(history_text(&history), expected);
+    let expected = format!(
+        "#### Run history\n\
+         \n\
+         2 result(s) read.\n\
+         \n\
+         | Contract | Environment | Runs | Latest run | Behavior now | Since |\n\
+         | --- | --- | --- | --- | --- | --- |\n\
+         | `invoice-roundtrip` | `local-demo` | 2 | `assertion_failed` | `assertion_failed` \
+         | `{at}` |\n\
+         \n\
+         Failing now:\n\
+         \n\
+         - `invoice-roundtrip` (`local-demo`), step `retrieve`, assertion 2 \
+         (`json_equals_capture`): {VALUE_DIFFERS}\n\
+         \n\
+         Behavior changes between judged runs, newest first:\n\
+         \n\
+         - `invoice-roundtrip` (`local-demo`) at `{at}`: `passed` -> `assertion_failed` \
+         (previous judged run `{previous}`)\n\
+         \x20 - step `retrieve`: `passed` -> `assertion_failed`\n\
+         \x20   - assertion 2 (`json_equals_capture`): passed -> failed ({VALUE_DIFFERS})\n"
+    );
+    assert_eq!(history_markdown(&history), expected);
 
     // The reverse is flagged too: the API is healthy again.
     let (third, _) = example_run(&healthy.origin(), &history, 0);
@@ -805,8 +1143,10 @@ fn a_regression_after_a_pass_is_flagged_with_the_time_of_both_runs() {
     assert_eq!(changes[1]["steps"][0]["id"], "retrieve");
     assert_eq!(changes[1]["steps"][0]["assertions"][0]["from"], "failed");
     assert_eq!(changes[1]["steps"][0]["assertions"][0]["to"], "passed");
-    let current = json!({"status": "passed", "since": third["started_at"], "runs": 1});
+    let current = json!({"status": "passed", "since": third["started_at"], "runs": 1,
+                         "failing": []});
     assert_eq!(report["contracts"][0]["current"], current);
+    assert!(!history_markdown(&history).contains("Failing now:"));
     let text = history_text(&history);
     let recovered = format!(
         "  changed at {}: assertion_failed -> passed (previous judged run {at})\n",
@@ -993,10 +1333,12 @@ fn a_planted_secret_reaches_no_history_file_and_no_history_report() {
     let saved = history.everything();
     let report = history_json(&history);
     let text = history_text(&history);
+    let markdown = history_markdown(&history);
     for (output, context) in [
         (&saved, "history files"),
         (&report.to_string(), "JSON report"),
         (&text, "text report"),
+        (&markdown, "Markdown report"),
     ] {
         assert_absent(output, PLANTED, context);
         assert_absent(output, LIVE, context);
@@ -1198,7 +1540,15 @@ fn corrupted_and_partial_files_are_skipped_and_nothing_in_them_is_repeated() {
     let report: Value = serde_json::from_str(&raw).unwrap();
     assert_report_shape(&report);
     let text = history_text(&history);
-    for printed in [&raw, &text] {
+    let markdown = history_markdown(&history);
+    assert!(
+        markdown.contains(
+            "- `edited-contract` (`local-demo`), step `create`, assertion 1 (`unrecognized`): \
+             unrecognized reason\n"
+        ),
+        "{markdown}"
+    );
+    for printed in [&raw, &text, &markdown] {
         assert!(
             !printed.to_ascii_lowercase().contains("canary"),
             "{printed}"
@@ -1651,12 +2001,17 @@ fn history_is_strict_about_its_arguments_and_names_no_path() {
     let scratch = Scratch::new("arguments");
     std::fs::create_dir_all(&scratch.0).unwrap();
     let dir = scratch.path();
-    let usage = "error: expected history <dir> [--format text|json]\n";
+    let usage = "error: expected history <dir> [--format text|json|markdown]\n";
     for args in [
         vec!["history"],
         vec!["history", dir, "--format"],
         vec!["history", dir, "--format", "xml"],
+        vec!["history", dir, "--format", "md"],
+        vec!["history", dir, "--format", "Markdown"],
         vec!["history", dir, "--format", "markdown-canary"],
+        vec![
+            "history", dir, "--format", "markdown", "--format", "markdown",
+        ],
         vec!["history", dir, "--format", "json", "--format", "json"],
         vec!["history", dir, "extra-canary"],
         vec!["history", dir, "--base-url", "http://127.0.0.1:1"],
@@ -1684,7 +2039,7 @@ fn history_is_strict_about_its_arguments_and_names_no_path() {
         dirs.extend(["NUL", "con", r"canary\COM1"]);
     }
     for dir in dirs {
-        for format in ["text", "json"] {
+        for format in ["text", "json", "markdown"] {
             let output = briven(&["history", dir, "--format", format], None);
             assert_eq!(output.status.code(), Some(2), "{dir:?}");
             assert!(output.stdout.is_empty());
@@ -1711,6 +2066,13 @@ fn history_is_strict_about_its_arguments_and_names_no_path() {
                           "files_not_read": 0, "contracts": [], "not_run": []});
     assert_eq!(report, expected);
     assert_eq!(output.status.code(), Some(0));
+    let output = briven(
+        &["history", empty.to_str().unwrap(), "--format", "markdown"],
+        None,
+    );
+    assert_eq!(stdout(&output), "#### Run history\n\n0 result(s) read.\n");
+    assert_eq!(output.status.code(), Some(0));
+    assert!(output.stderr.is_empty());
     assert_eq!(
         std::fs::read_dir(&empty).unwrap().count(),
         0,
@@ -1722,7 +2084,7 @@ fn history_is_strict_about_its_arguments_and_names_no_path() {
         "  run <file> [--base-url <loopback-origin>] [--format text|json]\n\
          \x20            [--allow-host <host>] [--allow-env <NAME>]\n\
          \x20            [--history <dir>]\n\
-         \x20 history <dir> [--format text|json]\n\
+         \x20 history <dir> [--format text|json|markdown]\n\
          \x20                  Report the runs saved in <dir> and what changed between them\n"
     ));
     assert!(help.contains(

@@ -438,6 +438,31 @@ mod tests {
     }
 
     #[test]
+    fn every_fixed_word_is_plain_text() {
+        // Reports are printed on terminals and written into Markdown job
+        // summaries. A fixed word must therefore be plain: a reason is
+        // letters, digits, spaces and hyphens, and a status or an operator is
+        // lowercase letters and underscores. None can act as markup.
+        let plain = |text: &str, extra: &[u8]| {
+            let word = |byte: u8| byte.is_ascii_alphanumeric() || extra.contains(&byte);
+            !text.is_empty() && text.bytes().all(word)
+        };
+        let rejections = Rejection::ALL.map(Rejection::reason);
+        let failures = Failure::ALL.map(Failure::message);
+        let checks = FailureReason::ALL.map(FailureReason::message);
+        let reasons = rejections.iter().chain(&failures).chain(&checks);
+        for reason in reasons.chain(&[RUNTIME_UNAVAILABLE]) {
+            assert!(plain(reason, b" -"), "{reason}");
+        }
+        for status in Status::ALL {
+            assert!(plain(status.label(), b"_"), "{}", status.label());
+        }
+        for operator in Assertion::OPERATORS {
+            assert!(plain(operator, b"_"), "{operator}");
+        }
+    }
+
+    #[test]
     fn the_vocabulary_holds_the_fixed_words_and_nothing_else() {
         for rejection in Rejection::ALL {
             let reason = rejection.reason();

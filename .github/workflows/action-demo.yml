@@ -1,0 +1,167 @@
+name: Action demo
+
+# Proves the composite action in action/ on a GitHub runner. The job builds
+# briven-mock, starts it on loopback in three modes and uses the action the way
+# another repository would:
+#
+#   1. two example contracts against a healthy mock: the step must pass;
+#   2. the Stripe pack against the Stripe-shaped mock, with a made-up key that
+#      reaches briven only through the environment variable allow-env names;
+#   3. an example contract against a regressed mock: the step must FAIL.
+#
+# The last step checks the three outcomes, what each job summary says, and
+# that no summary and no history file holds the made-up key (it looks for the
+# part of the key that is not its public prefix, as one piece).
+# Loopback only: no secret is configured and no remote host is contacted.
+
+on:
+  push:
+    branches: [main]
+    paths: ["action/**", ".github/workflows/action-demo.yml", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**", "examples/**", "contracts/**"]
+  pull_request:
+    paths: ["action/**", ".github/workflows/action-demo.yml", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "crates/**", "examples/**", "contracts/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  action:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build briven-mock and start it on loopback
+        shell: bash
+        run: |
+          # rust-toolchain.toml pins a release for a Windows GNU host; this
+          # runner uses the same release for its own host.
+          toolchain="$(sed -n 's/^channel *= *"\([0-9][0-9.]*\).*/\1/p' rust-toolchain.toml)"
+          if [ -z "$toolchain" ]; then
+            echo "error: rust-toolchain.toml does not pin a numbered Rust release" >&2
+            exit 1
+          fi
+          export RUSTUP_TOOLCHAIN="$toolchain"
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update
+          cargo build --release --locked -p briven-mock --target-dir "$RUNNER_TEMP/briven-mock-target"
+          mock="$RUNNER_TEMP/briven-mock-target/release/briven-mock"
+          # start MODE NAME: start the mock on a free port and put its origin
+          # in the environment variable NAME for the steps that follow.
+          start() {
+            local mode="$1" name="$2" ready="$RUNNER_TEMP/mock-$1.ready" origin=""
+            "$mock" --mode "$mode" --port 0 >"$ready" 2>/dev/null &
+            local pid=$!
+            echo "$pid" >>"$RUNNER_TEMP/mock.pids"
+            # The mock prints its origin only after it has bound the port.
+            for _ in $(seq 100); do
+              if [ "$(wc -l <"$ready")" -ge 1 ]; then
+                origin="$(head -n 1 "$ready" | tr -d '\r')"
+                break
+              fi
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 0.1
+            done
+            if ! [[ "$origin" =~ ^http://127\.0\.0\.1:[0-9]+$ ]]; then
+              echo "error: briven-mock ($mode) did not report readiness" >&2
+              exit 1
+            fi
+            echo "$name=$origin" >>"$GITHUB_ENV"
+          }
+          start healthy MOCK_HEALTHY
+          start stripe MOCK_STRIPE
+          start regression MOCK_REGRESSED
+
+      - name: Healthy mock, two contracts (must pass)
+        id: healthy
+        uses: ./action
+        with:
+          contracts: |
+            examples/invoice.contract.json
+            examples/payment-idempotency.contract.json
+          base-url: ${{ env.MOCK_HEALTHY }}
+
+      - name: Stripe-shaped mock, key through allow-env (must pass)
+        id: stripe
+        uses: ./action
+        with:
+          contracts: contracts/stripe-test
+          base-url: ${{ env.MOCK_STRIPE }}
+          allow-env: STRIPE_TEST_KEY
+        env:
+          # Not a key: a made-up value that only the local mock accepts. A
+          # real workflow takes this value from a GitHub secret.
+          STRIPE_TEST_KEY: sk_test_mock_briven_local_only
+
+      - name: Regressed mock (must fail)
+        id: regressed
+        continue-on-error: true
+        uses: ./action
+        with:
+          contracts: examples/invoice.contract.json
+          base-url: ${{ env.MOCK_REGRESSED }}
+
+      - name: Check the outcomes, the summaries and the history
+        shell: bash
+        env:
+          HEALTHY: ${{ steps.healthy.outcome }}
+          STRIPE: ${{ steps.stripe.outcome }}
+          REGRESSED: ${{ steps.regressed.outcome }}
+          HEALTHY_FAILED: ${{ steps.healthy.outputs.failed }}
+          STRIPE_FAILED: ${{ steps.stripe.outputs.failed }}
+          ONE: ${{ steps.healthy.outputs.summary-file }}
+          TWO: ${{ steps.stripe.outputs.summary-file }}
+          THREE: ${{ steps.regressed.outputs.summary-file }}
+        run: |
+          echo "outcomes: healthy=$HEALTHY stripe=$STRIPE regressed=$REGRESSED"
+          test "$HEALTHY" = success
+          test "$STRIPE" = success
+          test "$REGRESSED" = failure
+          test "$HEALTHY_FAILED" = 0
+          test "$STRIPE_FAILED" = 0
+          # Each use of the action names its summary file in an output.
+          one="$ONE"
+          two="$TWO"
+          three="$THREE"
+          test -f "$one"
+          test -f "$two"
+          # Whether GitHub keeps the outputs of a step that failed was not
+          # known when this was written. Without them, the third summary is
+          # the one that is neither of the first two.
+          if [ -z "$three" ]; then
+            echo "::warning::the step that failed set no outputs; its summary file was looked up"
+            for file in "$RUNNER_TEMP"/briven-check-*/summary.md; do
+              if [ "$file" != "$one" ] && [ "$file" != "$two" ]; then
+                three="$file"
+              fi
+            done
+          fi
+          test -f "$three"
+          cat "$one" "$two" "$three"
+          grep -qF '2 contract(s) run: 2 passed, 0 did not pass.' "$one"
+          grep -qF '4 contract(s) run: 4 passed, 0 did not pass.' "$two"
+          grep -qF '1 contract(s) run: 0 passed, 1 did not pass.' "$three"
+          grep -qF '| `examples/invoice.contract.json` | assertion failed | 1 |' "$three"
+          # The history folder is shared by the three steps, so the third
+          # summary reports the change from the first step's pass.
+          grep -qF '`passed` -> `assertion_failed`' "$three"
+          grep -qF 'step `retrieve`, assertion 2 (`json_equals_capture`): value differs from the expected value' "$three"
+          # One file per run: 2 + 4 + 1.
+          test "$(find "$RUNNER_TEMP/briven-history" -type f | wc -l)" -eq 7
+          # The made-up key went to briven through the environment and nowhere else.
+          if grep -rqF 'mock_briven_local_only' "$one" "$two" "$three" "$RUNNER_TEMP/briven-history"; then
+            echo "error: the key from the environment is in a summary or a history file" >&2
+            exit 1
+          fi
+
+      - name: Stop the mocks
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/mock.pids" ]; then
+            while read -r pid; do
+              kill "$pid" 2>/dev/null || true
+            done <"$RUNNER_TEMP/mock.pids"
+          fi

@@ -4,3 +4,6 @@
 # checks this. Other files under examples/ are not affected.
 examples/**/*.json text eol=lf
 *.contract.json text eol=lf
+# bash runs the script of the GitHub Action on every platform, also where Git
+# would check text out with CRLF.
+action/*.sh text eol=lf

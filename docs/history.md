@@ -19,20 +19,22 @@ briven history .briven-history; $LASTEXITCODE                                   
 history: 2 result(s) read
 
 invoice-roundtrip (local-demo): 2 run(s)
-  now: assertion_failed since 2026-12-18T13:13:17.9407432Z (1 judged run(s))
-  changed at 2026-12-18T13:13:17.9407432Z: passed -> assertion_failed (previous judged run 2026-12-18T13:13:17.895454Z)
+  now: assertion_failed since 2026-12-18T14:04:23.0151622Z (1 judged run(s))
+    failing step retrieve:
+      assertion 2 (json_equals_capture): value differs from the expected value
+  changed at 2026-12-18T14:04:23.0151622Z: passed -> assertion_failed (previous judged run 2026-12-18T14:04:22.9878213Z)
     step retrieve: passed -> assertion_failed
       assertion 2 (json_equals_capture): passed -> failed (value differs from the expected value)
   runs, newest first:
-    2026-12-18T13:13:17.9407432Z  assertion_failed
-    2026-12-18T13:13:17.895454Z  passed
+    2026-12-18T14:04:23.0151622Z  assertion_failed
+    2026-12-18T14:04:22.9878213Z  passed
 ```
 
 The run output itself is unchanged by `--history`. The folder then held two files:
 
 ```text
-20261218T131317.895454000Z-1e809cd4-9dfd-4d0c-aabe-be4a923d3402.json
-20261218T131317.940743200Z-955449d0-70a1-4e59-9aa0-3674336a472b.json
+20261218T140422.987821300Z-7052ea89-89fb-408a-8fe5-92ffd1120737.json
+20261218T140423.015162200Z-41fbeb50-d7f3-43b8-9ed5-7aff4296acb2.json
 ```
 
 ## What is saved
@@ -52,7 +54,7 @@ Every result is saved, including a run that was refused (`invalid`) and one that
 
 ### File names
 
-`<date>T<time>.<nanoseconds>Z-<run id>.json`, for example `20261218T131317.895454000Z-1e809cd4-9dfd-4d0c-aabe-be4a923d3402.json`. Both parts are the result's own `started_at` and `run_id`, which the runner generates. Nothing from a contract, a response or the command line becomes part of a file name, so a contract cannot steer a file to another place or another name. Names sort by start time, and the run id makes each name unique.
+`<date>T<time>.<nanoseconds>Z-<run id>.json`, for example `20261218T140422.987821300Z-7052ea89-89fb-408a-8fe5-92ffd1120737.json`. Both parts are the result's own `started_at` and `run_id`, which the runner generates. Nothing from a contract, a response or the command line becomes part of a file name, so a contract cannot steer a file to another place or another name. Names sort by start time, and the run id makes each name unique.
 
 ### How a file is written
 
@@ -68,7 +70,7 @@ Any number of runs may save into one folder at the same time. Each writes its ow
 
 ## What the report shows
 
-`briven history <dir> [--format text|json]` only reads. It runs nothing, sends nothing, reads no environment variable and writes no file.
+`briven history <dir> [--format text|json|markdown]` only reads. It runs nothing, sends nothing, reads no environment variable and writes no file.
 
 - **Timelines.** Results are grouped by contract `id` and by where the run was made: `local-demo`, or `remote` with its host. A contract run against a local mock and against the real API therefore has two timelines, which are never compared with each other. Within a timeline, runs are ordered by start time.
 - **Judged runs.** A run is *judged* when the API answered and the answers were checked: `passed` or `assertion_failed`. A run that ended as `execution_error` says nothing about the API's behavior, so it is listed but never compared, and it does not interrupt a series: pass, connection failure, pass is not a change.
@@ -76,9 +78,10 @@ Any number of runs may save into one folder at the same time. Each writes its ow
 - **Steps and assertions.** For each change the report names the steps that differ. A step that was skipped or absent in the earlier run and fails now is shown as `not evaluated -> assertion_failed`. Assertions are identified by their position in the step's list of checks in the result, counted from 1, and their operator. That is the assertion's position in the contract, with one exception that is described under [Limits and cautions](#limits-and-cautions). They are compared one by one only when both runs list the same checks for the step: the same operators at the same pointers, in the same order. Otherwise the step is reported with the note that its assertions were not compared, unless it passed in both runs.
 - **Changed contract.** When the two runs of a change were made with different contract bytes (`contract_sha256` differs), the report says so: `the contract file differs between these runs`. The change may then come from the contract and not from the API. A contract file that changed is mentioned only as part of a change: when the runs before and after show the same behavior, the series continues without a note. The JSON report gives the `contract_sha256` of every run.
 - **Now.** `now: <status> since <time> (<n> judged run(s))` gives the latest judged status, the start of the first run of the unbroken series with that status, and how many judged runs that series has. If the latest run was not judged, a second line says so.
+- **Failing now.** When the latest judged run failed, the report names each step that failed in it and each failed assertion of that step, with its fixed reason: `failing step retrieve:` and `assertion 2 (json_equals_capture): value differs from the expected value`. A contract that has failed in every run has no change to report, and this is where it shows what fails. The run's own status decides: a file that says its run passed lists nothing here, whatever its steps say.
 - **Not run.** Results without a contract id come last, under `not run`: runs that were refused before they started (`invalid`), and a run that could not start at all (`execution_error` with `runtime unavailable`). If exactly one contract in the folder has the same file hash, the line names it (`same file as contract <id>`).
 
-The text report lists at most 20 changes and 20 runs per contract, and 20 results under `not run`, newest first, and says how many earlier ones it left out. The JSON report holds all of them.
+The text report lists at most 20 changes and 20 runs per contract, and 20 results under `not run`, newest first, and says how many earlier ones it left out. The Markdown report cuts its lists the same way. The JSON report holds all of them.
 
 ### What a report repeats from a file
 
@@ -91,7 +94,7 @@ Of a file that is used, a report repeats only:
 - timestamps, run ids and SHA-256 digests in their exact formats,
 - and the fixed words of the result format: statuses, outcomes, operators and reasons.
 
-A reason that is not one of the fixed reasons is shown as `unrecognized reason`, and an operator that is not one of the five operators as `unrecognized`. Pointers are never shown; a report uses them only to tell the checks of a step apart.
+A reason that is not one of the fixed reasons is shown as `unrecognized reason`, and an operator that is not one of the five operators as `unrecognized`. The text and Markdown reports use the same words for a failed assertion that has no reason at all; the JSON report gives `null` for it. Pointers are never shown; a report uses them only to tell the checks of a step apart.
 
 So text from an edited file reaches a report only where it has one of these forms: a slug where an id belongs, a DNS name where the host belongs, and so on. Control characters, terminal escape sequences and free text cannot be brought into a report or a CI log this way. A made-up contract id or host of an allowed form can: whoever can write to the folder decides what a report shows (see [Limits and cautions](#limits-and-cautions)).
 
@@ -112,12 +115,44 @@ The first line of the text report says how many results were read, how many file
 
 Whether a file is an ordinary file is checked by its name before it is opened, and again on the opened file. Another program could swap the file for a link between the two checks. What is read is then still an ordinary file of at most 1 MiB, and it is used only if it is a result whose own start time and run id give the file's name.
 
+## Markdown report
+
+`--format markdown` prints the report as Markdown, for a place that renders it, such as the summary of a GitHub Actions job. The [GitHub Action](../action/README.md) adds it to the job summary. For the two runs of the example above:
+
+```markdown
+#### Run history
+
+2 result(s) read.
+
+| Contract | Environment | Runs | Latest run | Behavior now | Since |
+| --- | --- | --- | --- | --- | --- |
+| `invoice-roundtrip` | `local-demo` | 2 | `assertion_failed` | `assertion_failed` | `2026-12-18T14:04:23.0151622Z` |
+
+Failing now:
+
+- `invoice-roundtrip` (`local-demo`), step `retrieve`, assertion 2 (`json_equals_capture`): value differs from the expected value
+
+Behavior changes between judged runs, newest first:
+
+- `invoice-roundtrip` (`local-demo`) at `2026-12-18T14:04:23.0151622Z`: `passed` -> `assertion_failed` (previous judged run `2026-12-18T14:04:22.9878213Z`)
+  - step `retrieve`: `passed` -> `assertion_failed`
+    - assertion 2 (`json_equals_capture`): passed -> failed (value differs from the expected value)
+```
+
+- **The table** has one row per timeline: the contract id, the environment (with the host of a remote run), the number of runs, the status of the latest run (with its fixed reason if it was not judged), the latest judged status, and since when. A timeline without a judged run says `no judged run`. The table is not cut.
+- **Failing now** lists every failed assertion of the latest judged run of each timeline, with its fixed reason. A failed step that lists no assertion has a line of its own. Beyond 20 lines the list says how many more steps or assertions fail.
+- **Behavior changes** lists the changes of all timelines together, newest first, each with its steps and assertions as in the text report. When there are timelines and no change, one sentence says so.
+- **Results without a contract id** lists the refused runs, newest first.
+- Each of the three lists shows at most 20 entries and then says how many it left out.
+
+The Markdown report repeats from a file what the text report repeats, and nothing in a file can add markup to it. Ids, host names, timestamps, statuses and operators are put in code spans and only if they consist of letters, digits and `_`, `.`, `:`, `-`; anything else is shown as `unrecognized`. Everything else is fixed text of this program. Run ids and digests are not shown. Like the text report, the Markdown report is for people and may change in any release.
+
 ## JSON report
 
 `--format json` prints one JSON document and a newline. It is ASCII. `history_version` is `1`.
 
 ```json
-{"contracts":[{"changes":[{"at":"2026-12-18T13:13:17.9407432Z","contract_changed":false,"from":"passed","previous_at":"2026-12-18T13:13:17.895454Z","previous_run_id":"1e809cd4-9dfd-4d0c-aabe-be4a923d3402","run_id":"955449d0-70a1-4e59-9aa0-3674336a472b","steps":[{"assertions":[{"from":"passed","index":2,"operator":"json_equals_capture","previous_reason":null,"reason":"value differs from the expected value","to":"failed"}],"assertions_compared":true,"from":"passed","id":"retrieve","to":"assertion_failed"}],"to":"assertion_failed"}],"contract_id":"invoice-roundtrip","current":{"runs":1,"since":"2026-12-18T13:13:17.9407432Z","status":"assertion_failed"},"environment":"local-demo","runs":[{"contract_sha256":"68ca0220c728d6784b137257379e0f51bd1599325fb8374f13e7429a0ff5b156","reason":null,"run_id":"1e809cd4-9dfd-4d0c-aabe-be4a923d3402","started_at":"2026-12-18T13:13:17.895454Z","status":"passed"},{"contract_sha256":"68ca0220c728d6784b137257379e0f51bd1599325fb8374f13e7429a0ff5b156","reason":null,"run_id":"955449d0-70a1-4e59-9aa0-3674336a472b","started_at":"2026-12-18T13:13:17.9407432Z","status":"assertion_failed"}]}],"files_not_read":0,"files_skipped":0,"history_version":1,"not_run":[],"results_read":2}
+{"contracts":[{"changes":[{"at":"2026-12-18T14:04:23.0151622Z","contract_changed":false,"from":"passed","previous_at":"2026-12-18T14:04:22.9878213Z","previous_run_id":"7052ea89-89fb-408a-8fe5-92ffd1120737","run_id":"41fbeb50-d7f3-43b8-9ed5-7aff4296acb2","steps":[{"assertions":[{"from":"passed","index":2,"operator":"json_equals_capture","previous_reason":null,"reason":"value differs from the expected value","to":"failed"}],"assertions_compared":true,"from":"passed","id":"retrieve","to":"assertion_failed"}],"to":"assertion_failed"}],"contract_id":"invoice-roundtrip","current":{"failing":[{"assertions":[{"index":2,"operator":"json_equals_capture","reason":"value differs from the expected value"}],"id":"retrieve"}],"runs":1,"since":"2026-12-18T14:04:23.0151622Z","status":"assertion_failed"},"environment":"local-demo","runs":[{"contract_sha256":"68ca0220c728d6784b137257379e0f51bd1599325fb8374f13e7429a0ff5b156","reason":null,"run_id":"7052ea89-89fb-408a-8fe5-92ffd1120737","started_at":"2026-12-18T14:04:22.9878213Z","status":"passed"},{"contract_sha256":"68ca0220c728d6784b137257379e0f51bd1599325fb8374f13e7429a0ff5b156","reason":null,"run_id":"41fbeb50-d7f3-43b8-9ed5-7aff4296acb2","started_at":"2026-12-18T14:04:23.0151622Z","status":"assertion_failed"}]}],"files_not_read":0,"files_skipped":0,"history_version":1,"not_run":[],"results_read":2}
 ```
 
 | Field | Type | Meaning |
@@ -136,7 +171,8 @@ A timeline:
 | `contract_id` | string | The contract's `id`. |
 | `environment` | string | `local-demo` or `remote`. |
 | `host` | string, optional | The confirmed host. Present only when `environment` is `remote`. |
-| `current` | object or `null` | `status` (`passed` or `assertion_failed`), `since` (start time of the first run of the series) and `runs` (judged runs in the series). `null` when the timeline has no judged run. |
+| `current` | object or `null` | `status` (`passed` or `assertion_failed`), `since` (start time of the first run of the series), `runs` (judged runs in the series) and `failing`. `null` when the timeline has no judged run. |
+| `current.failing` | array | The steps that failed in the latest judged run: `id` and `assertions`, each with `index`, `operator` and `reason` (a fixed reason, `unrecognized reason` or `null`). Empty when that run passed. |
 | `changes` | array | Differences between consecutive judged runs, oldest first. |
 | `runs` | array | Every run of the timeline, oldest first: `run_id`, `started_at`, `status`, `reason` (a fixed reason, `unrecognized reason` or `null`) and `contract_sha256`. |
 
@@ -154,7 +190,7 @@ An entry of `assertions`: `index` (position in the step's list of checks in the 
 
 An entry of `not_run` has the fields of a run and `contract_id`: the one contract in the folder with the same file hash, or `null`.
 
-Key order is not part of the format. New fields may be added within `history_version` 1; a consumer should ignore fields it does not know. The text report is for people and may change in any release.
+Key order is not part of the format. New fields may be added within `history_version` 1; a consumer should ignore fields it does not know. The text and Markdown reports are for people and may change in any release.
 
 ## Exit codes
 

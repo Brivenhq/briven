@@ -87,7 +87,7 @@ What they already do:
 
 Where Briven differs:
 
-- Today: a command you run yourself. No scheduling, no alerting, no hosting. Since v0.3 there is a local run history: results kept as files in a folder, and a report of when a contract's behavior changed between runs ([history.md](history.md)). That is a folder on one machine, not the hosted history, dashboards and alerting these products have. On operational capability, Briven is still far behind them.
+- Today: a command you run yourself. No scheduling, no alerting, no hosting. Since v0.3 there is a local run history: results kept as files in a folder, and a report of when a contract's behavior changed between runs ([history.md](history.md)). That is a folder on one machine, not the hosted history, dashboards and alerting these products have. There is also a GitHub Action that runs contracts in a CI job ([action/README.md](../action/README.md)); it was tested outside GitHub and has not run there. A CI job runs when the repository changes, not when the API does, so it is not monitoring either. On operational capability, Briven is still far behind them.
 - In principle: scripts-free portable contracts and value-free evidence that could be shared across organizations and independently reproduced (SPEC section 9). Nothing implements sharing, reproduction or any network effect.
 
 ## Capability summary (from documentation knowledge, not tested)

@@ -44,7 +44,8 @@ pub(crate) const MAX_ENTRY_BYTES: u64 = 1024 * 1024;
 /// The most files one report reads. When a folder holds more results, those
 /// with the newest time in their names are read and the rest are counted.
 pub(crate) const MAX_FILES: usize = 10_000;
-/// The most runs and changes the text report lists for one contract.
+/// The most runs and changes the text report lists for one contract, and the
+/// most changes and refused runs the Markdown report lists in all.
 const SHOWN: usize = 20;
 
 const LOCAL: &str = "local-demo";
@@ -609,6 +610,13 @@ fn compare(earlier: &Entry, later: &Entry) -> Option<Change> {
     })
 }
 
+/// A step that fails in a run, with the assertions that failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct FailingStep {
+    id: String,
+    checks: Vec<CheckChange>,
+}
+
 /// The behavior a contract shows now, and since when.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Current {
@@ -618,6 +626,8 @@ struct Current {
     since: String,
     /// Judged runs in that series.
     runs: usize,
+    /// What fails in the latest judged run. Empty when it passed.
+    failing: Vec<FailingStep>,
 }
 
 /// The runs of one contract in one environment, oldest first.
@@ -661,10 +671,24 @@ fn current(runs: &[Entry]) -> Option<Current> {
         since = run;
         count += 1;
     }
+    // The run's own status decides. A file that says `passed` for the run
+    // and `assertion_failed` for one of its steps was not written by
+    // `briven run`, and nothing of it is listed as failing.
+    let failed = latest.status == Status::AssertionFailed;
+    let failing = latest
+        .steps
+        .iter()
+        .filter(|step| failed && step.status == Status::AssertionFailed);
     Some(Current {
         status: latest.status,
         since: since.started_at.clone(),
         runs: count,
+        failing: failing
+            .map(|step| FailingStep {
+                id: step.id.clone(),
+                checks: failing_checks(step),
+            })
+            .collect(),
     })
 }
 
@@ -804,12 +828,25 @@ fn timeline_lines(timeline: &Timeline) -> String {
         timeline.runs.len()
     );
     match &timeline.current {
-        Some(current) => text.push_str(&format!(
-            "  now: {} since {} ({} judged run(s))\n",
-            current.status.label(),
-            current.since,
-            current.runs
-        )),
+        Some(current) => {
+            text.push_str(&format!(
+                "  now: {} since {} ({} judged run(s))\n",
+                current.status.label(),
+                current.since,
+                current.runs
+            ));
+            for step in &current.failing {
+                text.push_str(&format!("    failing step {}:\n", step.id));
+                for check in &step.checks {
+                    text.push_str(&format!(
+                        "      assertion {} ({}): {}\n",
+                        check.index,
+                        check.operator,
+                        check.reason.unwrap_or(UNRECOGNIZED_REASON)
+                    ));
+                }
+            }
+        }
         None => text.push_str("  now: no judged run\n"),
     }
     if let Some(latest) = timeline.runs.last().filter(|r| !is_judged(r.status)) {
@@ -854,6 +891,20 @@ fn run_json(run: &Entry) -> Value {
     })
 }
 
+fn failing_json(step: &FailingStep) -> Value {
+    let check = |check: &CheckChange| {
+        json!({
+            "index": check.index,
+            "operator": check.operator,
+            "reason": check.reason,
+        })
+    };
+    json!({
+        "id": step.id,
+        "assertions": step.checks.iter().map(check).collect::<Vec<_>>(),
+    })
+}
+
 fn change_json(change: &Change) -> Value {
     let check = |check: &CheckChange| {
         json!({
@@ -886,10 +937,139 @@ fn change_json(change: &Change) -> Value {
     })
 }
 
+/// A value inside a Markdown code span. Everything a report repeats from a
+/// file is a slug, a host name, a timestamp or a fixed word, so it consists
+/// of letters, digits and `-_.:`. Anything else is not repeated, which keeps
+/// a value from closing the span or adding Markdown or HTML of its own.
+fn code(text: &str) -> String {
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"-_.:".contains(&byte);
+    if !text.is_empty() && text.bytes().all(plain) {
+        format!("`{text}`")
+    } else {
+        format!("`{UNRECOGNIZED_OPERATOR}`")
+    }
+}
+
+/// A status as Markdown, with its fixed reason when it has one.
+fn status_markdown(status: Status, reason: Option<&'static str>) -> String {
+    match reason {
+        Some(reason) => format!("{} ({reason})", code(status.label())),
+        None => code(status.label()),
+    }
+}
+
+/// The contract of a timeline and where it ran, as Markdown.
+fn subject_markdown(timeline: &Timeline) -> (String, String) {
+    let place = match &timeline.host {
+        Some(host) => format!("{}, {}", code(timeline.environment), code(host)),
+        None => code(timeline.environment),
+    };
+    (code(&timeline.contract), place)
+}
+
+fn row_markdown(timeline: &Timeline) -> String {
+    let (contract, place) = subject_markdown(timeline);
+    let latest = timeline.runs.last();
+    let latest = latest.map_or_else(String::new, |run| status_markdown(run.status, run.reason));
+    let (now, since) = match &timeline.current {
+        Some(current) => (code(current.status.label()), code(&current.since)),
+        None => (String::from("no judged run"), String::new()),
+    };
+    format!(
+        "| {contract} | {place} | {} | {latest} | {now} | {since} |\n",
+        timeline.runs.len()
+    )
+}
+
+/// One line for each assertion that fails in the latest judged run.
+fn failing_markdown(timeline: &Timeline) -> Vec<String> {
+    let (contract, place) = subject_markdown(timeline);
+    let mut lines = Vec::new();
+    let steps = timeline.current.iter().flat_map(|current| &current.failing);
+    for step in steps {
+        let step_id = code(&step.id);
+        if step.checks.is_empty() {
+            lines.push(format!("- {contract} ({place}), step {step_id}\n"));
+        }
+        for check in &step.checks {
+            lines.push(format!(
+                "- {contract} ({place}), step {step_id}, assertion {} ({}): {}\n",
+                check.index,
+                code(check.operator),
+                check.reason.unwrap_or(UNRECOGNIZED_REASON)
+            ));
+        }
+    }
+    lines
+}
+
+fn change_markdown(timeline: &Timeline, change: &Change) -> String {
+    let (contract, place) = subject_markdown(timeline);
+    let mut text = format!(
+        "- {contract} ({place}) at {}: {} -> {} (previous judged run {})",
+        code(&change.at),
+        code(change.from.label()),
+        code(change.to.label()),
+        code(&change.previous_at)
+    );
+    if change.contract_changed {
+        text.push_str("; the contract file differs between these runs");
+    }
+    text.push('\n');
+    for step in &change.steps {
+        let was = step
+            .was
+            .map_or_else(|| NOT_EVALUATED.to_owned(), |status| code(status.label()));
+        text.push_str(&format!(
+            "  - step {}: {was} -> {}\n",
+            code(&step.id),
+            code(step.now.label())
+        ));
+        for check in &step.checks {
+            let was = check.was_failed.map_or(NOT_EVALUATED, outcome);
+            text.push_str(&format!(
+                "    - assertion {} ({}): {was} -> {}",
+                check.index,
+                code(check.operator),
+                outcome(check.failed)
+            ));
+            match (check.reason, check.previous_reason) {
+                (Some(reason), Some(previous)) if reason != previous => {
+                    text.push_str(&format!(" ({reason}; was: {previous})"));
+                }
+                (Some(reason), _) => text.push_str(&format!(" ({reason})")),
+                (None, Some(previous)) => text.push_str(&format!(" (was: {previous})")),
+                (None, None) => (),
+            }
+            text.push('\n');
+        }
+        if step.was.is_some() && !step.compared {
+            text.push_str(
+                "    - assertions not compared: the two runs list different checks for this step\n",
+            );
+        }
+    }
+    text
+}
+
+/// Adds a titled list of at most [`SHOWN`] items to a Markdown report.
+fn list_markdown(text: &mut String, title: &str, items: &[String], rest: &str) {
+    if items.is_empty() {
+        return;
+    }
+    text.push_str(&format!("\n{title}\n\n"));
+    for item in items.iter().take(SHOWN) {
+        text.push_str(item);
+    }
+    if items.len() > SHOWN {
+        text.push_str(&format!("- ... and {} {rest}\n", items.len() - SHOWN));
+    }
+}
+
 impl Report {
-    /// The report for people. Its wording may change in any release.
-    pub(crate) fn text(&self) -> String {
-        let mut text = format!("history: {} result(s) read", self.read);
+    /// How many results the report is built from, and what was left out.
+    fn counts(&self) -> String {
+        let mut text = format!("{} result(s) read", self.read);
         if self.skipped > 0 {
             text.push_str(&format!(", {} file(s) skipped", self.skipped));
         }
@@ -899,7 +1079,74 @@ impl Report {
                 self.unread
             ));
         }
-        text.push('\n');
+        text
+    }
+
+    /// The report as Markdown, short enough for a CI job summary: one table
+    /// row for each contract, what fails now, and the newest behavior changes
+    /// and refused runs. Its wording may change in any release.
+    ///
+    /// Every value taken from a file stands in a code span ([`code`]). The
+    /// rest is fixed text of this program.
+    pub(crate) fn markdown(&self) -> String {
+        let mut text = format!("#### Run history\n\n{}.\n", self.counts());
+        if !self.timelines.is_empty() {
+            text.push_str(
+                "\n| Contract | Environment | Runs | Latest run | Behavior now | Since |\n",
+            );
+            text.push_str("| --- | --- | --- | --- | --- | --- |\n");
+        }
+        for timeline in &self.timelines {
+            text.push_str(&row_markdown(timeline));
+        }
+        let failing: Vec<String> = self.timelines.iter().flat_map(failing_markdown).collect();
+        list_markdown(
+            &mut text,
+            "Failing now:",
+            &failing,
+            "more failing step(s) or assertion(s)",
+        );
+
+        let mut changes: Vec<(Option<Moment>, &Timeline, &Change)> = Vec::new();
+        for timeline in &self.timelines {
+            for change in &timeline.changes {
+                changes.push((Moment::parse(&change.at), timeline, change));
+            }
+        }
+        changes.sort_by(|a, b| (&b.0, &b.2.run_id).cmp(&(&a.0, &a.2.run_id)));
+        let changes: Vec<String> = changes
+            .iter()
+            .map(|(_, timeline, change)| change_markdown(timeline, change))
+            .collect();
+        let title = "Behavior changes between judged runs, newest first:";
+        list_markdown(&mut text, title, &changes, "earlier change(s)");
+        if changes.is_empty() && !self.timelines.is_empty() {
+            text.push_str("\nNo behavior change between judged runs.\n");
+        }
+
+        let refused = self.not_run.iter().rev().map(|refused| {
+            let entry = &refused.entry;
+            let mut line = format!(
+                "- {}: {}",
+                code(&entry.started_at),
+                status_markdown(entry.status, entry.reason)
+            );
+            if let Some(contract) = &refused.contract {
+                line.push_str(&format!(", same file as contract {}", code(contract)));
+            }
+            line.push('\n');
+            line
+        });
+        let refused: Vec<String> = refused.collect();
+        let title =
+            "Results without a contract id (runs refused before they started), newest first:";
+        list_markdown(&mut text, title, &refused, "earlier result(s)");
+        text
+    }
+
+    /// The report for people. Its wording may change in any release.
+    pub(crate) fn text(&self) -> String {
+        let mut text = format!("history: {}\n", self.counts());
         for timeline in &self.timelines {
             text.push_str(&timeline_lines(timeline));
         }
@@ -938,6 +1185,7 @@ impl Report {
                     "status": current.status.label(),
                     "since": current.since,
                     "runs": current.runs,
+                    "failing": current.failing.iter().map(failing_json).collect::<Vec<_>>(),
                 })),
                 "changes": timeline.changes.iter().map(change_json).collect::<Vec<_>>(),
                 "runs": timeline.runs.iter().map(run_json).collect::<Vec<_>>(),
@@ -1140,6 +1388,13 @@ mod tests {
 
     fn parsed(report: &Report) -> Value {
         serde_json::from_str(&report.json()).expect("the report is JSON")
+    }
+
+    /// `current.failing` of a contract whose latest judged run is [`failed`].
+    fn failing_retrieve() -> Value {
+        json!([{"id": "retrieve", "assertions": [
+            {"index": 2, "operator": "json_equals_capture", "reason": VALUE_DIFFERS},
+        ]}])
     }
 
     #[test]
@@ -1631,7 +1886,7 @@ mod tests {
         assert_eq!(contract["environment"], "local-demo");
         assert!(contract.get("host").is_none());
         let current = json!({"status": "assertion_failed", "since": "2026-12-18T04:00:00.25Z",
-                             "runs": 1});
+                             "runs": 1, "failing": failing_retrieve()});
         assert_eq!(contract["current"], current);
         let runs = json!([
             {"run_id": run_id(1), "started_at": "2026-12-17T04:00:01Z", "status": "passed",
@@ -1669,6 +1924,8 @@ mod tests {
             \n\
             invoice-roundtrip (local-demo): 2 run(s)\n\
             \x20 now: assertion_failed since 2026-12-18T04:00:00.25Z (1 judged run(s))\n\
+            \x20   failing step retrieve:\n\
+            \x20     assertion 2 (json_equals_capture): value differs from the expected value\n\
             \x20 changed at 2026-12-18T04:00:00.25Z: passed -> assertion_failed \
             (previous judged run 2026-12-17T04:00:01Z)\n\
             \x20   step retrieve: passed -> assertion_failed\n\
@@ -1678,8 +1935,32 @@ mod tests {
             \x20   2026-12-18T04:00:00.25Z  assertion_failed\n\
             \x20   2026-12-17T04:00:01Z  passed\n";
         assert_eq!(report.text(), expected);
+        let expected = "#### Run history\n\
+            \n\
+            2 result(s) read.\n\
+            \n\
+            | Contract | Environment | Runs | Latest run | Behavior now | Since |\n\
+            | --- | --- | --- | --- | --- | --- |\n\
+            | `invoice-roundtrip` | `local-demo` | 2 | `assertion_failed` | `assertion_failed` \
+            | `2026-12-18T04:00:00.25Z` |\n\
+            \n\
+            Failing now:\n\
+            \n\
+            - `invoice-roundtrip` (`local-demo`), step `retrieve`, assertion 2 \
+            (`json_equals_capture`): value differs from the expected value\n\
+            \n\
+            Behavior changes between judged runs, newest first:\n\
+            \n\
+            - `invoice-roundtrip` (`local-demo`) at `2026-12-18T04:00:00.25Z`: `passed` -> \
+            `assertion_failed` (previous judged run `2026-12-17T04:00:01Z`)\n\
+            \x20 - step `retrieve`: `passed` -> `assertion_failed`\n\
+            \x20   - assertion 2 (`json_equals_capture`): passed -> failed \
+            (value differs from the expected value)\n";
+        assert_eq!(report.markdown(), expected);
         // A pointer is copied from a contract and is never shown.
-        assert!(!report.text().contains("planted") && !report.json().contains("planted"));
+        for shown in [report.text(), report.json(), report.markdown()] {
+            assert!(!shown.contains("planted"), "{shown}");
+        }
     }
 
     #[test]
@@ -1693,7 +1974,8 @@ mod tests {
         ]);
         let json = parsed(&report);
         let contract = &json["contracts"][0];
-        let current = json!({"status": "passed", "since": "2026-12-19T04:00:00Z", "runs": 2});
+        let current = json!({"status": "passed", "since": "2026-12-19T04:00:00Z", "runs": 2,
+                             "failing": []});
         assert_eq!(contract["current"], current);
         let changes = contract["changes"].as_array().expect("changes");
         assert_eq!(
@@ -1721,6 +2003,9 @@ mod tests {
             \x20 changed at 2026-12-17T04:00:00Z: passed -> assertion_failed";
         assert!(text.contains(newest), "{text}");
         assert!(text.contains("  now: passed since 2026-12-19T04:00:00Z (2 judged run(s))\n"));
+        // Nothing fails now, so no report names a failing step.
+        assert!(!text.contains("failing step"), "{text}");
+        assert!(!report.markdown().contains("Failing now:"));
     }
 
     #[test]
@@ -1763,7 +2048,7 @@ mod tests {
         assert_eq!(changes[0]["previous_at"], "2026-12-16T04:00:00Z");
         assert_eq!(changes[0]["at"], "2026-12-18T04:00:00Z");
         let current = json!({"status": "assertion_failed", "since": "2026-12-18T04:00:00Z",
-                             "runs": 1});
+                             "runs": 1, "failing": failing_retrieve()});
         assert_eq!(contract["current"], current);
         assert_eq!(contract["runs"][1]["status"], "execution_error");
         assert_eq!(contract["runs"][1]["reason"], "connection failed");
@@ -1785,7 +2070,8 @@ mod tests {
         ]);
         let json = parsed(&report);
         assert_eq!(json["contracts"][0]["changes"], json!([]));
-        let current = json!({"status": "passed", "since": "2026-12-16T04:00:00Z", "runs": 2});
+        let current = json!({"status": "passed", "since": "2026-12-16T04:00:00Z", "runs": 2,
+                             "failing": []});
         assert_eq!(json["contracts"][0]["current"], current);
     }
 
@@ -1839,6 +2125,14 @@ mod tests {
             (value differs from the expected value)\n\
             \x20 runs, newest first:\n";
         assert!(text.contains(lines), "{text}");
+        let markdown = report.markdown();
+        let lines = "  - step `create`: `assertion_failed` -> `passed`\n\
+            \x20   - assertion 1 (`status_is`): failed -> passed \
+            (was: response status differs from the expected status)\n\
+            \x20 - step `retrieve`: not evaluated -> `assertion_failed`\n\
+            \x20   - assertion 2 (`json_equals_capture`): not evaluated -> failed \
+            (value differs from the expected value)\n";
+        assert!(markdown.contains(lines), "{markdown}");
 
         // The same step fails in both runs, for another reason.
         let mut other = failed(3, "2026-12-19T04:00:00Z");
@@ -1855,6 +2149,9 @@ mod tests {
         let line = "      assertion 2 (json_equals_capture): failed -> failed \
                     (no value exists at the pointer; was: value differs from the expected value)\n";
         assert!(report.text().contains(line), "{}", report.text());
+        let line = "    - assertion 2 (`json_equals_capture`): failed -> failed \
+                    (no value exists at the pointer; was: value differs from the expected value)\n";
+        assert!(report.markdown().contains(line), "{}", report.markdown());
 
         // A step that became skipped is not reported as a step that changed.
         let report = report_of(&[failed(2, "2026-12-18T04:00:00Z"), {
@@ -1896,6 +2193,13 @@ mod tests {
             \x20   step retrieve: passed -> assertion_failed\n\
             \x20     assertions not compared: the two runs list different checks for this step\n";
         assert!(text.contains(lines), "{text}");
+        let markdown = report.markdown();
+        let lines =
+            "(previous judged run `2026-12-17T04:00:00Z`); the contract file differs between \
+            these runs\n\
+            \x20 - step `retrieve`: `passed` -> `assertion_failed`\n\
+            \x20   - assertions not compared: the two runs list different checks for this step\n";
+        assert!(markdown.contains(lines), "{markdown}");
         // Same number of checks with another operator is not comparable either.
         let mut swapped = failed(3, "2026-12-19T04:00:00Z");
         swapped["steps"][1]["assertions"][0]["operator"] = json!("json_exists");
@@ -2000,6 +2304,114 @@ mod tests {
             let report = report_of(&[earlier, later]);
             assert_eq!(parsed(&report)["contracts"][0]["changes"], json!([]));
         }
+    }
+
+    #[test]
+    fn what_fails_now_is_the_failed_step_of_a_run_that_failed() {
+        const STATUS: &str = "response status differs from the expected status";
+        // `create` fails at its first check, and `retrieve` is skipped.
+        let first_step = |number: u32, started_at: &str| {
+            let steps = vec![
+                step(
+                    "create",
+                    "assertion_failed",
+                    vec![check("status_is", Some(STATUS)), check("json_equals", None)],
+                ),
+                step("retrieve", "skipped", vec![]),
+            ];
+            result(number, started_at, "assertion_failed", steps)
+        };
+        let report = report_of(&[first_step(1, "2026-12-17T04:00:00Z")]);
+        let failing = json!([{"id": "create", "assertions": [
+            {"index": 1, "operator": "status_is", "reason": STATUS},
+        ]}]);
+        assert_eq!(
+            parsed(&report)["contracts"][0]["current"]["failing"],
+            failing
+        );
+        let text = report.text();
+        let lines = "  now: assertion_failed since 2026-12-17T04:00:00Z (1 judged run(s))\n\
+            \x20   failing step create:\n\
+            \x20     assertion 1 (status_is): response status differs from the expected status\n\
+            \x20 no behavior change between judged runs\n";
+        assert!(text.contains(lines), "{text}");
+        let markdown = report.markdown();
+        let lines = "\nFailing now:\n\n\
+            - `invoice-roundtrip` (`local-demo`), step `create`, assertion 1 (`status_is`): \
+            response status differs from the expected status\n\
+            \nNo behavior change between judged runs.\n";
+        assert!(markdown.contains(lines), "{markdown}");
+
+        // A failed step that lists no check has a line of its own.
+        let mut without_checks = first_step(2, "2026-12-18T04:00:00Z");
+        without_checks["steps"][0]["assertions"] = json!([]);
+        let report = report_of(&[without_checks]);
+        assert_eq!(
+            parsed(&report)["contracts"][0]["current"]["failing"],
+            json!([{"id": "create", "assertions": []}])
+        );
+        let text = report.text();
+        let lines = "    failing step create:\n  no behavior change between judged runs\n";
+        assert!(text.contains(lines), "{text}");
+        let markdown = report.markdown();
+        let lines = "\nFailing now:\n\n\
+            - `invoice-roundtrip` (`local-demo`), step `create`\n\
+            \nNo behavior change between judged runs.\n";
+        assert!(markdown.contains(lines), "{markdown}");
+
+        // A file that says its run passed is taken at its word. `briven run`
+        // writes no such file, and nothing of it is listed as failing,
+        // whatever its steps say.
+        let mut contradicts_itself = failed(3, "2026-12-19T04:00:00Z");
+        contradicts_itself["status"] = json!("passed");
+        let report = report_of(&[contradicts_itself]);
+        let current = &parsed(&report)["contracts"][0]["current"];
+        assert_eq!(current["status"], "passed");
+        assert_eq!(current["failing"], json!([]));
+        assert!(!report.text().contains("failing step"), "{}", report.text());
+        let markdown = report.markdown();
+        assert!(!markdown.contains("Failing now"), "{markdown}");
+    }
+
+    #[test]
+    fn a_long_list_of_what_fails_now_is_cut_in_the_markdown_report() {
+        const COUNT: &str = "item count differs from the expected count";
+        // Three contracts that each fail seven checks of one step, and one
+        // with a failed step that lists no check: 22 lines.
+        let mut values = Vec::new();
+        for (number, id) in [(1, "alpha"), (2, "beta"), (3, "gamma")] {
+            let checks = (0..7)
+                .map(|index| check_at("json_items_unique", &format!("/list/{index}"), Some(COUNT)));
+            let steps = vec![step("paged", "assertion_failed", checks.collect())];
+            let mut value = result(number, "2026-12-18T04:00:00Z", "assertion_failed", steps);
+            value["contract_id"] = json!(id);
+            values.push(value);
+        }
+        let steps = vec![step("paged", "assertion_failed", vec![])];
+        let mut value = result(4, "2026-12-18T04:00:00Z", "assertion_failed", steps);
+        value["contract_id"] = json!("delta");
+        values.push(value);
+        let report = report_of(&values);
+        let markdown = report.markdown();
+        assert_eq!(
+            markdown.matches(", step `paged`").count(),
+            SHOWN,
+            "{markdown}"
+        );
+        let cut = "(`json_items_unique`): item count differs from the expected count\n\
+            - ... and 2 more failing step(s) or assertion(s)\n\
+            \nNo behavior change between judged runs.\n";
+        assert!(markdown.contains(cut), "{markdown}");
+        // The text report lists them under each contract, and the JSON
+        // report holds all of them.
+        assert_eq!(report.text().matches("      assertion ").count(), 21);
+        let json = parsed(&report);
+        let contracts = json["contracts"].as_array().expect("contracts");
+        let listed = |contract: &Value| {
+            let assertions = &contract["current"]["failing"][0]["assertions"];
+            assertions.as_array().expect("assertions").len()
+        };
+        assert_eq!(contracts.iter().map(listed).sum::<usize>(), 21);
     }
 
     #[test]
@@ -2235,6 +2647,163 @@ mod tests {
         let text = report_of(&refusals[..20]).text();
         assert!(!text.contains("earlier result(s)"), "{text}");
         assert_eq!(text.matches("  invalid (invalid contract)\n").count(), 20);
+
+        // The Markdown report cuts its lists the same way.
+        let markdown = report_of(&runs).markdown();
+        assert_eq!(markdown.matches("\n- `invoice-roundtrip`").count(), 20);
+        assert!(markdown.contains("\n- ... and 24 earlier change(s)\n"));
+        assert!(markdown.contains("at `2026-12-18T04:00:44Z`: `assertion_failed` -> `passed`"));
+        assert!(
+            !markdown.contains("at `2026-12-18T04:00:24Z`"),
+            "{markdown}"
+        );
+        let markdown = report_of(&runs[..21]).markdown();
+        assert!(!markdown.contains("earlier change(s)"), "{markdown}");
+        let markdown = report_of(&refusals).markdown();
+        assert_eq!(markdown.matches("\n- `2026-12-18T05:00:").count(), 20);
+        assert!(
+            markdown.ends_with("\n- ... and 1 earlier result(s)\n"),
+            "{markdown}"
+        );
+        assert!(!markdown.contains("2026-12-18T05:00:00Z"), "{markdown}");
+        assert!(
+            !markdown.contains("| Contract |"),
+            "no contract, so no table"
+        );
+    }
+
+    #[test]
+    fn the_markdown_report_has_a_row_for_each_series_and_lists_newest_first() {
+        let mut remote = passed(7, "2026-12-18T07:00:00Z");
+        remote["contract_id"] = json!("stripe-invoice-total");
+        remote["contract_sha256"] = json!(SHA_B);
+        remote["environment"] = json!("remote");
+        remote["host"] = json!("api.stripe.com");
+        let mut unanswered = errored(8, "2026-12-18T08:00:00Z");
+        unanswered["contract_id"] = json!("never-answered");
+        unanswered["contract_sha256"] = json!(SHA_B);
+        // A second contract that changed between the two changes of the first.
+        let mut other_before = failed(5, "2026-12-17T03:00:00Z");
+        other_before["contract_id"] = json!("another-contract");
+        other_before["contract_sha256"] = json!(SHA_B);
+        let mut other_now = passed(6, "2026-12-17T12:00:00Z");
+        other_now["contract_id"] = json!("another-contract");
+        other_now["contract_sha256"] = json!(SHA_B);
+        let report = report_of(&[
+            passed(1, "2026-12-16T04:00:00Z"),
+            failed(2, "2026-12-17T04:00:00Z"),
+            passed(3, "2026-12-18T04:00:00Z"),
+            errored(4, "2026-12-19T04:00:00Z"),
+            other_before,
+            other_now,
+            remote,
+            unanswered,
+            refused(
+                9,
+                "2026-12-18T09:00:00Z",
+                "live credential refused",
+                Some(SHA_A),
+            ),
+            refused(10, "2026-12-18T10:00:00Z", "invalid contract", None),
+        ]);
+        let expected = "#### Run history\n\
+            \n\
+            10 result(s) read.\n\
+            \n\
+            | Contract | Environment | Runs | Latest run | Behavior now | Since |\n\
+            | --- | --- | --- | --- | --- | --- |\n\
+            | `another-contract` | `local-demo` | 2 | `passed` | `passed` \
+            | `2026-12-17T12:00:00Z` |\n\
+            | `invoice-roundtrip` | `local-demo` | 4 | `execution_error` (connection failed) \
+            | `passed` | `2026-12-18T04:00:00Z` |\n\
+            | `never-answered` | `local-demo` | 1 | `execution_error` (connection failed) \
+            | no judged run |  |\n\
+            | `stripe-invoice-total` | `remote`, `api.stripe.com` | 1 | `passed` | `passed` \
+            | `2026-12-18T07:00:00Z` |\n\
+            \n\
+            Behavior changes between judged runs, newest first:\n\
+            \n\
+            - `invoice-roundtrip` (`local-demo`) at `2026-12-18T04:00:00Z`: `assertion_failed` \
+            -> `passed` (previous judged run `2026-12-17T04:00:00Z`)\n\
+            \x20 - step `retrieve`: `assertion_failed` -> `passed`\n\
+            \x20   - assertion 2 (`json_equals_capture`): failed -> passed \
+            (was: value differs from the expected value)\n\
+            - `another-contract` (`local-demo`) at `2026-12-17T12:00:00Z`: `assertion_failed` \
+            -> `passed` (previous judged run `2026-12-17T03:00:00Z`)\n\
+            \x20 - step `retrieve`: `assertion_failed` -> `passed`\n\
+            \x20   - assertion 2 (`json_equals_capture`): failed -> passed \
+            (was: value differs from the expected value)\n\
+            - `invoice-roundtrip` (`local-demo`) at `2026-12-17T04:00:00Z`: `passed` -> \
+            `assertion_failed` (previous judged run `2026-12-16T04:00:00Z`)\n\
+            \x20 - step `retrieve`: `passed` -> `assertion_failed`\n\
+            \x20   - assertion 2 (`json_equals_capture`): passed -> failed \
+            (value differs from the expected value)\n\
+            \n\
+            Results without a contract id (runs refused before they started), newest first:\n\
+            \n\
+            - `2026-12-18T10:00:00Z`: `invalid` (invalid contract)\n\
+            - `2026-12-18T09:00:00Z`: `invalid` (live credential refused), same file as \
+            contract `invoice-roundtrip`\n";
+        assert_eq!(report.markdown(), expected);
+
+        // Series without a change say so; an empty folder has only its count.
+        let report = report_of(&[passed(1, "2026-12-16T04:00:00Z")]);
+        assert!(report
+            .markdown()
+            .ends_with("\nNo behavior change between judged runs.\n"));
+        let empty = analyze(Stored {
+            entries: Vec::new(),
+            skipped: 3,
+            unread: 2,
+        });
+        let expected = "#### Run history\n\n0 result(s) read, 3 file(s) skipped, \
+            2 older file(s) not read (limit 10000).\n";
+        assert_eq!(empty.markdown(), expected);
+    }
+
+    #[test]
+    fn markdown_repeats_only_plain_values_and_fixed_words() {
+        // What a report takes from a file is a slug, a host name, a timestamp
+        // or a fixed word. Anything else is not put into a code span.
+        for plain in [
+            "invoice-roundtrip",
+            "api.stripe.com",
+            "2026-12-18T04:00:00.25Z",
+            "assertion_failed",
+            "json_items_unique",
+            "local-demo",
+        ] {
+            assert_eq!(code(plain), format!("`{plain}`"));
+        }
+        for odd in [
+            "",
+            "a`b",
+            "a b",
+            "a|b",
+            "a\nb",
+            "<b>",
+            "[x](y)",
+            "caf\u{e9}",
+            "`",
+            "a*b",
+        ] {
+            assert_eq!(code(odd), "`unrecognized`", "{odd:?}");
+        }
+        // The fixed words that stand outside a code span are letters, digits
+        // and spaces: nothing in them is Markdown or HTML. The runner checks
+        // the same for every reason of the result format
+        // (`every_fixed_word_is_plain_text` in its `result` module).
+        let plain = |text: &str| {
+            let word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b' ';
+            !text.is_empty() && text.bytes().all(word)
+        };
+        for word in [UNRECOGNIZED_REASON, NOT_EVALUATED, "passed", "failed"] {
+            assert!(plain(word), "{word}");
+        }
+        for status in Status::ALL {
+            assert_eq!(code(status.label()), format!("`{}`", status.label()));
+        }
+        assert_eq!(code(UNRECOGNIZED_OPERATOR), "`unrecognized`");
     }
 
     #[test]

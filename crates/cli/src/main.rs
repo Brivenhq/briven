@@ -41,7 +41,7 @@ const UNREADABLE: &str = "error: the contract file could not be read; nothing wa
 const RUN_USAGE: &str = "error: expected run <file> [--base-url <loopback-origin>] \
                          [--format text|json] [--allow-host <host>] [--allow-env <NAME>] \
                          [--history <dir>]\n";
-const HISTORY_USAGE: &str = "error: expected history <dir> [--format text|json]\n";
+const HISTORY_USAGE: &str = "error: expected history <dir> [--format text|json|markdown]\n";
 const HISTORY_UNUSABLE: &str = "error: the history directory could not be created, is not a \
                                 directory or cannot be written to; nothing was run\n";
 const HISTORY_UNSAVED: &str = "error: the result could not be saved to the history directory\n";
@@ -96,7 +96,7 @@ fn help_text() -> String {
         String::from("  run <file> [--base-url <loopback-origin>] [--format text|json]"),
         String::from("             [--allow-host <host>] [--allow-env <NAME>]"),
         String::from("             [--history <dir>]"),
-        String::from("  history <dir> [--format text|json]"),
+        String::from("  history <dir> [--format text|json|markdown]"),
         String::from(
             "                   Report the runs saved in <dir> and what changed between them",
         ),
@@ -260,7 +260,7 @@ fn is_option_like(value: &std::ffi::OsStr) -> bool {
     value.as_encoded_bytes().starts_with(b"--")
 }
 
-/// `history <dir> [--format text|json]`: reads saved results and reports them
+/// `history <dir> [--format text|json|markdown]`: reads saved results and reports them
 /// per contract. Nothing is run and nothing is sent.
 fn history_command(args: &[OsString]) -> Outcome {
     let usage = || Outcome::usage_error(HISTORY_USAGE.into());
@@ -270,11 +270,10 @@ fn history_command(args: &[OsString]) -> Outcome {
     if is_option_like(dir) {
         return usage();
     }
-    let json = match rest {
-        [] => false,
+    let format = match rest {
+        [] => "text",
         [flag, value] if flag.to_str() == Some("--format") => match value.to_str() {
-            Some("text") => false,
-            Some("json") => true,
+            Some(format @ ("text" | "json" | "markdown")) => format,
             _ => return usage(),
         },
         _ => return usage(),
@@ -283,10 +282,10 @@ fn history_command(args: &[OsString]) -> Outcome {
         return Outcome::invalid(HISTORY_UNREADABLE.into());
     };
     let report = history::analyze(stored);
-    Outcome::success(if json {
-        format!("{}\n", ascii_only(&report.json()))
-    } else {
-        report.text()
+    Outcome::success(match format {
+        "json" => format!("{}\n", ascii_only(&report.json())),
+        "markdown" => report.markdown(),
+        _ => report.text(),
     })
 }
 
