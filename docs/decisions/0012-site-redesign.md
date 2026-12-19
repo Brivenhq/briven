@@ -1,0 +1,33 @@
+# ADR 0012 — Site redesign: several pages, depth, color, motion
+
+Founder-authorized on 2026-12-19, in a brief and one round of feedback the same day; proposed for founder review. Local only: the work is on the local branch `site-redesign`, and nothing was pushed, published or deployed. It changes `site/`, its tests and the documents that describe it. No crate, contract, command or output of Briven changed.
+
+## Context
+
+Part 5 of v0.3 ([ADR 0011](0011-adoption.md)) was one static page without a script, a font or an image. The founder asked for an animated, interactive site instead, and after seeing a first version asked for four changes: the system cursor and no custom one, several pages instead of one, a real 3D look, and much more color. `site/DESIGN.md` is the design system that came out of it; this record keeps the decisions that cost something.
+
+## Decisions
+
+- **The site runs scripts now.** ADR 0011 chose plain files with no JavaScript. The content security policy went from "this stylesheet and nothing else" to "files of this site and nothing else": `script-src 'self'`, `font-src 'self'` and `img-src 'self'` were added, and `img-src data:` was dropped. There is still no inline script, no inline style, no address of another site and no `'unsafe-eval'`. The second round added nothing to it, and the 404 page has no script and a policy that allows none.
+- **Three vendored libraries, one of them not open source.** GSAP with ScrollTrigger and Lenis were named in the brief. They are copied into `site/vendor/` byte for byte, with their SHA-256 in a README that a test compares. GSAP's license is its owner's "no charge" license, not an open source license, and can change for later versions; the repository's license section now says that it does not cover these files. Only the home page loads them.
+- **No 3D library.** The feedback named Three.js, or OGL if it reached the same quality. Neither fits a site without a build step: the `three` package has no minified build and its two files are 2.1 MB together, and `ogl` ships about twenty source modules and no license file. The scene is written against WebGL 1 in `site/scene.js`, 23.6 kB. What that gives up: materials, refraction, shadows and post-processing, so the scene is strands of light that add up, not a lit object. If the founder wants a glass or crystal object, the smallest step is a bundled build of Three.js made outside the repository and vendored as one file, which the budget of 350 kB would have to be checked against.
+- **The scene is drawn in a worker.** Lighthouse gave the home page 71 for performance on a phone: asking for the WebGL context held the page's thread for about half a second in a browser that had just started. The page now hands the canvas to a worker that runs `scene.js` again, and the score was 90 and 99 in two runs. The price: the page and the worker exchange messages, so the test that forbade `postMessage` in every script now lists the three calls the scene makes and forbids every other one; a worker is not bound by a policy in a `meta` element, so what keeps it from sending is its code, which the tests read like the other scripts; and a browser that cannot draw from a worker draws in the page, so both ways stay in the file.
+- **Several pages, the shell written into each.** Seven HTML files with folder addresses and no router; the navigation and the footer are repeated in each, and a test fails when two pages differ. The pages were first written out by a script on the author's machine that is not in the repository, because the brief asks for no build step. The price is that a change to the navigation is seven edits, and that a code block's coloring is markup by hand; the tests say which page or block is wrong.
+- **Moving between pages is the browser's cross-document view transition**, asked for in CSS. Browsers without it navigate as before.
+- **One dark look.** The first page followed the system's light or dark setting. The brief asked for a dark base, so the light scheme is gone and the pages say `color-scheme: dark`.
+- **Color has rules that a test can hold.** Green and red mean passed and regressed and are no page's lead color. Text stands on glows without a panel, so the strength of every kind of glow is computed from the stylesheet and the contrast of each text color on it is tested, and the rendered pages were measured as well (`site/README.md`).
+- **Motion changes only `transform` and `opacity`**, stops for reduced motion, and never hides content unless a script has started; a page without scripts shows everything.
+- **The run times of the Stripe run are the founder's figures.** The feedback gave how long each of the four contracts took. They are written into `contracts/stripe-test/README.md` as reported by the founder, and the contracts page shows them with that label. No result file of that run exists in the repository.
+- **Limits in the tests changed with the brief.** A page with its stylesheet was held to 32 KiB. Now a page may be 64 KiB and the stylesheet 96 KiB, and the script a page loads is held to the budgets of the feedback: 350,000 bytes on the home page and 150,000 elsewhere, before compression.
+
+## Limits accepted
+
+- **One browser engine.** Everything was looked at in headless Chrome on Windows. The view transitions and the WebGL scene were not tried in Firefox or Safari or on a phone.
+- **Not an accessibility review.** Structure, names, roles and contrast are tested; nobody used the pages with a screen reader.
+- **No frame rate was measured on a real GPU.** The scene lowers its resolution when frames take too long, and stops when it is off screen; whether it holds 60 frames a second on a visitor's laptop was not measured.
+- **The site is larger.** The home page loads about 207 kB of script before compression where the first page loaded none.
+- **The pages go out of date** as the project moves; the list in `site/README.md` guards against that only if someone reads it before deploying.
+- **The links assume a public repository and this work on `main`.** `docs/ROADMAP.md` records the repository as private.
+- **A push that changes only `site/` does not start CI**, because the workflow's path filter does not name the folder. That was already so for the first page. Adding `site/**` and `README.md` to the filter is one line and is left to the founder.
+
+During the work the sites that the brief names as inspiration were opened read-only, and packages were downloaded from the npm registry: `gsap`, `lenis` and `geist` to copy files from, `three` and `ogl` to look at. The JetBrains Mono release archive was downloaded for its font file. Nothing from them was installed or run. No test and no preview sent a request beyond loopback.

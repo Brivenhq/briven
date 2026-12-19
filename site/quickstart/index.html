@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" class="t-quickstart">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080a1c">
+<title>Briven quickstart: catch the 1000 vs 1001 regression</title>
+<meta name="description" content="Install Briven from a clone, start the mock invoice API that ships with it, and watch one contract pass and then fail. Then run your contracts in CI with the GitHub Action.">
+<link rel="canonical" href="https://briven.dev/quickstart/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://briven.dev/quickstart/">
+<meta property="og:title" content="Briven quickstart: catch the 1000 vs 1001 regression">
+<meta property="og:description" content="Install Briven from a clone, start the mock invoice API that ships with it, and watch one contract pass and then fail. Then run your contracts in CI with the GitHub Action.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="/styles.css">
+<script src="/boot.js"></script>
+<script src="/main.js" defer=""></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-bar">
+    <a class="brand" href="/" aria-label="Briven, home page"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle class="brand-dot" cx="12" cy="12" r="3"></circle></svg>Briven</a>
+    <nav class="nav-links" id="nav-links" aria-label="Pages" data-lenis-prevent="">
+      <ul role="list">
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/" aria-current="page">Quickstart</a></li>
+        <li><a href="/status/">Status</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <a class="button small" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span><span class="menu-label menu-close" aria-hidden="true">Close</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="page-hero" aria-labelledby="title">
+  <div class="aurora" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="wrap page-hero-inner">
+    <div>
+      <p class="eyebrow enter">Quickstart</p>
+      <h1 class="title-xl hero-lines" id="title"><span class="line"><span class="rise">Catch your first</span></span> <span class="line"><span class="rise grad">regression.</span></span></h1>
+      <p class="lead enter e2">Install Briven from a clone, start the mock invoice API that ships with it, and watch one contract pass and then fail. The mock listens on a loopback port, so you need no key and no API is contacted.</p>
+      <p class="actions enter e3">
+        <a class="button primary" href="#install"><span class="button-label">Start</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <a class="button" href="#ci"><span class="button-label">Run it in CI</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </p>
+    </div>
+    <div class="object o-terms enter e3" aria-hidden="true" data-depth="0.05">
+      <div class="o-rig">
+        <div class="o-term window">
+          <div class="window-bar"><span class="window-title">Terminal 1</span></div>
+          <div class="terminal-body">
+            <p class="prompt">briven-mock --mode healthy --port 8089</p>
+            <p class="dim">http://127.0.0.1:8089</p>
+          </div>
+        </div>
+        <div class="o-term window">
+          <div class="window-bar"><span class="window-title">Terminal 2</span></div>
+          <div class="terminal-body">
+            <p class="prompt">briven run examples/invoice.contract.json</p>
+            <p class="ok">create: passed</p>
+            <p class="ok">retrieve: passed</p>
+            <p>run: passed in 3 ms</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="install" aria-labelledby="install-title">
+  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">01</span><span class="of">/03</span><span class="label-name">Install and run</span></p>
+      <h2 class="title" id="install-title" data-reveal="lines"><span class="line"><span class="rise">Two terminals,</span></span> <span class="line"><span class="rise grad">three steps.</span></span></h2>
+      <p class="lead" data-reveal="up">You need Git and rustup, and network access to crates.io for the first build. On Windows you also need the GNU binutils that <a href="https://github.com/brivenhq/briven/blob/main/README.md#prerequisites-windows">the README describes</a>. No prebuilt binary exists yet, so the install builds Briven from source.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Operating system" data-os="">
+      <button class="tab" type="button" role="tab" id="tab-win" aria-controls="panel-win" aria-selected="true">Windows</button>
+      <button class="tab" type="button" role="tab" id="tab-unix" aria-controls="panel-unix" aria-selected="false" tabindex="-1">macOS and Linux</button>
+    </div>
+
+    <div class="panel is-active" id="panel-win" role="tabpanel" aria-labelledby="tab-win">
+      <h3 class="panel-title heading">Windows (PowerShell)</h3>
+      <ol class="steps" role="list">
+        <li class="step">
+          <div class="step-text">
+            <p class="step-num">1</p>
+            <h4 class="heading">Terminal 1: install, and start the mock</h4>
+            <p>Clone the repository, install both binaries from the checkout, and start the mock invoice API in healthy mode. It prints its origin once it is listening, and keeps running.</p>
+          </div>
+          <div class="step-code">
+            <div class="code window" data-reveal="window">
+              <div class="window-bar"><span class="window-title">Terminal 1 (PowerShell)</span><button class="copy" type="button" aria-label="Copy the commands for terminal 1 on Windows"><span class="copy-idle">Copy</span><span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+              <pre><code><span class="c">git</span> clone https://github.com/brivenhq/briven.git briven
+<span class="c">cd</span> briven
+<span class="c">rustup</span> toolchain install 1.100.1-x86_64-pc-windows-gnu <span class="f">--profile</span> minimal <span class="f">--component</span> rustfmt,clippy
+<span class="c">cargo</span> install <span class="f">--locked</span> <span class="f">--path</span> crates/cli
+<span class="c">cargo</span> install <span class="f">--locked</span> <span class="f">--path</span> crates/mock-api
+<span class="c">briven-mock</span> <span class="f">--mode</span> healthy <span class="f">--port</span> 8089</code></pre>
+            </div>
+            <div class="code window echo">
+              <p class="echo-label">Output</p>
+              <pre><code>http://127.0.0.1:8089</code></pre>
+            </div>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <p class="step-num">2</p>
+            <h4 class="heading">Terminal 2: run the contract</h4>
+            <p>In the same <code>briven</code> directory. The contract creates an invoice for 1000 minor units, then checks that retrieving it returns the same amount. Both steps pass, and the exit code is 0.</p>
+          </div>
+          <div class="step-code">
+            <div class="code window" data-reveal="window">
+              <div class="window-bar"><span class="window-title">Terminal 2 (PowerShell)</span><button class="copy" type="button" aria-label="Copy the command for terminal 2 on Windows"><span class="copy-idle">Copy</span><span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+              <pre><code><span class="c">briven</span> run examples/invoice.contract.json<span class="p">;</span> <span class="n">$LASTEXITCODE</span></code></pre>
+            </div>
+            <div class="code window echo">
+              <p class="echo-label">Output</p>
+              <pre><code><span class="ok">create: passed</span>
+<span class="ok">retrieve: passed</span>
+run: passed in 3 ms
+0</code></pre>
+            </div>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <p class="step-num">3</p>
+            <h4 class="heading">Break the promise</h4>
+            <p>Back in terminal 1, stop the mock with Ctrl+C and start it in regression mode. Then run the same command again in terminal 2. The mock now returns 1001, with the same status and the same JSON shape, and the run ends with exit code 1.</p>
+          </div>
+          <div class="step-code">
+            <div class="code window" data-reveal="window">
+              <div class="window-bar"><span class="window-title">Terminal 1 (PowerShell)</span><button class="copy" type="button" aria-label="Copy the command that starts the mock in regression mode on Windows"><span class="copy-idle">Copy</span><span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+              <pre><code><span class="c">briven-mock</span> <span class="f">--mode</span> regression <span class="f">--port</span> 8089</code></pre>
+            </div>
+            <div class="code window echo">
+              <p class="echo-label">Output</p>
+              <pre><code><span class="ok">create: passed</span>
+<span class="bad">retrieve: assertion_failed</span>
+<span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span>
+run: assertion_failed in 3 ms
+1</code></pre>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="panel" id="panel-unix" role="tabpanel" aria-labelledby="tab-unix">
+      <h3 class="panel-title heading">macOS and Linux (bash or zsh)</h3>
+      <ol class="steps" role="list">
+        <li class="step">
+          <div class="step-text">
+            <p class="step-num">1</p>
+            <h4 class="heading">Terminal 1: install, and start the mock</h4>
+            <p>The repository pins the Windows toolchain, so on macOS and Linux each <code>cargo</code> command names the same Rust release with <code>+1.100.1</code>. The mock prints its origin once it is listening, and keeps running.</p>
+            <p class="note">The Linux steps are covered only by a CI job that has not run yet, and macOS has not been verified.</p>
+          </div>
+          <div class="step-code">
+            <div class="code window" data-reveal="window">
+              <div class="window-bar"><span class="window-title">Terminal 1 (bash or zsh)</span><button class="copy" type="button" aria-label="Copy the commands for terminal 1 on macOS and Linux"><span class="copy-idle">Copy</span><span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+              <pre><code><span class="c">git</span> clone https://github.com/brivenhq/briven.git briven
+<span class="c">cd</span> briven
+<span class="c">rustup</span> toolchain install 1.100.1 <span class="f">--profile</span> minimal <span class="f">--component</span> rustfmt,clippy
+<span class="c">cargo</span> +1.100.1 install <span class="f">--locked</span> <span class="f">--path</span> crates/cli
+<span class="c">cargo</span> +1.100.1 install <span class="f">--locked</span> <span class="f">--path</span> crates/mock-api
+<span class="c">briven-mock</span> <span class="f">--mode</span> healthy <span class="f">--port</span> 8089</code></pre>
+            </div>
+            <div class="code window echo">
+              <p class="echo-label">Output</p>
+              <pre><code>http://127.0.0.1:8089</code></pre>
+            </div>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <p class="step-num">2</p>
+            <h4 class="heading">Terminal 2: run the contract</h4>
+            <p>In the same <code>briven</code> directory. The contract creates an invoice for 1000 minor units, then checks that retrieving it returns the same amount. Both steps pass, and the exit code is 0.</p>
+          </div>
+          <div class="step-code">
+            <div class="code window" data-reveal="window">
+              <div class="window-bar"><span class="window-title">Terminal 2 (bash or zsh)</span><button class="copy" type="button" aria-label="Copy the command for terminal 2 on macOS and Linux"><span class="copy-idle">Copy</span><span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+              <pre><code><span class="c">briven</span> run examples/invoice.contract.json<span class="p">;</span> <span class="c">echo</span> <span class="n">$?</span></code></pre>
+            </div>
+            <div class="code window echo">
+              <p class="echo-label">Output</p>
+              <pre><code><span class="ok">create: passed</span>
+<span class="ok">retrieve: passed</span>
+run: passed in 3 ms
+0</code></pre>
+            </div>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-text">
+            <p class="step-num">3</p>
+            <h4 class="heading">Break the promise</h4>
+            <p>Back in terminal 1, stop the mock with Ctrl+C and start it in regression mode. Then run the same command again in terminal 2. The output is the same as on Windows: exit 0 before, exit 1 now. Only the durations differ.</p>
+          </div>
+          <div class="step-code">
+            <div class="code window" data-reveal="window">
+              <div class="window-bar"><span class="window-title">Terminal 1 (bash or zsh)</span><button class="copy" type="button" aria-label="Copy the command that starts the mock in regression mode on macOS and Linux"><span class="copy-idle">Copy</span><span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+              <pre><code><span class="c">briven-mock</span> <span class="f">--mode</span> regression <span class="f">--port</span> 8089</code></pre>
+            </div>
+            <div class="code window echo">
+              <p class="echo-label">Output</p>
+              <pre><code><span class="ok">create: passed</span>
+<span class="bad">retrieve: assertion_failed</span>
+<span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span>
+run: assertion_failed in 3 ms
+1</code></pre>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </div>
+    <p class="copy-status" role="status" aria-live="polite"></p>
+
+    <p class="aside" data-reveal="up">That is the regression: both responses were HTTP 200 with the same fields and types, but the retrieved <code>amount_minor</code> no longer equals the created one. The output names the step, the operator and the pointer, never the values. Stop the mock with Ctrl+C when you are done. To remove the binaries: <code>cargo uninstall briven briven-mock</code>. The <a href="https://github.com/brivenhq/briven/blob/main/README.md#quickstart-catch-the-1000-vs-1001-regression">quickstart in the README</a> is the reference for these steps.</p>
+  </div>
+</section>
+
+<section class="section" id="ci" aria-labelledby="ci-title">
+  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">02</span><span class="of">/03</span><span class="label-name">In CI</span></p>
+      <h2 class="title" id="ci-title" data-reveal="lines"><span class="line"><span class="rise">The same check,</span></span> <span class="line"><span class="rise grad">in a CI job.</span></span></h2>
+      <p class="lead" data-reveal="up">The repository holds a composite GitHub Action. It builds Briven, runs the contracts you name, saves each result with <code>--history</code>, fails the job when a contract does not exit 0, and adds a value-free summary to the job summary.</p>
+    </div>
+    <div class="split">
+      <div class="split-text" data-reveal="up">
+        <div class="notice pending">
+          <p class="notice-tag">Not yet run on GitHub</p>
+          <p class="notice-text">The action was written and tested on the Windows verification machine on 2026-12-18. Its tests run the action's script with Git's bash against the local mock. Its first run on a GitHub runner will be the first real proof.</p>
+        </div>
+        <ul class="points" role="list">
+          <li><strong>The key is never an input.</strong> It comes from a GitHub secret into an environment variable of the step, and the action is given only the variable's name.</li>
+          <li><strong>The job fails on exit 1, 2 or 3</strong> of any contract. Every contract is still run, and each exit code is in the log and in the summary.</li>
+          <li><strong>No other action is used.</strong> Pin this one to a commit SHA, as the example does.</li>
+        </ul>
+        <a class="more" href="https://github.com/brivenhq/briven/blob/main/action/README.md">Inputs, outputs and what is not verified<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+      </div>
+      <div class="split-main" data-reveal="window">
+        <div class="code window">
+          <div class="window-bar"><span class="window-title">A step of your workflow</span><button class="copy" type="button" aria-label="Copy the workflow step"><span class="copy-idle">Copy</span><span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+          <pre><code>- <span class="k">uses</span><span class="p">:</span> <span class="s">brivenhq/briven/action@&lt;commit SHA&gt;</span>
+  <span class="k">with</span><span class="p">:</span>
+    <span class="k">contracts</span><span class="p">:</span> <span class="s">contracts/stripe-test</span>
+    <span class="k">allow-host</span><span class="p">:</span> <span class="s">api.stripe.com</span>
+    <span class="k">allow-env</span><span class="p">:</span> <span class="s">STRIPE_TEST_KEY</span>
+    <span class="k">https</span><span class="p">:</span> <span class="s">"true"</span>
+  <span class="k">env</span><span class="p">:</span>
+    <span class="k">STRIPE_TEST_KEY</span><span class="p">:</span> <span class="n">${{ secrets.STRIPE_TEST_KEY }}</span></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="after" aria-labelledby="after-title">
+  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">03</span><span class="of">/03</span><span class="label-name">After the first run</span></p>
+      <h2 class="title" id="after-title" data-reveal="lines"><span class="line"><span class="rise">Where to go</span></span> <span class="line"><span class="rise grad">from here.</span></span></h2>
+    </div>
+    <ul class="trio persp" role="list" data-reveal="flip">
+      <li class="card tilt t-contracts">
+        <p class="card-tag">Contracts</p>
+        <h3 class="heading">Read real contracts</h3>
+        <p class="card-text">The Stripe test-mode pack and the GitHub API pack, with one contract explained line by line.</p>
+        <a class="more" href="/contracts/">The contract packs<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <span class="glare" aria-hidden="true"></span>
+      </li>
+      <li class="card tilt t-how">
+        <p class="card-tag">How it works</p>
+        <h3 class="heading">Write your own</h3>
+        <p class="card-text">What a contract can say: steps, assertions, captured values, pagination, and the four exit codes.</p>
+        <a class="more" href="/how-it-works/">How a run works<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <span class="glare" aria-hidden="true"></span>
+      </li>
+      <li class="card tilt t-security">
+        <p class="card-tag">Security</p>
+        <h3 class="heading">Before you use a real key</h3>
+        <p class="card-text">What has to be true before a request leaves your machine, and what Briven does with a key.</p>
+        <a class="more" href="/security/">The security model<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <span class="glare" aria-hidden="true"></span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="next-title">
+  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="wrap">
+    <p class="next-label">Next</p>
+    <h2 class="title-xl" id="next-title" data-reveal="lines"><span class="line"><span class="rise">Know what you</span></span> <span class="line"><span class="rise grad">are installing.</span></span></h2>
+    <p class="lead" data-reveal="up">Briven is a 0.1 developer preview. The status page says what works today and what has not been proven yet.</p>
+    <p class="actions" data-reveal="up">
+      <a class="button primary" href="/status/"><span class="button-label">Where Briven is</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      <a class="button" href="https://github.com/brivenhq/briven"><span class="button-label">Briven on GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+    </p>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <nav class="footer-nav" aria-label="Footer">
+      <ul role="list">
+        <li><a href="/">Home</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/">Quickstart</a></li>
+        <li><a href="/status/">Status</a></li>
+      </ul>
+    </nav>
+    <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+    <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps one flag in your browser's local storage, so that the intro on the home page plays once.</p>
+  </div>
+  <p class="wordmark" aria-hidden="true">BRIVEN</p>
+</footer>
+</body>
+</html>

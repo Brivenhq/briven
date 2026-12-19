@@ -1,33 +1,78 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="t-home">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080a1c">
 <meta name="robots" content="noindex">
 <title>Page not found - Briven</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="There is no page at this address on briven.dev.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="site-header">
-  <div class="wrap bar">
-    <a class="brand" href="/">Briven</a>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-bar">
+    <a class="brand" href="/" aria-label="Briven, home page"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle class="brand-dot" cx="12" cy="12" r="3"></circle></svg>Briven</a>
+    <nav class="nav-links" id="nav-links" aria-label="Pages" data-lenis-prevent="">
+      <ul role="list">
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/">Quickstart</a></li>
+        <li><a href="/status/">Status</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <a class="button small" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span><span class="menu-label menu-close" aria-hidden="true">Close</span></button>
+    </div>
   </div>
 </header>
 
 <main id="main">
-<section class="hero" aria-labelledby="title">
-  <div class="wrap">
-    <h1 id="title">Page not found</h1>
-    <p class="lead">There is no page at this address.</p>
-    <p class="actions">
-      <a class="button" href="/">Go to the Briven home page</a>
-      <a class="button secondary" href="https://github.com/brivenhq/briven">Briven on GitHub</a>
-    </p>
+<section class="page-hero lost" aria-labelledby="title">
+  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="wrap page-hero-inner">
+    <div>
+      <p class="eyebrow enter">Not found</p>
+      <h1 class="lost-title hero-lines" id="title"><span class="line display"><span class="rise"><span class="bad">404</span>.</span></span> <span class="line title"><span class="rise grad">This time the status is right.</span></span></h1>
+      <p class="lead enter e2">There is no page at this address. These pages exist:</p>
+      <ul class="lost-links persp enter e3" role="list">
+        <li><a class="card lost-link t-home" href="/">Home<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></li>
+        <li><a class="card lost-link t-how" href="/how-it-works/">How it works<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></li>
+        <li><a class="card lost-link t-contracts" href="/contracts/">Contracts<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></li>
+        <li><a class="card lost-link t-security" href="/security/">Security<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></li>
+        <li><a class="card lost-link t-quickstart" href="/quickstart/">Quickstart<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></li>
+        <li><a class="card lost-link t-status" href="/status/">Status<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></li>
+      </ul>
+    </div>
   </div>
 </section>
 </main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <nav class="footer-nav" aria-label="Footer">
+      <ul role="list">
+        <li><a href="/">Home</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/">Quickstart</a></li>
+        <li><a href="/status/">Status</a></li>
+      </ul>
+    </nav>
+    <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+    <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps one flag in your browser's local storage, so that the intro on the home page plays once.</p>
+  </div>
+  <p class="wordmark" aria-hidden="true">BRIVEN</p>
+</footer>
 </body>
 </html>

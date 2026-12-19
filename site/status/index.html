@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" class="t-status">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080a1c">
+<title>Where Briven is: what works today and what is unproven</title>
+<meta name="description" content="An honest status of Briven, a 0.1 developer preview: what works today, what has little use behind it, what does not exist yet, and what has to be proven next.">
+<link rel="canonical" href="https://briven.dev/status/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://briven.dev/status/">
+<meta property="og:title" content="Where Briven is: what works today and what is unproven">
+<meta property="og:description" content="An honest status of Briven, a 0.1 developer preview: what works today, what has little use behind it, what does not exist yet, and what has to be proven next.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="/styles.css">
+<script src="/boot.js"></script>
+<script src="/main.js" defer=""></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="wrap nav-bar">
+    <a class="brand" href="/" aria-label="Briven, home page"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle class="brand-dot" cx="12" cy="12" r="3"></circle></svg>Briven</a>
+    <nav class="nav-links" id="nav-links" aria-label="Pages" data-lenis-prevent="">
+      <ul role="list">
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/">Quickstart</a></li>
+        <li><a href="/status/" aria-current="page">Status</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <a class="button small" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span><span class="menu-label menu-close" aria-hidden="true">Close</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="page-hero" aria-labelledby="title">
+  <div class="aurora" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="wrap page-hero-inner">
+    <div>
+      <p class="eyebrow enter">Status</p>
+      <h1 class="title-xl hero-lines" id="title"><span class="line"><span class="rise">Early,</span></span> <span class="line"><span class="rise grad">and honest about it.</span></span></h1>
+      <p class="lead enter e2">Briven is a 0.1 developer preview with no published release. This page says what works today, what has little use behind it, and what does not exist yet. It is drawn from the repository's own documents.</p>
+    </div>
+    <div class="object o-plates enter e3" aria-hidden="true" data-depth="0.05">
+      <div class="o-rig">
+        <span class="o-plate"><span class="o-tag">Works</span></span>
+        <span class="o-plate"><span class="o-tag">Early</span></span>
+        <span class="o-plate"><span class="o-tag">Not yet</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="today" aria-labelledby="today-title">
+  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">01</span><span class="of">/03</span><span class="label-name">Today</span></p>
+      <h2 class="title" id="today-title" data-reveal="lines"><span class="line"><span class="rise">Three honest lists,</span></span> <span class="line"><span class="rise grad">from solid to missing.</span></span></h2>
+    </div>
+    <ul class="lanes persp" role="list" data-reveal="flip">
+      <li class="card lane works">
+        <p class="card-tag">Works today</p>
+        <h3 class="heading">On your own machine</h3>
+        <p class="lane-note">Covered by the automated tests, which run on loopback only and contact no remote host.</p>
+        <ul class="lane-list" role="list">
+          <li>Contracts in format v1 and format v2 are validated before anything is sent.</li>
+          <li>Runs against a local target: the example contract, and the mock that ships with Briven.</li>
+          <li>Both contract packs pass against their mocks, and each fault mode of a mock fails exactly one contract.</li>
+          <li>Run history: <code>--history</code> saves each result, and <code>briven history</code> reports when the behavior changed.</li>
+          <li>Four exit codes, text output and JSON output.</li>
+          <li>Installing from a checkout with Cargo.</li>
+        </ul>
+      </li>
+      <li class="card lane early">
+        <p class="card-tag">Early</p>
+        <h3 class="heading">Little use behind it</h3>
+        <p class="lane-note">Written and tested locally. Hardly used for real yet.</p>
+        <ul class="lane-list" role="list">
+          <li>Remote runs: one reported run of the Stripe pack against Stripe's test mode, four contracts, each exit 0, reported by the founder on 2026-12-18.</li>
+          <li>No automated test makes a TLS connection. The HTTPS build has been compiled and tested on Windows only.</li>
+          <li>The GitHub REST API pack has never been run against GitHub.</li>
+          <li>The GitHub Action has not run on GitHub. Its script was tested with Git's bash on Windows.</li>
+          <li>Linux is covered only by a CI job that has not run yet. macOS is unverified.</li>
+        </ul>
+      </li>
+      <li class="card lane later">
+        <p class="card-tag">Not yet</p>
+        <h3 class="heading">Does not exist</h3>
+        <p class="lane-note">Missing on purpose, or simply not built.</p>
+        <ul class="lane-list" role="list">
+          <li>No prebuilt binary and no published release. The release workflow is written and has never run.</li>
+          <li>No published crate: installing needs a clone of the repository.</li>
+          <li>Format v2 is deliberately narrow: <code>GET</code> and <code>POST</code> only, bearer tokens only, one host and one secret per contract, at most 10 steps and 50 requests.</li>
+          <li>No arithmetic, numeric comparison or pattern matching in assertions, and no assertions on response headers.</li>
+          <li>Run history is a folder of files on one machine: no trends, no flakiness detection, and it is not tamper-evident.</li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="numbers" aria-labelledby="numbers-title">
+  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">02</span><span class="of">/03</span><span class="label-name">In numbers</span></p>
+      <h2 class="title" id="numbers-title" data-reveal="lines"><span class="line"><span class="rise">What is in</span></span> <span class="line"><span class="rise grad">the repository.</span></span></h2>
+      <p class="lead" data-reveal="up">Counted from the files, not estimated.</p>
+    </div>
+    <ul class="stats four" role="list" data-reveal="stagger">
+      <li class="stat">
+        <p class="stat-value"><span class="stat-number">2</span></p>
+        <p class="stat-text">contract formats, v1 and v2</p>
+      </li>
+      <li class="stat">
+        <p class="stat-value"><span class="stat-number">8</span></p>
+        <p class="stat-text">contracts in two packs</p>
+      </li>
+      <li class="stat">
+        <p class="stat-value"><span class="stat-number">9</span></p>
+        <p class="stat-text">fault modes in the packs' mocks, each caught by one contract</p>
+      </li>
+      <li class="stat">
+        <p class="stat-value"><span class="stat-number">4</span></p>
+        <p class="stat-text">exit codes, each with one meaning</p>
+      </li>
+    </ul>
+    <p class="aside" data-reveal="up"><code>briven --version</code> still says <code>contract format v1</code>, and the packages are still <code>0.1.0</code>. Whether format v2 makes this 0.2.0 is undecided.</p>
+  </div>
+</section>
+
+<section class="section" id="next" aria-labelledby="proofs-title">
+  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">03</span><span class="of">/03</span><span class="label-name">Next</span></p>
+      <h2 class="title" id="proofs-title" data-reveal="lines"><span class="line"><span class="rise">What has to be</span></span> <span class="line"><span class="rise grad">proven next.</span></span></h2>
+      <p class="lead" data-reveal="up">Four things are written and have never run for real. Each needs a first run before this page may say that it works. No dates are promised here.</p>
+    </div>
+    <ul class="proofs" role="list" data-reveal="stagger">
+      <li class="notice pending">
+        <p class="notice-tag">The Action on GitHub</p>
+        <p class="notice-text">A workflow in the repository uses the action against the mock on a GitHub runner. Its first run there will be the first real proof.</p>
+      </li>
+      <li class="notice pending">
+        <p class="notice-tag">A first release</p>
+        <p class="notice-text">The workflow that would build the binaries for Windows, Linux and macOS is written and has never run. Until it has, there is nothing to download.</p>
+      </li>
+      <li class="notice pending">
+        <p class="notice-tag">The GitHub pack against GitHub</p>
+        <p class="notice-text">GitHub's API has no test mode, so a first run needs a real token and a repository made for the test.</p>
+      </li>
+      <li class="notice pending">
+        <p class="notice-tag">Linux and macOS</p>
+        <p class="notice-text">The Linux steps of the quickstart are covered by a CI job that has not run yet. Nobody has verified macOS.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="closing" aria-labelledby="next-title">
+  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="wrap">
+    <p class="next-label">Read on</p>
+    <h2 class="title-xl" id="next-title" data-reveal="lines"><span class="line"><span class="rise">Judge it</span></span> <span class="line"><span class="rise grad">for yourself.</span></span></h2>
+    <p class="lead" data-reveal="up">The README lists every known limitation, and the quickstart runs on your own machine.</p>
+    <p class="actions" data-reveal="up">
+      <a class="button primary" href="/quickstart/"><span class="button-label">Quickstart</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      <a class="button" href="https://github.com/brivenhq/briven/blob/main/README.md#limitations"><span class="button-label">All known limitations</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+    </p>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <nav class="footer-nav" aria-label="Footer">
+      <ul role="list">
+        <li><a href="/">Home</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/">Quickstart</a></li>
+        <li><a href="/status/">Status</a></li>
+      </ul>
+    </nav>
+    <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+    <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps one flag in your browser's local storage, so that the intro on the home page plays once.</p>
+  </div>
+  <p class="wordmark" aria-hidden="true">BRIVEN</p>
+</footer>
+</body>
+</html>

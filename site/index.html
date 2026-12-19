@@ -1,208 +1,361 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="t-home" data-page="home">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
-<meta name="color-scheme" content="light dark">
-<title>Briven: catch API regressions that still return 200</title>
-<meta name="description" content="Briven checks an API against an explicit JSON contract. Its demo catches an invoice amount that changes from 1000 to 1001 while both responses are HTTP 200 with the same JSON shape. Open source developer preview.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080a1c">
+<title>Briven: your API returned 200. It was still wrong.</title>
+<meta name="description" content="Briven verifies that third-party APIs keep their behavioral promises, not just their uptime. Open source, and local by default.">
 <link rel="canonical" href="https://briven.dev/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://briven.dev/">
-<meta property="og:title" content="Briven: catch API regressions that still return 200">
-<meta property="og:description" content="Briven checks an API against an explicit JSON contract. Its demo catches an invoice amount that changes from 1000 to 1001 while both responses are HTTP 200 with the same JSON shape.">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="styles.css">
+<meta property="og:title" content="Briven: your API returned 200. It was still wrong.">
+<meta property="og:description" content="Briven verifies that third-party APIs keep their behavioral promises, not just their uptime. Open source, and local by default.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="/styles.css">
+<script src="/boot.js"></script>
+<script src="/vendor/gsap.min.js" defer=""></script>
+<script src="/vendor/ScrollTrigger.min.js" defer=""></script>
+<script src="/vendor/lenis.min.js" defer=""></script>
+<script src="/main.js" defer=""></script>
+<script src="/home.js" defer=""></script>
+<script src="/scene.js" defer=""></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="site-header">
-  <div class="wrap bar">
-    <a class="brand" href="#top" aria-label="Briven, top of page">Briven</a>
-    <nav aria-label="Sections">
+<header class="nav">
+  <div class="wrap nav-bar">
+    <a class="brand" href="/" aria-label="Briven, home page" aria-current="page"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle class="brand-dot" cx="12" cy="12" r="3"></circle></svg>Briven</a>
+    <nav class="nav-links" id="nav-links" aria-label="Pages" data-lenis-prevent="">
       <ul role="list">
-        <li><a href="#demo">Demo</a></li>
-        <li><a href="#catches">What it catches</a></li>
-        <li><a href="#stripe">Stripe test mode</a></li>
-        <li><a href="#quickstart">Quickstart</a></li>
-        <li><a href="https://github.com/brivenhq/briven">GitHub</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/">Quickstart</a></li>
+        <li><a href="/status/">Status</a></li>
       </ul>
     </nav>
+    <div class="nav-actions">
+      <a class="button small" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span><span class="menu-label menu-close" aria-hidden="true">Close</span></button>
+    </div>
   </div>
 </header>
 
 <main id="main">
+<div class="intro" aria-hidden="true">
+  <div class="intro-word"><span class="intro-letter"><span>B</span></span><span class="intro-letter"><span>r</span></span><span class="intro-letter"><span>i</span></span><span class="intro-letter"><span>v</span></span><span class="intro-letter"><span>e</span></span><span class="intro-letter"><span>n</span></span></div>
+</div>
 
-<section class="hero" id="top" aria-labelledby="title">
-  <div class="wrap">
-    <p class="eyebrow">Open source developer preview</p>
-    <h1 id="title">Catch API regressions that still return 200.</h1>
-    <p class="lead">Briven checks an API against an explicit JSON contract. Its demo catches an invoice amount that changes from 1000 to 1001 while both responses are HTTP 200 with the same JSON shape.</p>
-    <p class="actions">
-      <a class="button" href="#quickstart">Run the demo</a>
-      <a class="button secondary" href="https://github.com/brivenhq/briven">View the source on GitHub</a>
-    </p>
-    <p class="note">Local by default: out of the box, Briven talks only to a loopback port.</p>
+<div class="zone">
+  <div class="field" aria-hidden="true">
+    <div class="aurora"><span class="glow glow-a"></span><span class="glow glow-b"></span><span class="glow glow-c"></span></div>
+    <svg class="field-still" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="field-stroke" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0"><stop class="stop-a" offset="0.1"></stop><stop class="stop-b" offset="0.9"></stop></linearGradient></defs>
+<g stroke="url(#field-stroke)">
+<g class="still-far"><path d="M-86 792Q-48 775 -9 766T67 749T144 730T220 711T298 712T375 733T453 747T530 739T607 728T684 733T761 745T839 753T916 765T992 794T1069 825T1146 829T1223 806T1301 781T1378 764T1456 747T1534 725T1611 717T1688 732"></path><path class="still-calm" d="M-68 783Q-31 764 6 753T81 738T157 726T232 711T308 708T384 724T460 737T535 729T611 713T686 713T762 729T838 743T913 757T989 782T1064 812T1139 820T1215 797T1291 768T1367 752T1443 741T1519 725T1595 716T1670 725"></path><path d="M-90 789Q-55 787 -20 771T51 741T122 724T193 728T265 733T336 724T407 715T478 713T550 707T621 688T693 676T764 691T836 724T907 751T978 765T1049 778T1120 788T1192 780T1264 753T1335 734T1407 736T1478 743T1549 737T1621 725T1693 719"></path><path class="still-calm" d="M-44 738Q-10 738 24 739T91 735T158 725T226 726T294 736T361 736T428 712T495 682T563 668T631 664T698 661T766 667T834 692T901 726T969 742T1036 737T1104 732T1171 736T1239 738T1306 732T1374 731T1441 743T1509 748T1577 729T1645 697"></path><path d="M-95 734Q-62 727 -29 726T37 729T104 730T170 724T236 723T303 732T369 732T435 708T501 677T567 659T634 658T700 658T767 663T833 685T900 716T966 733T1032 728T1099 721T1165 725T1231 731T1298 729T1364 728T1430 738T1496 744T1563 726T1631 693T1698 668"></path><path d="M-99 686Q-68 692 -37 691T25 688T87 691T150 711T212 735T274 739T336 725T397 711T459 697T521 674T583 649T645 641T707 655T769 671T831 672T893 670T955 675T1017 682T1079 680T1141 681T1203 700T1264 728T1326 741T1388 734T1450 721T1512 709T1575 690T1638 663T1701 648"></path><path d="M-44 643Q-14 645 15 653T74 667T132 677T190 692T249 714T307 726T365 714T423 690T480 672T538 665T597 655T655 645T713 647T771 659T829 661T887 647T945 636T1004 641T1062 655T1120 666T1178 680T1235 704T1293 724T1351 721T1409 700T1468 682T1526 674T1585 666T1643 655"></path></g>
+<g class="still-mid"><path d="M-8 1004Q54 1014 116 1004T240 982T364 982T489 1016T614 1048T738 1048T862 1034T986 1023T1111 996T1237 938T1363 881T1488 869T1612 895"></path><path class="still-calm" d="M-59 902Q-2 900 55 909T170 925T285 928T399 932T514 963T629 1010T743 1028T857 1005T971 969T1086 941T1201 910T1316 868T1432 846T1546 865T1659 897"></path><path d="M-37 869Q18 857 74 861T186 879T298 899T410 913T522 939T633 983T745 1009T856 989T967 944T1079 910T1190 890T1302 865T1415 844T1526 850T1637 877"></path><path class="still-calm" d="M-77 854Q-26 850 25 834T128 811T232 821T336 859T439 894T543 916T646 942T749 966T851 959T954 918T1058 878T1161 867T1264 868T1367 859T1471 848T1574 852T1677 856"></path><path d="M-55 845Q-5 839 45 824T145 806T246 819T347 851T448 876T549 898T650 929T750 954T850 943T951 901T1051 864T1152 852T1253 845T1354 831T1455 826T1555 839T1655 845"></path><path d="M-70 789Q-25 766 20 757T112 750T204 753T296 756T388 778T480 821T572 858T663 862T754 848T846 845T937 852T1028 850T1120 842T1211 847T1302 861T1394 851T1486 812T1579 772T1671 755"></path><path d="M-79 802Q-37 787 4 763T86 724T170 714T254 725T338 736T423 750T507 779T591 810T675 817T758 803T842 795T925 807T1009 821T1093 822T1176 821T1260 827T1344 821T1428 786T1513 742T1598 720T1682 723"></path></g>
+<g class="still-near"><path d="M174 1596Q298 1566 423 1497T674 1373T927 1322T1180 1355T1431 1406"></path><path d="M44 1448Q152 1432 259 1412T475 1344T691 1243T909 1181T1127 1207T1344 1272T1560 1309"></path><path class="still-calm" d="M74 1427Q177 1400 281 1380T488 1324T696 1240T905 1178T1114 1193T1322 1259T1530 1300"></path><path d="M-29 1388Q62 1365 153 1319T337 1244T521 1203T707 1174T893 1137T1080 1125T1265 1160T1450 1200T1636 1189"></path><path d="M81 1243Q161 1242 241 1212T399 1146T559 1101T720 1106T880 1122T1041 1108T1202 1082T1363 1073T1524 1064"></path><path class="still-calm" d="M-49 1206Q28 1217 106 1216T259 1187T413 1124T567 1081T722 1085T878 1101T1033 1088T1188 1062T1344 1052T1500 1043T1657 1010"></path><path d="M30 1120Q99 1113 169 1114T310 1110T449 1083T589 1051T730 1050T870 1075T1011 1075T1152 1034T1293 987T1435 964T1576 951"></path></g>
+</g>
+<g class="still-broken"><path d="M14 1494L14 1476L247 1476L244 1342L478 1342L478 1311L713 1311L713 1252L948 1252L950 1165L1186 1165L1185 1218L1421 1218L1418 1328L1653 1328L1656 1260"></path><path d="M13 1215L15 1235L188 1235L187 1197L361 1197L361 1152L535 1152L535 1098L709 1098L710 1080L884 1080L884 1134L1059 1134L1059 1112L1234 1112L1235 1087L1409 1087L1410 1065L1585 1065L1587 1033"></path><path d="M-30 924L-30 910L99 910L99 915L228 915L228 916L357 916L357 907L486 907L487 963L616 963L616 995L745 995L745 1034L873 1034L874 1028L1002 1028L1003 941L1132 941L1132 941L1261 941L1262 873L1391 873L1393 840L1522 840L1522 840L1651 840L1649 920"></path><path d="M-38 844L-37 873L79 873L79 834L195 834L194 790L310 790L312 862L428 862L429 902L545 902L546 940L661 940L662 933L777 933L778 977L893 977L893 972L1009 972L1010 889L1126 889L1126 863L1242 863L1243 848L1359 848L1359 871L1475 871L1476 837L1592 837L1591 874L1707 874L1708 872"></path><path d="M-62 834L-63 799L21 799L20 743L105 743L105 739L190 739L190 737L275 737L275 698L360 698L361 736L446 736L446 738L531 738L531 724L617 724L617 722L702 722L702 714L787 714L788 754L873 754L873 759L958 759L958 781L1043 781L1043 795L1128 795L1128 819L1213 819L1213 787L1298 787L1299 746L1384 746L1384 768L1469 768L1470 735L1555 735L1557 707L1642 707L1641 733L1726 733L1726 736"></path><path d="M-76 735L-76 734L0 734L0 746L76 746L76 721L152 721L152 741L228 741L228 715L304 715L305 743L381 743L381 735L457 735L456 690L532 690L532 679L608 679L609 667L685 667L685 675L761 675L761 674L837 674L838 684L914 684L914 725L990 725L990 756L1066 756L1066 723L1142 723L1142 721L1218 721L1218 734L1294 734L1294 740L1370 740L1371 714L1447 714L1447 738L1523 738L1523 744L1599 744L1600 714L1676 714L1677 679"></path></g>
+<circle class="still-packet" cx="940" cy="953" r="3"></circle><circle class="still-packet" cx="198" cy="808" r="3"></circle><circle class="still-packet" cx="802" cy="841" r="3"></circle><circle class="still-packet" cx="1302" cy="778" r="3"></circle><circle class="still-packet" cx="1394" cy="749" r="3"></circle><circle class="still-packet" cx="597" cy="696" r="3"></circle><circle class="still-packet" cx="406" cy="724" r="3"></circle><circle class="still-packet" cx="1104" cy="718" r="3"></circle><circle class="still-packet" cx="127" cy="700" r="3"></circle><circle class="still-packet" cx="119" cy="675" r="3"></circle><circle class="still-packet" cx="1250" cy="712" r="3"></circle>
+</svg>
+    <canvas class="field-canvas"></canvas>
+    <div class="field-veil"></div>
   </div>
-</section>
 
-<section id="demo" aria-labelledby="demo-title">
-  <div class="wrap">
-    <h2 id="demo-title">The 1000 vs 1001 demo</h2>
-    <p>The example contract creates an invoice for 1000 minor units and then checks that retrieving it returns the same amount. The repository includes a mock invoice API. In its regression mode, the mock returns 1001 with the same status and the same JSON shape. The command is <code>briven run examples/invoice.contract.json</code> both times.</p>
+  <section class="hero" aria-labelledby="title">
+    <div class="wrap hero-inner">
+      <p class="eyebrow enter">Open source developer preview</p>
+      <h1 class="display hero-lines" id="title"><span class="line"><span class="rise">Your API returned <span class="nowrap"><span class="sig-ok">200</span>.</span></span></span> <span class="line"><span class="rise"><span class="grad">It was still</span> <span class="nowrap"><span class="sig-bad">wrong</span>.</span></span></span></h1>
+      <div class="hero-foot">
+        <p class="lead enter e2">Briven verifies that third-party APIs keep their behavioral promises, not just their uptime.</p>
+        <div class="hero-cta enter e3">
+          <p class="actions">
+            <a class="button primary" href="/quickstart/"><span class="button-label">Get started</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+            <a class="button" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+          </p>
+          <p class="note">Local by default: out of the box, Briven talks only to a loopback port.</p>
+        </div>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#demo"><span>Scroll</span><span class="scroll-cue-line"></span></a>
+  </section>
 
-    <div class="runs">
-      <figure>
-        <figcaption><strong>Healthy mock.</strong> The command ends with exit code 0.</figcaption>
-        <pre><code><span class="ok">create: passed</span>
+  <section class="section demo" id="demo" aria-labelledby="demo-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="section-label"><span class="num">01</span><span class="of">/04</span><span class="label-name">The demo</span></p>
+        <h2 class="title" id="demo-title" data-reveal="lines"><span class="line"><span class="rise dim">Same status. Same shape.</span></span> <span class="line"><span class="rise">One wrong number.</span></span></h2>
+        <p class="lead" data-reveal="up">The example contract creates an invoice for 1000 minor units and then checks that retrieving it returns the same amount. The repository includes a mock invoice API. In its regression mode, the mock returns 1001 with the same status and the same JSON shape.</p>
+      </div>
+
+      <div class="stage" data-mode="healthy">
+        <div class="story">
+          <ol class="beats" role="list">
+            <li class="beat">
+              <p class="beat-label">Request</p>
+              <h3 class="beat-title">A request goes out.</h3>
+              <p class="beat-text">The contract creates an invoice for 1000 minor units, then reads it back.</p>
+            </li>
+            <li class="beat">
+              <p class="beat-label">Response</p>
+              <h3 class="beat-title">The response looks perfect.</h3>
+              <p class="beat-text">HTTP 200 both times. The same fields, the same types.</p>
+            </li>
+            <li class="beat">
+              <p class="beat-label">Verdict</p>
+              <h3 class="beat-title">Briven catches the lie.</h3>
+              <p class="beat-text">The amount that came back is not the amount that went in. The run ends with exit code 1.</p>
+            </li>
+          </ol>
+          <div class="mode-dock">
+            <div class="mode">
+              <p class="mode-title" id="mode-title">Mock mode</p>
+              <div class="mode-row">
+                <span class="mode-side" data-side="healthy">Healthy</span>
+                <button class="switch" id="mode-switch" type="button" role="switch" aria-checked="false" aria-labelledby="mode-title mode-on"><span class="switch-thumb"></span></button>
+                <span class="mode-side" id="mode-on" data-side="regressed">Regressed</span>
+              </div>
+              <p class="mode-status" role="status"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen tilt" data-tilt="3">
+          <div class="responses">
+            <figure class="response window" data-step="create">
+              <figcaption class="response-head"><span class="request"><span class="method">POST</span> /invoices</span><span class="badge">200 OK</span></figcaption>
+              <pre class="json"><code><span class="p">{</span>
+  <span class="k">"id"</span><span class="p">:</span> <span class="s">"demo"</span><span class="p">,</span>
+  <span class="k">"amount_minor"</span><span class="p">:</span> <span class="v">1000</span><span class="p">,</span>
+  <span class="k">"currency"</span><span class="p">:</span> <span class="s">"usd"</span>
+<span class="p">}</span></code></pre>
+            </figure>
+            <figure class="response window" data-step="retrieve" data-state="healthy">
+              <figcaption class="response-head"><span class="request"><span class="method">GET</span> /invoices/demo</span><span class="badge">200 OK</span><span class="state-tag">Healthy mock</span></figcaption>
+              <pre class="json"><code><span class="p">{</span>
+  <span class="k">"id"</span><span class="p">:</span> <span class="s">"demo"</span><span class="p">,</span>
+  <span class="k">"amount_minor"</span><span class="p">:</span> <span class="v amount">1000</span><span class="p">,</span>
+  <span class="k">"currency"</span><span class="p">:</span> <span class="s">"usd"</span>
+<span class="p">}</span></code></pre>
+            </figure>
+            <figure class="response window" data-step="retrieve" data-state="regressed">
+              <figcaption class="response-head"><span class="request"><span class="method">GET</span> /invoices/demo</span><span class="badge">200 OK</span><span class="state-tag">Regressed mock</span></figcaption>
+              <pre class="json"><code><span class="p">{</span>
+  <span class="k">"id"</span><span class="p">:</span> <span class="s">"demo"</span><span class="p">,</span>
+  <span class="k">"amount_minor"</span><span class="p">:</span> <span class="v amount bad">1001</span><span class="p">,</span>
+  <span class="k">"currency"</span><span class="p">:</span> <span class="s">"usd"</span>
+<span class="p">}</span></code></pre>
+            </figure>
+          </div>
+
+          <div class="terminal window">
+            <div class="window-bar"><span class="window-title">Terminal</span><span class="exit"></span></div>
+            <div class="terminal-body">
+              <p class="prompt"><code class="cmd">briven run examples/invoice.contract.json</code></p>
+              <div class="runs">
+                <figure class="run" data-state="healthy">
+                  <figcaption><strong>Healthy mock.</strong> The command ends with <span class="exit-code">exit code 0</span>.</figcaption>
+                  <pre><code><span class="ok">create: passed</span>
 <span class="ok">retrieve: passed</span>
 run: passed in 3 ms</code></pre>
-      </figure>
-      <figure>
-        <figcaption><strong>Regressed mock.</strong> The same command ends with exit code 1.</figcaption>
-        <pre><code><span class="ok">create: passed</span>
+                </figure>
+                <figure class="run" data-state="regressed">
+                  <figcaption><strong>Regressed mock.</strong> The same command ends with <span class="exit-code">exit code 1</span>.</figcaption>
+                  <pre><code><span class="ok">create: passed</span>
 <span class="bad">retrieve: assertion_failed</span>
 <span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span>
 run: assertion_failed in 3 ms</code></pre>
-      </figure>
+                </figure>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="after-demo">
+        <div class="after-text" data-reveal="up">
+          <p>Both responses were HTTP 200 with the same fields and types. The retrieved <code>amount_minor</code> no longer equals the created one. The output names the step, the operator and the pointer, and never the values.</p>
+          <p class="note">The output shown here is copied from the repository's README; this page sends no request. The demo runs against a mock on your own machine. It is not evidence about any external provider.</p>
+        </div>
+        <div class="after-code" data-reveal="window">
+          <p>This is the assertion that caught it, line 23 of <code>examples/invoice.contract.json</code>. It says that the retrieved amount must equal the amount the create step returned:</p>
+          <div class="code window">
+            <div class="window-bar"><span class="window-title">examples/invoice.contract.json</span></div>
+            <pre data-file="examples/invoice.contract.json" data-lines="23"><code><span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount_minor"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"create"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount_minor"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></code></pre>
+          </div>
+        </div>
+      </div>
     </div>
+  </section>
+</div>
 
-    <p>Both responses were HTTP 200 with the same fields and types. The retrieved <code>amount_minor</code> no longer equals the created one. The output names the step, the operator and the pointer, and never the values.</p>
+<div class="marquee">
+  <ul class="marquee-track" role="list">
+    <li>Pagination</li>
+    <li>Idempotency</li>
+    <li>Totals</li>
+    <li>Values</li>
+    <li>History</li>
+    <li>Stripe</li>
+    <li>GitHub</li>
+  </ul>
+</div>
 
-    <p>This is the assertion that caught it, from <code>examples/invoice.contract.json</code>. It says that the retrieved amount must equal the amount the create step returned:</p>
-    <pre><code>{"op": "json_equals_capture", "pointer": "/amount_minor",
- "from": {"step": "create", "pointer": "/amount_minor"}}</code></pre>
-    <p>The demo runs against a mock on your own machine. It is not evidence about any external provider.</p>
-  </div>
-</section>
-
-<section id="catches" class="alt" aria-labelledby="catches-title">
+<section class="section" id="behavior" aria-labelledby="behavior-title">
+  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
-    <h2 id="catches-title">What Briven catches</h2>
-    <p>A contract is a fixed list of requests with assertions on status codes and JSON values. Briven checks what the contract says and nothing else. The repository shows each of the first four cases below with a contract and a mock mode that breaks exactly that behavior, while the status and the JSON shape stay the same.</p>
-    <ul class="cards" role="list">
-      <li>
-        <h3>A value that changes between write and read</h3>
-        <p>An invoice is created with 1000 and read back as 1001.</p>
+    <div class="section-head">
+      <p class="section-label"><span class="num">02</span><span class="of">/04</span><span class="label-name">The gap</span></p>
+      <h2 class="title" id="behavior-title" data-reveal="lines"><span class="line"><span class="rise dim">Monitors check uptime.</span></span> <span class="line"><span class="rise dim">Schemas check shape.</span></span> <span class="line"><span class="rise grad">Briven checks behavior.</span></span></h2>
+    </div>
+    <ul class="columns" role="list" data-reveal="stagger">
+      <li class="column">
+        <svg class="diagram" viewBox="0 0 240 96" aria-hidden="true"><path class="d-wire" d="M8 60h224"></path><circle class="d-dot" cx="8" cy="60" r="4"></circle><g class="d-ok"><rect x="184" y="16" width="48" height="24" rx="4"></rect><text x="208" y="32.5" text-anchor="middle">200</text></g></svg>
+        <p class="column-label">Uptime</p>
+        <h3 class="heading">Did it answer?</h3>
+        <p class="column-text">A basic uptime check sends one request and reads the status. 200 OK is the end of its question.</p>
       </li>
-      <li>
-        <h3>A retry that creates a duplicate</h3>
-        <p>A POST is replayed with the same idempotency key, and the API creates a second payment instead of returning the first.</p>
+      <li class="column">
+        <svg class="diagram" viewBox="0 0 240 96" aria-hidden="true"><g class="d-doc"><rect x="8" y="14" width="128" height="68" rx="6"></rect><path d="M24 34h44M24 49h80M24 64h60"></path></g><g class="d-frame"><rect x="2" y="8" width="140" height="80" rx="9"></rect></g><g class="d-ok"><circle cx="142" cy="8" r="11"></circle><path d="m137 8 4 4 7-8"></path></g></svg>
+        <p class="column-label">Shape</p>
+        <h3 class="heading">Is it the right shape?</h3>
+        <p class="column-text">A schema check reads the fields and their types. 1001 is as valid an integer as 1000.</p>
       </li>
-      <li>
-        <h3>An item on two pages, or on none</h3>
-        <p>A paginated list repeats one item or leaves one out, while every page looks valid on its own.</p>
-      </li>
-      <li>
-        <h3>A total that disagrees with its parts</h3>
-        <p>An invoice's total and amount due are one minor unit more than its subtotal.</p>
-      </li>
-      <li>
-        <h3>A behavior that changed since the last run</h3>
-        <p><code>briven run --history &lt;dir&gt;</code> keeps each result in a local folder. <code>briven history &lt;dir&gt;</code> reports a contract or a step that passed before and fails now, or the reverse, with the times of both runs.</p>
+      <li class="column">
+        <svg class="diagram" viewBox="0 0 240 96" aria-hidden="true"><g class="d-node"><rect x="8" y="46" width="78" height="28" rx="4"></rect><text x="47" y="64.5" text-anchor="middle">1000</text></g><path class="d-wire" d="M86 60h68"></path><circle class="d-dot" cx="86" cy="60" r="4"></circle><g class="d-node d-read"><rect x="154" y="46" width="78" height="28" rx="4"></rect><text x="193" y="64.5" text-anchor="middle">1001</text></g><g class="d-bad"><circle cx="120" cy="60" r="12"></circle><path d="M114 56.5h12M114 63.5h12M124 52l-8 16"></path></g></svg>
+        <p class="column-label">Behavior</p>
+        <h3 class="heading">Did it do what it promised?</h3>
+        <p class="column-text">A Briven contract reads the invoice back and compares it with what was written. The amounts differ, so the run fails.</p>
       </li>
     </ul>
-
-    <h3 class="sub">What a run gives you</h3>
-    <dl class="facts">
-      <div>
-        <dt>Contracts are data</dt>
-        <dd>A contract is a JSON file. It cannot run code.</dd>
-      </div>
-      <div>
-        <dt>Results hold no values</dt>
-        <dd>Text and JSON results name steps, operators and pointers. They include no response bodies, no headers, no actual values and no expected values.</dd>
-      </div>
-      <div>
-        <dt>Exit codes for CI</dt>
-        <dd>0: passed. 1: an assertion failed. 2: invalid input or a refused run. 3: an execution error, such as a failed connection.</dd>
-      </div>
-      <div>
-        <dt>Not a test generator</dt>
-        <dd>Briven does not discover endpoints, generate requests or fuzz. It sends the requests you wrote.</dd>
-      </div>
-    </dl>
+    <p class="aside" data-reveal="up">Briven is not the only way to check behavior: existing API testing tools can express this check too. What differs is what a Briven contract is not allowed to do, what the person running it must confirm, and what a result can contain. <a href="https://github.com/brivenhq/briven/blob/main/docs/differentiation.md">How Briven compares with existing tools</a></p>
   </div>
 </section>
 
-<section id="stripe" aria-labelledby="stripe-title">
+<section class="section" id="deeper" aria-labelledby="deeper-title">
+  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
-    <h2 id="stripe-title">4 contracts pass against Stripe test mode</h2>
-    <p>Reported by Briven's founder on 2026-12-18: each of the four contracts in the Stripe test-mode pack was run once against Stripe's test mode, with the founder's own test key, and each passed with exit code 0.</p>
-    <ul class="checks">
-      <li><strong>Amount integrity.</strong> A PaymentIntent is created and retrieved. The retrieved ID, amount and currency equal the created ones.</li>
-      <li><strong>Idempotent replay.</strong> The same create request is sent twice with the same <code>Idempotency-Key</code>. The replay returns the first PaymentIntent, not a second one.</li>
-      <li><strong>Pagination completeness.</strong> Three invoice items are listed two per page. No item appears twice and none is missing.</li>
-      <li><strong>Invoice total consistency.</strong> A draft invoice with three items has the expected subtotal, total and amount due, on creation and on retrieval.</li>
-    </ul>
-    <p><strong>What this is and is not.</strong> It is one run per contract, on one account. No result of that run is kept in the repository, and Briven's automated tests never contact Stripe: they use a Stripe-shaped mock on a loopback port. A passing run says that these checks held once in test mode. It says nothing about Stripe's production behavior.</p>
-
-    <h3 class="sub">A real API is opt-in</h3>
-    <ul class="checks">
-      <li>The default build contains no TLS code and refuses every remote run. A remote run needs a build with <code>--features https</code>.</li>
-      <li>The contract names exactly one host, and you confirm that host with <code>--allow-host</code>.</li>
-      <li>The key is read from an environment variable that you name with <code>--allow-env</code>. It is sent only as the <code>Authorization</code> header, and it is never part of a result or an error message.</li>
-      <li>A key that is marked as live is refused before any request, and a Stripe test key is sent only by a contract for Stripe's host.</li>
+    <div class="section-head">
+      <p class="section-label"><span class="num">03</span><span class="of">/04</span><span class="label-name">The rest</span></p>
+      <h2 class="title" id="deeper-title" data-reveal="lines"><span class="line"><span class="rise">That was the short version.</span></span> <span class="line"><span class="rise grad">Four pages go deeper.</span></span></h2>
+    </div>
+    <ul class="teasers persp" role="list" data-reveal="flip">
+      <li class="card teaser tilt t-contracts">
+        <svg class="teaser-art" viewBox="0 0 272 96" aria-hidden="true"><rect x="1" y="30" width="96" height="36" rx="8"></rect><text x="49" y="52.5" text-anchor="middle">1000</text><path class="a4" d="M108 48h14M150 48h14"></path><path class="a2" d="M130 44.5h12M130 51.5h12M140 40l-8 16"></path><g class="a-move"><rect class="a2" x="175" y="30" width="96" height="36" rx="8"></rect><text x="223" y="52.5" text-anchor="middle">1001</text></g></svg>
+        <p class="card-tag">Contracts</p>
+        <h3 class="heading">What it catches</h3>
+        <p class="card-text">A value that changes between write and read. A retry that creates a duplicate. An item on two pages, or on none. A total that disagrees with its parts.</p>
+        <a class="more" href="/contracts/">Read the contracts<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <span class="glare" aria-hidden="true"></span>
+      </li>
+      <li class="card teaser tilt t-how">
+        <svg class="teaser-art" viewBox="0 0 272 96" aria-hidden="true"><path class="a4" d="M24 48h58M106 48h58M188 48h58"></path><circle cx="12" cy="48" r="11"></circle><circle cx="94" cy="48" r="11"></circle><circle class="a2" cx="176" cy="48" r="11"></circle><circle class="a2" cx="258" cy="48" r="11"></circle><circle class="a3 a-move" cx="46" cy="48" r="4"></circle></svg>
+        <p class="card-tag">How it works</p>
+        <h3 class="heading">Contract in, verdict out</h3>
+        <p class="card-text">A contract is a JSON file with a fixed list of requests and assertions. Briven sends them in order, compares the answers, and exits with a code that a CI job can act on.</p>
+        <a class="more" href="/how-it-works/">See how a run works<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <span class="glare" aria-hidden="true"></span>
+      </li>
+      <li class="card teaser tilt t-security">
+        <svg class="teaser-art" viewBox="0 0 272 96" aria-hidden="true"><path d="M40 4 4 17v25c0 22 14 38 36 48 22-10 36-26 36-48V17z"></path><path class="a2 a-move" d="m25 46 10 10 20-22"></path><path class="a4" d="M104 30h160M104 48h120M104 66h144"></path></svg>
+        <p class="card-tag">Security</p>
+        <h3 class="heading">Built for trust</h3>
+        <p class="card-text">A contract cannot run code. Results name steps, operators and pointers, and never values. A key is read from an environment variable that you name, and it is sent only as the Authorization header.</p>
+        <a class="more" href="/security/">Read the security model<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <span class="glare" aria-hidden="true"></span>
+      </li>
+      <li class="card teaser tilt t-quickstart">
+        <svg class="teaser-art" viewBox="0 0 272 96" aria-hidden="true"><rect x="1" y="10" width="270" height="76" rx="10"></rect><path class="a4" d="M1 32h270"></path><circle class="a3" cx="16" cy="21" r="3"></circle><circle class="a3" cx="28" cy="21" r="3"></circle><text x="16" y="62">$ briven run</text><rect class="a3 a-move" x="108" y="50" width="8" height="16"></rect></svg>
+        <p class="card-tag">Quickstart</p>
+        <h3 class="heading">Catch it on your own machine</h3>
+        <p class="card-text">Install from a clone, start the mock invoice API that ships with the repository, and watch one contract pass and then fail.</p>
+        <a class="more" href="/quickstart/">Open the quickstart<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <span class="glare" aria-hidden="true"></span>
+      </li>
     </ul>
   </div>
 </section>
 
-<section id="quickstart" class="alt" aria-labelledby="quickstart-title">
+<section class="section" id="proof" aria-labelledby="proof-title">
+  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
-    <h2 id="quickstart-title">Quickstart</h2>
-    <p>You need Git and <a href="https://rustup.rs/">rustup</a>, and network access to crates.io for the first build. On Windows you also need the GNU binutils that the <a href="https://github.com/brivenhq/briven/blob/main/README.md#prerequisites-windows">README describes</a>. The mock runs in one terminal and <code>briven</code> in another.</p>
-
-    <h3 class="sub">Windows (PowerShell)</h3>
-    <p>Terminal 1: install both programs from a clone and start the healthy mock.</p>
-    <pre><code>git clone https://github.com/brivenhq/briven.git briven
-cd briven
-rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
-cargo install --locked --path crates/cli
-cargo install --locked --path crates/mock-api
-briven-mock --mode healthy --port 8089</code></pre>
-    <p>Terminal 2, in the same folder:</p>
-    <pre><code>briven run examples/invoice.contract.json; $LASTEXITCODE</code></pre>
-
-    <h3 class="sub">macOS and Linux (bash or zsh)</h3>
-    <p>Terminal 1:</p>
-    <pre><code>git clone https://github.com/brivenhq/briven.git briven
-cd briven
-rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy
-cargo +1.100.1 install --locked --path crates/cli
-cargo +1.100.1 install --locked --path crates/mock-api
-briven-mock --mode healthy --port 8089</code></pre>
-    <p>Terminal 2, in the same folder:</p>
-    <pre><code>briven run examples/invoice.contract.json; echo $?</code></pre>
-
-    <h3 class="sub">See the regression</h3>
-    <p>The run above passes and prints 0. Stop the mock with Ctrl+C, start it again in regression mode, and repeat the command in terminal 2. It now fails at <code>retrieve</code> and prints 1.</p>
-    <pre><code>briven-mock --mode regression --port 8089</code></pre>
-    <p>The steps were verified on Windows. The <a href="https://github.com/brivenhq/briven/blob/main/README.md#quickstart-catch-the-1000-vs-1001-regression">README</a> says what has been verified on Linux and macOS, and how to run the other scenarios.</p>
+    <div class="section-head">
+      <p class="section-label"><span class="num">04</span><span class="of">/04</span><span class="label-name">The proof</span></p>
+      <h2 class="title" id="proof-title" data-reveal="lines"><span class="line"><span class="rise">Verified against Stripe's real API.</span></span> <span class="line"><span class="rise grad">In test mode.</span></span></h2>
+      <p class="lead" data-reveal="up">Reported by Briven's founder on 2026-12-18: each of the four contracts in the Stripe test-mode pack was run once against Stripe's test mode, with the founder's own test key, and each passed with exit code 0.</p>
+    </div>
+    <div class="proof">
+      <div class="proof-run">
+      <h3 class="heading" data-reveal="up">4 contracts pass against Stripe test mode</h3>
+      <ul class="ticks" role="list">
+        <li class="tick">
+          <span class="tick-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span>
+          <p class="tick-text"><strong>Amount integrity</strong> <span class="tick-file">contracts/stripe-test/payment-intent-amount.contract.json</span></p>
+        </li>
+        <li class="tick">
+          <span class="tick-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span>
+          <p class="tick-text"><strong>Idempotent replay</strong> <span class="tick-file">contracts/stripe-test/payment-intent-idempotency.contract.json</span></p>
+        </li>
+        <li class="tick">
+          <span class="tick-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span>
+          <p class="tick-text"><strong>List completeness</strong> <span class="tick-file">contracts/stripe-test/invoice-item-pagination.contract.json</span></p>
+        </li>
+        <li class="tick">
+          <span class="tick-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span>
+          <p class="tick-text"><strong>Invoice total</strong> <span class="tick-file">contracts/stripe-test/invoice-total.contract.json</span></p>
+        </li>
+      </ul>
+      </div>
+      <div class="proof-notes">
+        <div class="notice" data-reveal="up">
+          <p class="notice-tag">Test mode</p>
+          <p class="notice-text"><strong>What this is and is not.</strong> It is one run per contract, on one account. Briven's automated tests never contact Stripe: they use a Stripe-shaped mock on a loopback port. A passing run says that these checks held once in test mode. It says nothing about Stripe's production behavior.</p>
+          <a class="more" href="/contracts/">The contracts and the run<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </div>
+        <div class="notice pending" data-reveal="up">
+          <p class="notice-tag">Not yet run live</p>
+          <p class="notice-text">The GitHub pack holds four contracts for issues on GitHub's REST API. They pass against a GitHub-shaped mock on a loopback port, and they have never been run against GitHub.</p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
-<section id="status" aria-labelledby="status-title">
+<section class="closing" aria-labelledby="closing-title">
+  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
   <div class="wrap">
-    <h2 id="status-title">Status</h2>
-    <ul class="checks">
-      <li>Briven is a developer preview. No crate is published and no prebuilt binary has been released. You install it from a clone, as in the quickstart. Prebuilt binaries will be available after the first release.</li>
-      <li>The only run against a real API so far is the Stripe test-mode run described above.</li>
-      <li>A second contract pack, for issues on GitHub's REST API, is in the repository. It has not been run against GitHub.</li>
-      <li>The repository has a GitHub Action that runs contracts in a CI job. It has not run on GitHub yet.</li>
-    </ul>
-    <p><a class="button" href="https://github.com/brivenhq/briven">Briven on GitHub</a></p>
+    <h2 class="title-xl" id="closing-title" data-reveal="lines"><span class="line"><span class="rise">Make your APIs</span></span> <span class="line"><span class="rise grad">keep their promises.</span></span></h2>
+    <p class="actions" data-reveal="up">
+      <a class="button primary" href="https://github.com/brivenhq/briven"><span class="button-label">Briven on GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
+      <a class="button" href="/quickstart/"><span class="button-label">Quickstart</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+    </p>
   </div>
 </section>
-
 </main>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <p>Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
-    <p>This page uses no scripts, no cookies and no resources from other sites.</p>
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <nav class="footer-nav" aria-label="Footer">
+      <ul role="list">
+        <li><a href="/">Home</a></li>
+        <li><a href="/how-it-works/">How it works</a></li>
+        <li><a href="/contracts/">Contracts</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/quickstart/">Quickstart</a></li>
+        <li><a href="/status/">Status</a></li>
+      </ul>
+    </nav>
+    <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+    <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps one flag in your browser's local storage, so that the intro on the home page plays once.</p>
   </div>
+  <p class="wordmark" aria-hidden="true">BRIVEN</p>
 </footer>
 </body>
 </html>

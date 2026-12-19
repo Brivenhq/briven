@@ -4,6 +4,8 @@ Four format v2 contracts that check behavior of Stripe's API in **test mode**. T
 
 **Status: run once against Stripe's test mode.** On 2026-12-18 the founder reported running all four contracts against Stripe's test mode with their own test key: each passed (exit 0). That is one run per contract on one account. No result of it is kept in this repository, and the automated tests use only Briven's Stripe-shaped mock (`briven-mock --mode stripe`).
 
+On 2026-12-19 the founder added how long each of those runs took: `payment-intent-amount` 655 ms, `payment-intent-idempotency` 847 ms, `invoice-item-pagination` 1893 ms (2 pages), `invoice-total` 2091 ms. These are the founder's figures for that one run. Nothing in this repository can confirm them, and they say nothing about how long another run takes.
+
 The contracts were written on 2026-12-17 from the author's knowledge of Stripe's public API documentation. The work was done without network access, so the documentation was not opened and nothing here was checked against its current text. A passing run shows that what the contracts assert held for that account on that day. It does not confirm what no assertion depends on, such as what a run leaves behind or how Stripe limits requests. [Assumptions](#assumptions-to-check-on-the-first-real-run) still lists everything the pack takes for granted.
 
 ## What each contract checks

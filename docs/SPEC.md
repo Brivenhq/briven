@@ -39,7 +39,7 @@ contracts/
 action/           # composite GitHub Action that runs contracts in CI (section 5)
 packaging/        # files that go into a release archive (section 5)
 scripts/          # demo scripts; third-party-notices.sh writes an archive's notices
-site/             # landing page for briven.dev: static HTML and CSS, not deployed (ADR 0011)
+site/             # site for briven.dev: static pages, a stylesheet and scripts, no build step, not deployed (ADR 0011, ADR 0012)
 .github/workflows/ci.yml
 .github/workflows/action-demo.yml   # uses the action against the local mock
 .github/workflows/release.yml       # prebuilt binaries as a draft release, on a version tag; never run
