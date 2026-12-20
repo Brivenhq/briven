@@ -99,6 +99,87 @@ const ORIGIN: &str = "https://briven.dev";
 const REPOSITORY: &str = "https://github.com/brivenhq/briven";
 const EXAMPLE: &str = "examples/invoice.contract.json";
 
+/// The columns of the footer, in their order: each one's title, and what
+/// its links read and where they lead. A link that starts with `blob/` is a
+/// file of the repository as GitHub shows it; the test of the links checks
+/// that the file, and the heading if the link names one, is there.
+const FOOTER: [(&str, &[(&str, &str)]); 3] = [
+    (
+        "Product",
+        &[
+            ("Home", "/"),
+            ("How it works", "/how-it-works/"),
+            ("Contracts", "/contracts/"),
+            ("Security", "/security/"),
+            ("Quickstart", "/quickstart/"),
+            ("FAQ", "/#faq"),
+        ],
+    ),
+    (
+        "Resources",
+        &[
+            ("README", "blob/main/README.md"),
+            (
+                "Contract format",
+                "blob/main/README.md#contract-format-v2-summary",
+            ),
+            ("Result format", "blob/main/docs/result-format.md"),
+            ("Run history", "blob/main/docs/history.md"),
+            ("GitHub Action", "blob/main/action/README.md"),
+            (
+                "Comparison with other tools",
+                "blob/main/docs/differentiation.md",
+            ),
+            ("Security policy", "blob/main/SECURITY.md"),
+            ("Report a vulnerability", "security/advisories/new"),
+        ],
+    ),
+    (
+        "Project",
+        &[
+            ("GitHub", ""),
+            ("Status", "/status/"),
+            ("Roadmap", "blob/main/docs/ROADMAP.md"),
+            ("Contributing", "blob/main/CONTRIBUTING.md"),
+            ("MIT license", "blob/main/LICENSE-MIT"),
+            ("Apache License 2.0", "blob/main/LICENSE-APACHE"),
+        ],
+    ),
+];
+
+/// The pages with more sections than a screen shows at once. Each has a
+/// list of its sections: a rail beside them on a wide window, and a list
+/// that opens under the bar on a narrow one.
+const LONG_PAGES: [&str; 4] = [
+    "how-it-works/index.html",
+    "contracts/index.html",
+    "security/index.html",
+    "quickstart/index.html",
+];
+
+/// The pages with a button that copies: commands on the home page and in
+/// the quickstart, and contracts on the contracts page.
+const COPY_PAGES: [&str; 3] = [
+    "index.html",
+    "contracts/index.html",
+    "quickstart/index.html",
+];
+
+/// What the box in every footer is called.
+const PAUSE_NAME: &str = "Pause motion";
+
+/// The pages with tabs for the two kinds of system, and the id of the first
+/// tab's panel on each.
+const TAB_PAGES: [&str; 2] = ["index.html", "quickstart/index.html"];
+
+/// What the pages say about what they keep in the browser. Every page says
+/// it, in its footer.
+const KEPT_IN_THE_BROWSER: &str = "This site sets no cookies, runs no analytics and loads nothing \
+     from other sites: its scripts and fonts are served from this site. It keeps three notes in \
+     your browser and sends them nowhere: a flag in local storage, so that the intro on the \
+     home page plays once, and in session storage, until you close the tab, the system you \
+     picked in a code tab and whether you paused the motion.";
+
 /// Every file of the site, by its path from `site/`. A new file fails a test
 /// until this list has it.
 const FILES: &[&str] = &[
@@ -165,7 +246,8 @@ const PAGE_SCRIPT_BYTES: usize = 150_000;
 
 /// Every element a page may use. An image, a frame, a form, an inline style
 /// sheet or an embedded object is not among them, so adding one fails a test
-/// until this list says so.
+/// until this list says so. The one `input` is the box in the footer that
+/// pauses motion, which a test holds to exactly that.
 const ELEMENTS: &[&str] = &[
     "a",
     "body",
@@ -173,8 +255,12 @@ const ELEMENTS: &[&str] = &[
     "canvas",
     "circle",
     "code",
+    "dd",
     "defs",
+    "details",
     "div",
+    "dl",
+    "dt",
     "figcaption",
     "figure",
     "footer",
@@ -186,6 +272,8 @@ const ELEMENTS: &[&str] = &[
     "head",
     "header",
     "html",
+    "input",
+    "label",
     "li",
     "linearGradient",
     "link",
@@ -202,6 +290,7 @@ const ELEMENTS: &[&str] = &[
     "span",
     "stop",
     "strong",
+    "summary",
     "svg",
     "text",
     "title",
@@ -209,7 +298,7 @@ const ELEMENTS: &[&str] = &[
 ];
 
 /// Elements without content and without a closing tag.
-const VOID: [&str; 2] = ["link", "meta"];
+const VOID: [&str; 3] = ["input", "link", "meta"];
 
 /// What a drawing is made of. These stand inside `svg` and nowhere else, and
 /// nothing else stands inside `svg`.
@@ -225,22 +314,28 @@ const DRAWING: [&str; 8] = [
 ];
 
 /// Elements that may stand inside a paragraph, a heading, a link or a button.
-const PHRASING: [&str; 5] = ["a", "code", "span", "strong", "svg"];
+/// A box and its label are phrasing too; neither may stand in a link or in a
+/// button, which the reading of a page checks.
+const PHRASING: [&str; 7] = ["a", "code", "input", "label", "span", "strong", "svg"];
 
 /// Elements that hold text and phrasing elements only.
-const TEXT_LEVEL: [&str; 12] = [
+const TEXT_LEVEL: [&str; 16] = [
     "a",
     "button",
     "code",
+    "dd",
+    "dt",
     "figcaption",
     "h1",
     "h2",
     "h3",
     "h4",
+    "label",
     "p",
     "pre",
     "span",
     "strong",
+    "summary",
 ];
 
 /// Every attribute a page may use. `style` and the `on...` handlers are not
@@ -264,8 +359,12 @@ const ATTRIBUTES: &[&str] = &[
     "cy",
     "d",
     "data-depth",
+    "data-done",
+    "data-failed",
+    "data-failed-link",
     "data-file",
     "data-fixed",
+    "data-from",
     "data-lenis-prevent",
     "data-lines",
     "data-mode",
@@ -278,6 +377,8 @@ const ATTRIBUTES: &[&str] = &[
     "data-state",
     "data-step",
     "data-tilt",
+    "data-whole",
+    "data-written",
     "defer",
     "gradientUnits",
     "height",
@@ -400,27 +501,32 @@ const THEMES: [(&str, [&str; 6]); 6] = [
 
 /// Custom properties that a rule sets for the rules below it, and the
 /// selectors that may set each.
-const LOCAL_PROPERTIES: [(&str, &[&str]); 4] = [
+const LOCAL_PROPERTIES: [(&str, &[&str]); 3] = [
+    ("hang", &[".l, .r", ".h2", ".h4", ".h6", ".h8", ".h9"]),
+    // How much of that a row uses: all of it, and at most six columns on a
+    // narrow screen.
+    ("in", &[".l, .r", ".l, .r"]),
     (
-        "i",
-        &[
-            ".station",
-            ".station:nth-child(2)",
-            ".station:nth-child(3)",
-            ".station:nth-child(4)",
-        ],
+        "loops",
+        &["html", "html.still", "html:has(.pause-box:checked)"],
     ),
-    ("d", &["html.walk-on .station"]),
-    ("e", &["html.walk-on .station"]),
-    ("hang", &[".l", ".h2", ".h4", ".h6", ".h8", ".h9"]),
 ];
 
 /// Custom properties that `main.js` sets on an element, and that the
 /// stylesheet reads with a value to fall back on.
-const SCRIPT_PROPERTIES: [&str; 8] = ["along", "gx", "gy", "lean", "p", "py", "rx", "ry"];
+const SCRIPT_PROPERTIES: [&str; 5] = ["gx", "gy", "py", "rx", "ry"];
 
 /// WCAG 2 level AA for text of normal size.
 const MIN_CONTRAST: f64 = 4.5;
+
+/// The share of white that the grain lays over a page, on average. A layer
+/// of noise lies over everything a page shows, text and surface alike, and
+/// takes a little contrast from every pair. The share follows from two
+/// things that a test pins: the grain is white with an alpha of 0.6 times
+/// the noise less 0.12, which averages 0.18, and it is drawn at 24% opacity.
+/// That gives 4.3%; measured on rendered pages it was 4.38%
+/// (`site/README.md` says how). This is that figure, rounded up.
+const GRAIN: f64 = 0.045;
 
 /// Classes that are in the stylesheet and on no page, because a script of
 /// the site sets them. Each must be named in a script of the site.
@@ -454,8 +560,8 @@ const SCRIPT_CLASSES: &[&str] = &[
     "roll-layer",
     "roll-window",
     "sr",
+    "still",
     "tl",
-    "walk-on",
 ];
 
 /// Classes that Lenis sets on the root element.
@@ -630,9 +736,14 @@ fn pieces(page: &str) -> Vec<Piece> {
                     );
                 }
                 let control = |name: &str| matches!(name, "a" | "button");
+                let used = |name: &str| control(name) || matches!(name, "input" | "label");
                 assert!(
-                    !control(name) || !stack.iter().any(|open| control(open)),
-                    "{page}: a link or a button inside a link or a button"
+                    !used(name) || !stack.iter().any(|open| control(open)),
+                    "{page}: a link, a button, a box or a label inside a link or a button"
+                );
+                assert!(
+                    name != "label" || !stack.contains(&"label"),
+                    "{page}: a label inside a label"
                 );
                 if !VOID.contains(&name) {
                     stack.push(name);
@@ -1050,6 +1161,13 @@ fn contrast(a: [u8; 3], b: [u8; 3]) -> f64 {
     contrast_of(exact(a), exact(b))
 }
 
+/// The contrast of two colors as a page draws them: the lower of the plain
+/// figure and the figure under the grain, which lays white over both.
+fn drawn(a: Mixed, b: Mixed) -> f64 {
+    let grained = |color: Mixed| mix([255.0; 3], GRAIN, color);
+    contrast_of(a, b).min(contrast_of(grained(a), grained(b)))
+}
+
 /// The fragment GitHub gives a Markdown heading: lowercase, spaces as hyphens,
 /// and nothing else but letters, digits, hyphens and underscores.
 fn slug(heading: &str) -> String {
@@ -1350,6 +1468,24 @@ fn list(folder: &Path, prefix: &str, found: &mut Vec<String>) {
     }
 }
 
+/// The files of the repository that a page holds whole, for a visitor to open
+/// and copy: each one's path, and its text as the page has it.
+fn held_whole(page: &str) -> Vec<(String, String)> {
+    elements(page)
+        .iter()
+        .filter(|element| element.attributes.contains_key("data-whole"))
+        .map(|element| {
+            assert_eq!(
+                element.name, "pre",
+                "{page}: a whole file stands in a block"
+            );
+            let path = element.attribute("data-file");
+            let path = path.unwrap_or_else(|| panic!("{page}: a whole file of no name"));
+            (path.to_owned(), element.text.clone())
+        })
+        .collect()
+}
+
 /// The files with a name ending in `.contract.json` under a folder of the
 /// repository, at any depth.
 fn contracts(folder: &Path) -> Vec<String> {
@@ -1413,10 +1549,30 @@ fn the_site_is_static_files_that_need_no_build() {
     // them, so the limit that held one page and its stylesheet together now
     // holds each: a page, and the stylesheet that the browser keeps for the
     // next page.
+    //
+    // The contracts page also holds seven contracts whole, for a visitor to
+    // open and copy. A page may be larger by the files it holds whole and
+    // by nothing else: what the page itself says stays under the limit. The
+    // test of commands and output checks that each is its file, byte for
+    // byte.
     let size = |name: &str| text(&format!("site/{name}")).len();
     for page in &PAGES {
         let bytes = size(page.file);
-        assert!(bytes <= 64 * 1024, "{} is {bytes} bytes", page.file);
+        let held: usize = held_whole(page.file)
+            .iter()
+            .map(|(path, _)| text(path).trim_end().len())
+            .sum();
+        assert_eq!(
+            held > 0,
+            page.file == "contracts/index.html",
+            "{}: files held whole",
+            page.file
+        );
+        assert!(
+            bytes <= 64 * 1024 + held,
+            "{} is {bytes} bytes, {held} of them files it holds whole",
+            page.file
+        );
     }
     let sheet = size("styles.css");
     assert!(sheet <= 96 * 1024, "the stylesheet is {sheet} bytes");
@@ -1559,7 +1715,9 @@ fn every_page_has_the_same_navigation_and_footer() {
             }
         }
 
-        // The footer names every page, the home page too.
+        // The footer has three columns of links, each a list under a title
+        // of its own that names it: the pages, the documents in the
+        // repository, and the project.
         let footers: Vec<usize> = elements
             .iter()
             .enumerate()
@@ -1569,9 +1727,73 @@ fn every_page_has_the_same_navigation_and_footer() {
             .map(|(at, _)| at)
             .collect();
         assert_eq!(footers.len(), 1, "{file}: one footer navigation");
-        let mut all = vec![("Home", "/")];
-        all.extend(NAVIGATION);
-        assert_eq!(links_in(footers[0]), named(&all), "{file}");
+        let in_footer = |at: usize| inside(&elements, at, |parent| parent.name == "footer");
+        assert!(in_footer(footers[0]), "{file}: the footer's links");
+        let address = |href: &str| -> String {
+            if href.starts_with('/') {
+                href.to_owned()
+            } else if href.is_empty() {
+                REPOSITORY.to_owned()
+            } else {
+                format!("{REPOSITORY}/{href}")
+            }
+        };
+        let columns: Vec<(usize, &Element)> = elements
+            .iter()
+            .enumerate()
+            .filter(|(at, element)| {
+                element.name == "ul"
+                    && inside(&elements, *at, |parent| {
+                        std::ptr::eq(parent, &elements[footers[0]])
+                    })
+            })
+            .collect();
+        assert_eq!(columns.len(), FOOTER.len(), "{file}: the footer's columns");
+        let mut all = Vec::new();
+        for ((at, column), (title, links)) in columns.iter().zip(FOOTER) {
+            let named_by = column.attribute("aria-labelledby");
+            let heading = elements
+                .iter()
+                .find(|element| named_by.is_some() && element.attribute("id") == named_by)
+                .unwrap_or_else(|| panic!("{file}: the footer column {title} has a title"));
+            assert_eq!(heading.name, "h2", "{file}: {title}");
+            assert_eq!(flat(&heading.text), title, "{file}");
+            let wanted: Vec<(String, String)> = links
+                .iter()
+                .map(|(name, href)| ((*name).to_owned(), address(href)))
+                .collect();
+            assert_eq!(links_in(*at), wanted, "{file}: the footer column {title}");
+            all.extend(wanted);
+        }
+        assert_eq!(links_in(footers[0]), all, "{file}: the footer's links");
+        // It names every page, the home page too, and the source.
+        for other in PAGES.iter().filter_map(|other| other.url) {
+            assert!(
+                all.iter().any(|(_, href)| href == other),
+                "{file}: the footer leads to {other}"
+            );
+        }
+        for (name, href) in named(&NAVIGATION) {
+            assert!(
+                all.contains(&(name.clone(), href)),
+                "{file}: the footer calls a page what the bar calls it: {name}"
+            );
+        }
+        assert!(all.contains(&("GitHub".to_owned(), REPOSITORY.to_owned())));
+        // And every page says what the site keeps in the visitor's browser.
+        let notes: Vec<String> = with_class(&elements, "footer-text")
+            .into_iter()
+            .filter(|(at, _)| in_footer(*at))
+            .map(|(_, note)| flat(&note.text))
+            .collect();
+        assert_eq!(notes.len(), 2, "{file}: the footer's two notes");
+        assert_eq!(
+            notes[0],
+            "Briven is open source under the MIT license or the Apache License 2.0, at your \
+             option. Source, documentation and issues: github.com/brivenhq/briven.",
+            "{file}"
+        );
+        assert_eq!(notes[1], KEPT_IN_THE_BROWSER, "{file}");
     }
 
     // The bar has every page with an address but the home page.
@@ -1724,8 +1946,9 @@ fn a_page_loads_its_own_files_and_nothing_else() {
     }
 
     // The site's own scripts name no address and use nothing that sends or
-    // stores, with two exceptions: the flag that says the intro has played,
-    // and the scene's words with the worker that draws it, further down.
+    // stores, with three exceptions: the flag that says the intro has
+    // played, the system a visitor picked in a code tab, and the scene's
+    // words with the worker that draws it, further down.
     let own = own_scripts();
     for banned in [
         "http://",
@@ -1745,7 +1968,6 @@ fn a_page_loads_its_own_files_and_nothing_else() {
         "insertAdjacentHTML",
         "document.write",
         "document.cookie",
-        "sessionStorage",
         "indexedDB",
         "serviceWorker",
         "SharedWorker",
@@ -1763,34 +1985,56 @@ fn a_page_loads_its_own_files_and_nothing_else() {
     ] {
         assert!(!own.contains(banned), "a script of the site has `{banned}`");
     }
-    let stored: Vec<&str> = own
-        .match_indices("localStorage")
-        .map(|(at, _)| {
-            let rest = &own[at..];
-            &rest[..rest.find(')').expect("a call") + 1]
-        })
-        .collect();
+    let stored = |kind: &str| -> Vec<&str> {
+        own.match_indices(kind)
+            .map(|(at, _)| {
+                let rest = &own[at..];
+                &rest[..rest.find(')').expect("a call") + 1]
+            })
+            .collect()
+    };
     assert_eq!(
-        stored,
+        stored("localStorage"),
         [
             "localStorage.getItem('briven:intro')",
             "localStorage.setItem('briven:intro', '1')"
         ]
     );
-    // Only the first script touches it, and every page tells its visitors
-    // about that flag.
-    assert!(script("boot.js").contains("localStorage"));
+    // The second and the third note are kept for the visit only, and each
+    // is one of two digits: which of the two tabs was picked, and whether
+    // the box that pauses motion is checked. Nothing a visitor typed or read
+    // is in any note.
+    assert_eq!(
+        stored("sessionStorage"),
+        [
+            "sessionStorage.setItem('briven:os', index ? '1' : '0')",
+            "sessionStorage.getItem('briven:os')",
+            "sessionStorage.getItem('briven:still')",
+            "sessionStorage.setItem('briven:still', box.checked ? '1' : '0')"
+        ]
+    );
+    assert_eq!(own.matches("Storage").count(), 6, "six calls, and no other");
+    // Only the first script touches the flag and only the second the tab
+    // and the box, and every page tells its visitors about all three.
+    for name in OWN_SCRIPTS {
+        let source = script(name);
+        assert_eq!(source.contains("localStorage"), name == "boot.js", "{name}");
+        assert_eq!(
+            source.contains("sessionStorage"),
+            name == "main.js",
+            "{name}"
+        );
+    }
     for page in &PAGES {
         assert!(
-            visible(page.file).contains(
-                "This site sets no cookies, runs no analytics and loads nothing from other \
-                 sites: its scripts and fonts are served from this site. It keeps one flag in \
-                 your browser's local storage, so that the intro on the home page plays once."
-            ),
+            visible(page.file).contains(KEPT_IN_THE_BROWSER),
             "{}",
             page.file
         );
     }
+    // What is read back is used only if it is one of the two digits.
+    assert!(script("main.js").contains("kept === '0' || kept === '1' ? Number(kept) : "));
+    assert!(script("main.js").contains("set(kept === '1' || (kept !== '0' && box.checked));"));
 
     // The scene draws on a canvas of the page and reads nothing back from
     // it: the one WebGL context is asked for in the scene's script.
@@ -1846,11 +2090,12 @@ fn a_page_loads_its_own_files_and_nothing_else() {
         ]
         .into()
     );
-    // What the page sends is numbers and two flags; the first message adds
-    // the canvas and what never changes. No text of the page is in it.
+    // What the page sends is numbers and three flags, the third of which
+    // says that the visitor paused the motion; the first message adds the
+    // canvas and what never changes. No text of the page is in it.
     assert!(scene.contains(
         "var said = { place: [along, left * left * (3 - 2 * left)], aim: [aimX, aimY], \
-         mode: mode, run: inView && !document.hidden };"
+         mode: mode, run: inView && !document.hidden, still: root.classList.contains('still') };"
     ));
     for read in [
         "textContent",
@@ -1923,6 +2168,18 @@ fn a_page_loads_its_own_files_and_nothing_else() {
 fn a_page_is_well_formed_and_usable_without_sight_or_a_mouse() {
     let mut titles_seen = BTreeSet::new();
     let mut descriptions_seen = BTreeSet::new();
+    // What the script copies: the block that a button names, or the one it
+    // stands in; and for the mark of a section, which stands in none, the
+    // mark's own address. Without the last case a mark copied the first
+    // code of its page, which a check in a browser found.
+    let copying = script("main.js");
+    for line in [
+        "var block = button.closest('.code');",
+        "var code = from ? document.getElementById(from) : block ? one('code', block) : null;",
+        "write(code ? code.textContent : button.href).then(",
+    ] {
+        assert!(copying.contains(line), "main.js has: {line}");
+    }
     for page in &PAGES {
         let file = page.file;
         let elements = elements(file);
@@ -1944,9 +2201,15 @@ fn a_page_is_well_formed_and_usable_without_sight_or_a_mouse() {
         let html: Vec<_> = named("html").collect();
         assert_eq!(html.len(), 1, "{file}");
         assert_eq!(html[0].attribute("lang"), Some("en"));
-        // The root says which page it is: its lead colors, and on the home
-        // page that the first script may play the intro.
-        assert_eq!(html[0].attribute("class"), Some(page.theme), "{file}");
+        // The root says which page it is: its lead colors, on a long page
+        // that a second bar stands under the first, and on the home page
+        // that the first script may play the intro.
+        let class = if LONG_PAGES.contains(&file) {
+            format!("{} long", page.theme)
+        } else {
+            page.theme.to_owned()
+        };
+        assert_eq!(html[0].attribute("class"), Some(class.as_str()), "{file}");
         let marked_home = html[0].attribute("data-page");
         assert_eq!(marked_home, (file == HOME).then_some("home"), "{file}");
 
@@ -2016,6 +2279,26 @@ fn a_page_is_well_formed_and_usable_without_sight_or_a_mouse() {
         assert!(
             !flat(&main_heading.text).is_empty(),
             "{file}: the main heading"
+        );
+        // Every heading has an id of its own, so that a link can lead to
+        // it. That no two are the same is checked with all ids, below.
+        let mut headings = 0;
+        for heading in &elements {
+            if !matches!(heading.name.as_str(), "h1" | "h2" | "h3" | "h4") {
+                continue;
+            }
+            headings += 1;
+            let id = heading.attribute("id").unwrap_or("");
+            assert!(
+                !id.is_empty() && !id.starts_with(|c: char| c.is_ascii_digit()),
+                "{file}: the heading `{}` has the id `{id}`",
+                flat(&heading.text)
+            );
+        }
+        assert_eq!(
+            headings,
+            levels.len(),
+            "{file}: every heading was looked at"
         );
 
         // Ids are unique, and whatever refers to one finds it.
@@ -2087,6 +2370,151 @@ fn a_page_is_well_formed_and_usable_without_sight_or_a_mouse() {
             );
         }
 
+        // A button that copies says what it copies: its name starts with
+        // the word on it, and no two on a page have the same name (checked
+        // above). The word it shows after a copy is on the page, hidden
+        // from assistive technology, which hears it from the status place.
+        // And what it copies is on the page: the code of the window it
+        // stands in, or the block that it names.
+        let copies = with_class(&elements, "copy");
+        assert_eq!(
+            !copies.is_empty(),
+            COPY_PAGES.contains(&file),
+            "{file}: buttons that copy"
+        );
+        for (at, button) in &copies {
+            assert_eq!(button.name, "button", "{file}: what copies is a button");
+            let name = button.attribute("aria-label");
+            let name = name.unwrap_or_else(|| panic!("{file}: a copy button without a label"));
+            let word = text_in(&elements, *at, "copy-idle");
+            assert!(
+                word == "Copy" || word == "Copy JSON",
+                "{file}: a copy button reads `{word}`"
+            );
+            assert!(
+                name.starts_with(&format!("{word} ")) && name.len() > word.len() + 8,
+                "{file}: `{name}` starts with `{word}` and says what is copied"
+            );
+            let faces: Vec<&Element> = elements
+                .iter()
+                .enumerate()
+                .filter(|(inner, _)| {
+                    inside(&elements, *inner, |parent| std::ptr::eq(parent, *button))
+                })
+                .map(|(_, face)| face)
+                .filter(|face| face.name == "span")
+                .collect();
+            assert_eq!(faces.len(), 2, "{file}: `{name}` has two faces");
+            assert!(faces[0].has_class("copy-idle") && faces[1].has_class("copy-done"));
+            assert_eq!(faces[0].attribute("aria-hidden"), None, "{file}");
+            assert_eq!(faces[1].attribute("aria-hidden"), Some("true"), "{file}");
+            assert_eq!(flat(&faces[1].text), "Copied", "{file}: `{name}`");
+            let source = match button.attribute("data-from") {
+                Some(id) => elements
+                    .iter()
+                    .position(|element| element.attribute("id") == Some(id))
+                    .unwrap_or_else(|| panic!("{file}: `{name}` copies #{id}, which is not there")),
+                None => {
+                    let window = elements
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, window)| window.has_class("code"))
+                        .filter(|(_, window)| {
+                            inside(&elements, *at, |parent| std::ptr::eq(parent, *window))
+                        })
+                        .map(|(window, _)| window)
+                        .next_back()
+                        .unwrap_or_else(|| panic!("{file}: `{name}` stands in no window"));
+                    elements
+                        .iter()
+                        .enumerate()
+                        .position(|(inner, element)| {
+                            element.name == "code"
+                                && inside(&elements, inner, |parent| {
+                                    std::ptr::eq(parent, &elements[window])
+                                })
+                        })
+                        .unwrap_or_else(|| panic!("{file}: `{name}` has no code to copy"))
+                }
+            };
+            assert_eq!(elements[source].name, "code", "{file}: `{name}`");
+            assert!(
+                !elements[source].text.trim().is_empty(),
+                "{file}: `{name}` copies nothing"
+            );
+            // A block that is copied is in a block of code, so that it
+            // keeps its line breaks.
+            let block = elements[source].parent.expect("a parent");
+            assert_eq!(elements[block].name, "pre", "{file}: `{name}`");
+        }
+
+        // Every numbered section has a mark at the end of its label: a link
+        // to the section itself, which a script also copies. Its name says
+        // what it is and which section it means, the mark itself is a
+        // drawing, and the words shown after a copy are on the page.
+        let marks = with_class(&elements, "anchor");
+        let mut numbered = 0;
+        for (at, section) in elements.iter().enumerate() {
+            if section.name != "section" || !section.has_class("section") {
+                continue;
+            }
+            numbered += 1;
+            let id = section.attribute("id");
+            let id = id.unwrap_or_else(|| panic!("{file}: a numbered section without an id"));
+            let own: Vec<&Element> = marks
+                .iter()
+                .filter(|(inner, _)| {
+                    inside(&elements, *inner, |parent| std::ptr::eq(parent, section))
+                })
+                .map(|(_, mark)| *mark)
+                .collect();
+            assert_eq!(own.len(), 1, "{file}: #{id} has one mark");
+            let mark = own[0];
+            assert_eq!(mark.name, "a", "{file}: #{id}");
+            assert_eq!(mark.attribute("href"), Some(format!("#{id}").as_str()));
+            let label = text_in(&elements, at, "label-name");
+            assert_eq!(
+                mark.attribute("aria-label"),
+                Some(format!("Link to this section: {label}").as_str()),
+                "{file}: #{id}"
+            );
+            assert!(
+                mark.text.is_empty(),
+                "{file}: the mark of #{id} is a drawing"
+            );
+            assert_eq!(mark.attribute("data-done"), Some("Link copied"), "{file}");
+            // It stands in no window of code, so the script takes its
+            // address and not a block.
+            let place = marks
+                .iter()
+                .find(|(_, other)| std::ptr::eq(*other, mark))
+                .map(|(inner, _)| *inner)
+                .expect("the mark is one of the marks");
+            assert!(
+                !inside(&elements, place, |parent| parent.has_class("code")),
+                "{file}: the mark of #{id} stands in a window of code"
+            );
+        }
+        assert_eq!(
+            marks.len(),
+            numbered,
+            "{file}: a mark for every numbered section"
+        );
+        assert_eq!(
+            numbered > 0,
+            page.url.is_some(),
+            "{file}: every page with an address has numbered sections"
+        );
+        let done = elements
+            .iter()
+            .filter(|element| element.attributes.contains_key("data-done"))
+            .count();
+        assert_eq!(
+            done,
+            marks.len(),
+            "{file}: only a mark has words for a copy"
+        );
+
         // A list without bullets keeps its meaning for screen readers that
         // drop it together with the bullets.
         for list in elements
@@ -2128,8 +2556,10 @@ fn a_page_is_well_formed_and_usable_without_sight_or_a_mouse() {
         }
 
         // Places where a script announces a change are empty until it does.
-        // The home page announces the switch, and the quickstart a copy; a
-        // page without either announces nothing.
+        // The home page announces the switch. A page with something that
+        // copies, a button or the mark of a section, announces the copy in
+        // one place at the end of its main region. The 404 page has
+        // neither, and no script, and announces nothing.
         for element in &elements {
             if element.attribute("role") == Some("status") {
                 assert!(element.text.is_empty(), "{file}: a status with text");
@@ -2147,10 +2577,19 @@ fn a_page_is_well_formed_and_usable_without_sight_or_a_mouse() {
             .iter()
             .filter(|element| element.attribute("role") == Some("switch"))
             .count();
-        let copies = with_class(&elements, "copy").len();
+        let copying = !copies.is_empty() || !marks.is_empty();
         assert_eq!(switches, usize::from(file == HOME), "{file}: the switch");
-        assert_eq!(copies > 0, file == "quickstart/index.html", "{file}");
-        assert_eq!(announced, switches + usize::from(copies > 0), "{file}");
+        assert_eq!(copying, page.url.is_some(), "{file}: something copies");
+        assert_eq!(announced, switches + usize::from(copying), "{file}");
+        let places = with_class(&elements, "copy-status");
+        assert_eq!(places.len(), usize::from(copying), "{file}");
+        for (at, place) in places {
+            assert_eq!(place.attribute("role"), Some("status"), "{file}");
+            assert!(
+                inside(&elements, at, |parent| parent.name == "main"),
+                "{file}: the copy is announced in the main region"
+            );
+        }
 
         // The first link of every page skips the navigation.
         let first_link = named("a").next().expect("a link");
@@ -2191,56 +2630,259 @@ fn a_page_is_well_formed_and_usable_without_sight_or_a_mouse() {
     assert_eq!(switches[0].attribute("aria-checked"), Some("false"));
     assert!(switches[0].attributes.contains_key("aria-labelledby"));
 
-    // The tabs of the quickstart: one list, one selected tab, and each tab
-    // and its panel name each other.
-    let elements = self::elements("quickstart/index.html");
-    let tabs: Vec<_> = elements
-        .iter()
-        .enumerate()
-        .filter(|(_, element)| element.attribute("role") == Some("tab"))
-        .collect();
-    assert_eq!(tabs.len(), 2);
-    let selected: Vec<_> = tabs
-        .iter()
-        .filter(|(_, tab)| tab.attribute("aria-selected") == Some("true"))
-        .collect();
-    assert_eq!(selected.len(), 1, "one tab is selected");
-    for (at, tab) in &tabs {
-        let in_list = inside(&elements, *at, |parent| {
-            parent.attribute("role") == Some("tablist")
-                && parent.attributes.contains_key("aria-label")
-        });
-        assert!(in_list, "a tab stands in a named tab list");
-        let chosen = tab.attribute("aria-selected") == Some("true");
-        assert_eq!(tab.attribute("tabindex").is_none(), chosen, "one tab stop");
-        let panel = elements
+    // The tabs, on the home page and in the quickstart: on each, one list
+    // for the two kinds of system, one selected tab, and each tab and its
+    // panel name each other. The list is marked as the choice of a system,
+    // so that the script moves both pages' tabs together and keeps the
+    // choice for the visit.
+    let mut systems = Vec::new();
+    for file in TAB_PAGES {
+        let elements = self::elements(file);
+        let lists: Vec<&Element> = elements
             .iter()
-            .find(|element| element.attribute("id") == tab.attribute("aria-controls"))
-            .expect("checked above");
-        assert_eq!(panel.attribute("role"), Some("tabpanel"));
-        assert_eq!(panel.attribute("aria-labelledby"), tab.attribute("id"));
-        assert_eq!(panel.has_class("is-active"), chosen, "the shown panel");
-        // Without scripts both panels are shown, each under a heading of
-        // its own that names the system.
-        let heading = elements.iter().enumerate().find(|(index, element)| {
-            element.name == "h3" && inside(&elements, *index, |parent| std::ptr::eq(parent, panel))
-        });
-        let heading = heading.expect("a panel has a heading").1;
-        assert!(flat(&heading.text).starts_with(&flat(&tab.text)));
+            .filter(|element| element.attribute("role") == Some("tablist"))
+            .collect();
+        assert_eq!(lists.len(), 1, "{file}: one list of tabs");
+        assert_eq!(lists[0].attribute("aria-label"), Some("Operating system"));
+        assert_eq!(lists[0].attribute("data-os"), Some(""), "{file}");
+        let tabs: Vec<_> = elements
+            .iter()
+            .enumerate()
+            .filter(|(_, element)| element.attribute("role") == Some("tab"))
+            .collect();
+        assert_eq!(tabs.len(), 2, "{file}");
+        let selected: Vec<_> = tabs
+            .iter()
+            .filter(|(_, tab)| tab.attribute("aria-selected") == Some("true"))
+            .collect();
+        assert_eq!(selected.len(), 1, "{file}: one tab is selected");
+        for (at, tab) in &tabs {
+            assert_eq!(tab.name, "button", "{file}: a tab is a button");
+            let in_list = inside(&elements, *at, |parent| std::ptr::eq(parent, lists[0]));
+            assert!(in_list, "{file}: a tab stands in the named tab list");
+            let chosen = tab.attribute("aria-selected") == Some("true");
+            assert_eq!(tab.attribute("tabindex").is_none(), chosen, "one tab stop");
+            let panel = elements
+                .iter()
+                .find(|element| element.attribute("id") == tab.attribute("aria-controls"))
+                .expect("checked above");
+            assert_eq!(panel.attribute("role"), Some("tabpanel"));
+            assert_eq!(panel.attribute("aria-labelledby"), tab.attribute("id"));
+            assert_eq!(panel.has_class("is-active"), chosen, "the shown panel");
+            // Without scripts both panels are shown, each under words of
+            // its own that name the system: a heading in the quickstart,
+            // and on the home page, where the headline is the only heading
+            // of the first screen, the title of the window.
+            let within =
+                |index: usize| inside(&elements, index, |parent| std::ptr::eq(parent, panel));
+            let system = flat(&tab.text);
+            if file == HOME {
+                let titles: Vec<String> = with_class(&elements, "window-title")
+                    .into_iter()
+                    .filter(|(index, _)| within(*index))
+                    .map(|(_, title)| flat(&title.text))
+                    .collect();
+                assert_eq!(titles.len(), 1, "{file}: a panel has one title");
+                assert!(
+                    titles[0].starts_with(&format!("Install on {system} (")),
+                    "{file}: `{}` names {system}",
+                    titles[0]
+                );
+            } else {
+                let heading = elements
+                    .iter()
+                    .enumerate()
+                    .find(|(index, element)| element.name == "h3" && within(*index));
+                let heading = heading.expect("a panel has a heading").1;
+                assert!(flat(&heading.text).starts_with(&system), "{file}");
+            }
+            systems.push(system);
+        }
     }
+    // Both pages name the two kinds of system with the same words, in the
+    // same order, so that the one choice means the same on both.
+    assert_eq!(
+        systems,
+        ["Windows", "macOS and Linux", "Windows", "macOS and Linux"]
+    );
     // No other page has tabs.
     for page in &PAGES {
         let tabs = self::elements(page.file)
             .iter()
             .filter(|element| element.attribute("role") == Some("tab"))
             .count();
-        assert_eq!(
-            tabs > 0,
-            page.file == "quickstart/index.html",
-            "{}",
-            page.file
-        );
+        assert_eq!(tabs > 0, TAB_PAGES.contains(&page.file), "{}", page.file);
     }
+
+    // The questions on the home page, and the lists of the long pages,
+    // open and close without a script: each is a `details` element whose
+    // first child is its `summary`, and nothing is open in the markup.
+    for page in &PAGES {
+        let file = page.file;
+        let elements = self::elements(file);
+        for (at, element) in elements.iter().enumerate() {
+            assert!(
+                !element.attributes.contains_key("open"),
+                "{file}: opened in the markup"
+            );
+            if element.name == "summary" {
+                let parent = &elements[element.parent.expect("a parent")];
+                assert_eq!(parent.name, "details", "{file}: a summary of nothing");
+                assert!(!flat(&element.text).is_empty(), "{file}: an empty summary");
+            }
+            if element.name != "details" {
+                continue;
+            }
+            let children: Vec<&Element> = elements
+                .iter()
+                .filter(|child| child.parent == Some(at))
+                .collect();
+            assert!(children.len() >= 2, "{file}: a `details` holds something");
+            assert_eq!(
+                children[0].name, "summary",
+                "{file}: the summary comes first"
+            );
+            let summaries = children.iter().filter(|child| child.name == "summary");
+            assert_eq!(summaries.count(), 1, "{file}: one summary");
+        }
+    }
+
+    // The questions. Each is asked in a summary and answered under it, in
+    // sentences that are checked against the repository's documents by the
+    // test of statements, below. They stand in a numbered section of the
+    // home page that the footer of every page links to.
+    let elements = self::elements(HOME);
+    let section = elements
+        .iter()
+        .position(|element| element.name == "section" && element.attribute("id") == Some("faq"))
+        .expect("the home page has the questions");
+    let questions = with_class(&elements, "faq-item");
+    assert_eq!(questions.len(), 7, "seven questions");
+    let mut asked = Vec::new();
+    for (at, item) in &questions {
+        assert_eq!(item.name, "details");
+        assert!(inside(&elements, *at, |parent| {
+            std::ptr::eq(parent, &elements[section])
+        }));
+        let children: Vec<&Element> = elements
+            .iter()
+            .filter(|child| child.parent == Some(*at))
+            .collect();
+        assert_eq!(children.len(), 2, "a question and its answer");
+        let question = flat(&children[0].text);
+        assert!(question.ends_with('?'), "`{question}` is a question");
+        assert!(children[1].has_class("faq-answer"));
+        assert!(
+            flat(&children[1].text).len() >= 80,
+            "`{question}` has an answer"
+        );
+        asked.push(question);
+    }
+    assert_eq!(
+        asked,
+        [
+            "How is this different from Postman and Newman, Hurl, or contract testing like Pact?",
+            "Does it need my production keys?",
+            "Does anything get sent to Briven, or to a server?",
+            "Which APIs work?",
+            "Can I run it in CI?",
+            "Is it free?",
+            "Is it production-ready?",
+        ]
+    );
+    assert!(FOOTER[0].1.contains(&("FAQ", "/#faq")));
+
+    // The list of a long page: every numbered section of the page, in its
+    // order, under the name its label has, twice: as a rail for a wide
+    // window and as a list that opens for a narrow one. The stylesheet
+    // shows one of the two. The other pages have no list.
+    for page in &PAGES {
+        let file = page.file;
+        let elements = self::elements(file);
+        let lists: Vec<(usize, &Element)> = elements
+            .iter()
+            .enumerate()
+            .filter(|(_, element)| {
+                element.name == "nav" && element.attribute("aria-label") == Some("On this page")
+            })
+            .collect();
+        let sections: Vec<(String, String)> = elements
+            .iter()
+            .enumerate()
+            .filter(|(_, element)| element.name == "section" && element.has_class("section"))
+            .map(|(at, section)| {
+                (
+                    format!("#{}", section.attributes["id"]),
+                    text_in(&elements, at, "label-name"),
+                )
+            })
+            .collect();
+        // On every page the sections are numbered in their order, out of
+        // how many the page has.
+        let numbers = with_class(&elements, "num");
+        let totals = with_class(&elements, "of");
+        assert_eq!(numbers.len(), sections.len(), "{file}: a number each");
+        assert_eq!(totals.len(), sections.len(), "{file}: out of how many");
+        for (at, (number, of)) in numbers.into_iter().zip(totals).enumerate() {
+            assert_eq!(flat(&number.1.text), format!("{:02}", at + 1), "{file}");
+            assert_eq!(
+                flat(&of.1.text),
+                format!("/{:02}", sections.len()),
+                "{file}"
+            );
+        }
+        if !LONG_PAGES.contains(&file) {
+            assert!(lists.is_empty(), "{file}: a list of sections");
+            assert!(with_class(&elements, "toc-drop").is_empty(), "{file}");
+            continue;
+        }
+        assert!(sections.len() >= 4, "{file}: a long page");
+        // Both have the same name. Only one of them is shown at a time,
+        // so a reader never meets two landmarks called alike, and neither
+        // name says how the list looks.
+        let labels: Vec<&str> = lists
+            .iter()
+            .map(|(_, list)| list.attributes["aria-label"].as_str())
+            .collect();
+        assert_eq!(labels, ["On this page", "On this page"], "{file}");
+        for (at, list) in &lists {
+            let links: Vec<(String, String)> = elements
+                .iter()
+                .enumerate()
+                .filter(|(inner, link)| {
+                    link.name == "a"
+                        && inside(&elements, *inner, |parent| std::ptr::eq(parent, *list))
+                })
+                .map(|(inner, link)| {
+                    // The number before a name is decoration; the name is
+                    // what is left of the link's text.
+                    let number = text_in(&elements, inner, "toc-num");
+                    let name = flat(&link.text);
+                    let name = name.strip_prefix(number.as_str()).expect("a number");
+                    (link.attributes["href"].clone(), name.trim().to_owned())
+                })
+                .collect();
+            assert_eq!(links, sections, "{file}: the list of sections");
+            // The first is the one that opens, the second the rail.
+            let opens = inside(&elements, *at, |parent| {
+                parent.name == "details" && parent.has_class("toc-drop")
+            });
+            assert_eq!(opens, *at == lists[0].0, "{file}");
+            assert_eq!(!opens, list.has_class("toc"), "{file}");
+        }
+    }
+    let shown = |selector: &str, within: &[&str]| -> Option<&str> {
+        rules
+            .iter()
+            .find(|rule| rule.selector == selector && rule.within == within)
+            .and_then(|rule| rule.get("display"))
+    };
+    assert_eq!(shown(".toc", &[]), Some("none"));
+    assert_eq!(shown(".toc", &["@media (min-width: 80em)"]), Some("grid"));
+    assert_eq!(
+        shown(".toc-drop", &["@media (min-width: 80em)"]),
+        Some("none")
+    );
 }
 
 #[test]
@@ -2250,6 +2892,59 @@ fn text_keeps_its_contrast_on_every_surface() {
     let rules = rules(&css);
     let wash = |name: &str| format!("{name}-wash");
     let deep = |name: &str| format!("{name}-deep");
+
+    // The grain. One layer lies over everything a page shows: white, with
+    // an alpha that the matrix of noise.svg takes from the noise, drawn at
+    // the opacity below. `GRAIN` is the share of white that this lays over
+    // a page on average, and every figure of this test is taken as a page
+    // draws it: plain, and under the grain. Whoever changes the matrix or
+    // the opacity has to measure that share again.
+    let grain = text("site/noise.svg");
+    assert!(
+        grain.contains("<feColorMatrix values=\"0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.6 0 0 0 -0.12\"/>")
+    );
+    let layers: Vec<&Rule> = rules
+        .iter()
+        .filter(|rule| rule.selector == "body::after")
+        .collect();
+    assert_eq!(layers.len(), 1, "one rule draws the grain");
+    assert!(layers[0].within.is_empty());
+    let layer: Vec<(&str, &str)> = layers[0]
+        .declarations
+        .iter()
+        .map(|(property, value)| (property.as_str(), value.as_str()))
+        .collect();
+    assert_eq!(
+        layer,
+        [
+            ("content", "\"\""),
+            ("position", "fixed"),
+            ("z-index", "70"),
+            ("inset", "0"),
+            ("background-image", "url(noise.svg)"),
+            ("background-size", "240px 240px"),
+            ("opacity", "0.24"),
+            ("pointer-events", "none"),
+        ]
+    );
+    // The matrix gives the grain an alpha of 0.6 times the noise less 0.12,
+    // and the noise averages one half: 0.18. Times the opacity, that is the
+    // share of white; the test's figure is that, rounded up.
+    let opacity: f64 = value_of(&rules, "body::after", "opacity")
+        .parse()
+        .expect("the opacity of the grain is a number");
+    let share = opacity * (0.6 * 0.5 - 0.12);
+    assert!(
+        share < GRAIN && GRAIN < share + 0.005,
+        "the grain lays {share:.4} white over a page, and the test takes {GRAIN}"
+    );
+    // The grain takes contrast from light text on a dark surface and from
+    // dark text on a light one, and it gives none to a pair that has none.
+    let (black, white) = ([0.0; 3], [255.0; 3]);
+    assert!(drawn(black, white) < contrast_of(black, white));
+    assert!(drawn(white, black) < contrast_of(white, black));
+    assert!(drawn(black, white) > 19.0, "and it takes little");
+    assert!((drawn(white, white) - 1.0).abs() < 1e-9);
 
     // Every pair of a text color and the surface it is used on. A filled
     // button has the canvas color as its text. The two colors with a
@@ -2285,10 +2980,10 @@ fn text_keeps_its_contrast_on_every_surface() {
     assert_eq!(names, checked);
 
     for (text, background) in &pairs {
-        let ratio = contrast(colors[text], colors[background]);
+        let ratio = drawn(exact(colors[text]), exact(colors[background]));
         assert!(
             ratio >= MIN_CONTRAST,
-            "--{text} on --{background} is {ratio:.2}:1"
+            "--{text} on --{background} is {ratio:.2}:1 as it is drawn"
         );
     }
 
@@ -2330,13 +3025,13 @@ fn text_keeps_its_contrast_on_every_surface() {
         for step in 0..=10 {
             let point = mix(to, f64::from(step) / 10.0, from);
             for surface in SURFACES {
-                let ratio = contrast_of(point, exact(colors[surface]));
+                let ratio = drawn(point, exact(colors[surface]));
                 assert!(
                     ratio >= MIN_CONTRAST,
                     "{theme}: the gradient at {step}/10 on --{surface} is {ratio:.2}:1"
                 );
             }
-            let ratio = contrast_of(exact(colors["bg"]), point);
+            let ratio = drawn(exact(colors["bg"]), point);
             assert!(
                 ratio >= MIN_CONTRAST,
                 "{theme}: --bg on the gradient at {step}/10 is {ratio:.2}:1"
@@ -2377,15 +3072,74 @@ fn text_keeps_its_contrast_on_every_surface() {
     }
     let hero = opacity(".glow") * strongest;
     let low = opacity(".aurora.low .glow") * strongest;
-    let side = opacity(".aurora.side .glow") * strongest;
-    assert!(
-        side < low && low < hero && hero < 1.0,
-        "{side} {low} {hero}"
-    );
+    // Since the second round of feedback a first screen is lit by less than
+    // half of a glow's color, and nothing else by more than 30%.
+    assert!(low < hero && hero < 0.5, "{low} {hero}");
+    assert!(low <= 0.3, "{low}");
+
+    // Where the glows are. A page has one aurora at full strength, behind
+    // its first screen, and a weaker one behind its closing lines. The 404
+    // page, which is one screen, has the weaker one alone. No numbered
+    // section holds one: there the page is the dark canvas, and its color
+    // comes from what stands on it. (On the home page the field of the
+    // first screen stays in the window while the demo passes; the demo
+    // holds no glow of its own.)
+    assert!(!css.contains(".aurora.side"), "no glow beside a section");
+    for page in &PAGES {
+        let file = page.file;
+        let elements = elements(file);
+        let first_section = elements
+            .iter()
+            .position(|element| element.name == "section" && element.has_class("section"));
+        let (mut strong, mut weak) = (0, 0);
+        for (at, aurora) in with_class(&elements, "aurora") {
+            let hidden = aurora.attribute("aria-hidden") == Some("true")
+                || inside(&elements, at, |parent| {
+                    parent.attribute("aria-hidden") == Some("true")
+                });
+            assert!(hidden, "{file}: an aurora is decoration");
+            let in_section = inside(&elements, at, |parent| {
+                parent.name == "section" && parent.has_class("section")
+            });
+            assert!(!in_section, "{file}: a glow behind a numbered section");
+            let glows = with_class(&elements, "glow")
+                .into_iter()
+                .filter(|(inner, _)| {
+                    inside(&elements, *inner, |parent| std::ptr::eq(parent, aurora))
+                })
+                .count();
+            if aurora.has_class("low") {
+                weak += 1;
+                assert_eq!(glows, 2, "{file}: a weaker aurora has two glows");
+                let closing = inside(&elements, at, |parent| {
+                    parent.has_class("closing") || parent.has_class("lost")
+                });
+                assert!(
+                    closing,
+                    "{file}: the weaker aurora is behind the last lines"
+                );
+            } else {
+                strong += 1;
+                assert_eq!(glows, 3, "{file}: an aurora has three glows");
+                assert!(
+                    first_section.is_none_or(|first| at < first),
+                    "{file}: the aurora is behind the first screen"
+                );
+            }
+        }
+        assert_eq!(strong, usize::from(page.url.is_some()), "{file}");
+        assert_eq!(weak, 1, "{file}");
+        let glows = with_class(&elements, "glow").len();
+        assert_eq!(
+            glows,
+            3 * strong + 2 * weak,
+            "{file}: no glow outside an aurora"
+        );
+    }
     let canvas = exact(colors["bg"]);
     let on_glow = |text: &str, accent: &str, strength: f64, under: Mixed| {
         let surface = mix(exact(colors[&deep(accent)]), strength, under);
-        contrast_of(exact(colors[text]), surface)
+        drawn(exact(colors[text]), surface)
     };
     let mut small_text_fails_somewhere = false;
     for accent in ACCENTS {
@@ -2398,15 +3152,13 @@ fn text_keeps_its_contrast_on_every_surface() {
                 "--{text} on the strongest --{accent}-deep glow is {ratio:.2}:1"
             );
         }
-        // Behind every other section they are weaker, so that the dimmest
+        // Behind the closing lines they are weaker, so that the dimmest
         // text color keeps AA on them too.
-        for (kind, strength) in [("low", low), ("side", side)] {
-            let ratio = on_glow("text-3", accent, strength, canvas);
-            assert!(
-                ratio >= MIN_CONTRAST,
-                "--text-3 on a {kind} --{accent}-deep glow is {ratio:.2}:1"
-            );
-        }
+        let ratio = on_glow("text-3", accent, low, canvas);
+        assert!(
+            ratio >= MIN_CONTRAST,
+            "--text-3 on a low --{accent}-deep glow is {ratio:.2}:1"
+        );
         small_text_fails_somewhere |= on_glow("text-3", accent, hero, canvas) < MIN_CONTRAST;
     }
     // Which is why site/DESIGN.md keeps the dimmest text color off the open
@@ -2414,9 +3166,11 @@ fn text_keeps_its_contrast_on_every_surface() {
     assert!(small_text_fails_somewhere);
 
     // The same colors light a corner of a card and the sheet of the menu.
-    // A light of at most 30% is weak enough for the dimmest text on the
-    // card's surface. Only the sheet is lit more strongly, and not more
-    // than a first screen; its text is checked below.
+    // A light of at most 28% is weak enough for the dimmest text on the
+    // card's surface as a page draws it, under the grain, and no light is
+    // stronger: since the second round of feedback the sheet of the menu
+    // is at that limit too. (At 30% the dimmest text on a lit card was
+    // 4.49:1 under the grain.) Its text is checked again below.
     let mut lights = 0;
     let mut sheet: f64 = 0.0;
     for rule in &rules {
@@ -2436,11 +3190,9 @@ fn text_keeps_its_contrast_on_every_surface() {
                 for (at, _) in value.match_indices(&mixed) {
                     lights += 1;
                     let strength = share(&value[at..], name);
-                    if strength > 0.3 {
-                        assert_eq!(rule.selector, "html.js .nav-links", "a light of {strength}");
-                        assert!(strength <= hero, "{}: a light of {strength}", rule.selector);
+                    assert!(strength <= 0.28, "{}: a light of {strength}", rule.selector);
+                    if rule.selector == "html.js .nav-links" {
                         sheet = sheet.max(strength);
-                        continue;
                     }
                     for accent in ACCENTS {
                         for surface in ["bg", "bg-1"] {
@@ -2469,7 +3221,7 @@ fn text_keeps_its_contrast_on_every_surface() {
     // numbers the second, which keep AA on its light. The link of the page
     // that is shown has the page's second lead color: it is display type,
     // for which AA asks 3:1.
-    assert!(sheet > 0.3, "the sheet of the menu is lit");
+    assert!(sheet > 0.2, "the sheet of the menu is lit");
     for accent in ACCENTS {
         for text in ["text", "text-2"] {
             let ratio = on_glow(text, accent, sheet, canvas);
@@ -2506,7 +3258,7 @@ fn text_keeps_its_contrast_on_every_surface() {
     for (theme, values) in THEMES {
         for glow in [values[3], values[4]] {
             let surface = mix(exact(colors[glow]), sheet, canvas);
-            let ratio = contrast_of(exact(colors[values[1]]), surface);
+            let ratio = drawn(exact(colors[values[1]]), surface);
             assert!(
                 ratio >= 3.0,
                 "{theme}: the link of the shown page on the sheet is {ratio:.2}:1"
@@ -2565,10 +3317,14 @@ fn text_keeps_its_contrast_on_every_surface() {
         }
     }
     // And how strong the glows are, as this test measured them.
-    for (kind, strength) in [("hero", hero), ("low", low), ("side", side)] {
+    for (kind, strength) in [("hero", hero), ("low", low)] {
         let row = format!("| {kind} | {strength:.3} |");
         assert!(design.contains(&row), "site/DESIGN.md has {row}");
     }
+    assert!(
+        !design.contains("| side |"),
+        "site/DESIGN.md has no third kind"
+    );
 }
 
 #[test]
@@ -2774,8 +3530,15 @@ fn motion_changes_only_transform_and_opacity_and_stops_when_asked() {
         .iter()
         .filter(|rule| rule.within == ["@media (prefers-reduced-motion: reduce)"])
         .collect();
-    assert_eq!(reduced.len(), 1, "one rule for reduced motion");
+    // With nothing left that moves, the box that pauses motion has nothing
+    // to do, and is the one other thing this setting changes.
+    assert_eq!(reduced.len(), 2, "two rules for reduced motion");
     assert_eq!(reduced[0].selector, "*, *::before, *::after");
+    assert_eq!(reduced[1].selector, ".footer-motion");
+    assert_eq!(
+        reduced[1].declarations,
+        [("display".to_owned(), "none".to_owned())]
+    );
     for (property, value) in [
         ("animation", "none !important"),
         ("transition", "none !important"),
@@ -2925,11 +3688,56 @@ fn motion_changes_only_transform_and_opacity_and_stops_when_asked() {
     // The second script does the same at once when its setup fails, and the
     // home page's script when a library is missing or its setup fails.
     assert!(main.contains(
-        "root.classList.remove('js', 'motion', 'live', 'demo-on', 'intro-on', 'menu-open', 'walk-on');"
+        "root.classList.remove('js', 'motion', 'live', 'demo-on', 'intro-on', 'menu-open');"
     ));
     assert!(main.contains("rescue();\n    throw error;"));
     assert!(home.contains("root.classList.remove('demo-on', 'staged');"));
     assert!(home.contains("rescue();\n    throw error;"));
+    // The intro of the home page never keeps a visitor from reading. It
+    // covers the page for less than a second and a half, and takes no click
+    // while it does; no delay that it puts on the first screen is longer;
+    // and it ends at once when the visitor presses a key, clicks, taps or
+    // scrolls. That it plays once in a browser is the flag in local
+    // storage, which another test pins.
+    let milliseconds = |value: &str| -> Vec<u32> {
+        value
+            .split(' ')
+            .filter_map(|part| part.strip_suffix("ms")?.parse().ok())
+            .collect()
+    };
+    let intro = rules
+        .iter()
+        .find(|rule| rule.selector == "html.intro-on .intro")
+        .expect("the intro has a rule");
+    assert_eq!(declared(intro, "pointer-events"), "none");
+    let cover = milliseconds(declared(intro, "animation"));
+    assert_eq!(cover.len(), 2, "the intro leaves after a delay");
+    assert!(
+        cover.iter().sum::<u32>() <= 1500,
+        "the intro takes {cover:?}"
+    );
+    let mut waiting = 0;
+    for rule in &rules {
+        if !rule.selector.starts_with("html.intro-on ") {
+            continue;
+        }
+        if let Some(delay) = rule.get("animation-delay") {
+            waiting += 1;
+            assert_eq!(milliseconds(delay).len(), 1, "{}: {delay}", rule.selector);
+            assert!(milliseconds(delay)[0] <= 1500, "{}: {delay}", rule.selector);
+        }
+    }
+    assert!(waiting >= 3, "the first screen waits for the intro");
+    assert!(boot.contains(
+        "['keydown', 'pointerdown', 'wheel', 'touchstart', 'scroll'].forEach(function (name) {"
+    ));
+    assert!(boot.contains("root.classList.remove('intro-on');"));
+    assert!(boot.contains("{ once: true, passive: true, capture: true }"));
+    assert_eq!(
+        milliseconds("intro-out 450ms var(--ease-in-out) 700ms both"),
+        [450, 700]
+    );
+
     // A rule that hides something at the start names one of those classes.
     for rule in &rules {
         let hides = rule.get("opacity") == Some("0") || rule.get("visibility") == Some("hidden");
@@ -2947,13 +3755,458 @@ fn motion_changes_only_transform_and_opacity_and_stops_when_asked() {
 }
 
 #[test]
+fn what_moves_by_itself_can_be_paused() {
+    let css = stylesheet();
+    let rules = rules(&css);
+
+    // Every page has one box, in its footer, and it is the only form
+    // control of the site: a plain checkbox inside its label. So it has a
+    // name, a state and a key of its own, also where no script runs.
+    for page in &PAGES {
+        let file = page.file;
+        let elements = elements(file);
+        let of = |name: &str| -> Vec<usize> {
+            elements
+                .iter()
+                .enumerate()
+                .filter(|(_, element)| element.name == name)
+                .map(|(at, _)| at)
+                .collect()
+        };
+        let (boxes, labels) = (of("input"), of("label"));
+        assert_eq!(boxes.len(), 1, "{file}: one box");
+        assert_eq!(labels.len(), 1, "{file}: one label");
+        let input = &elements[boxes[0]];
+        let label = &elements[labels[0]];
+        let attributes: Vec<(&str, &str)> = input
+            .attributes
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str()))
+            .collect();
+        assert_eq!(
+            attributes,
+            [("class", "pause-box"), ("type", "checkbox")],
+            "{file}: a checkbox, unchecked, that sends nothing anywhere"
+        );
+        assert_eq!(input.parent, Some(labels[0]), "{file}: the box is labelled");
+        assert_eq!(label.attribute("class"), Some("pause"), "{file}");
+        assert_eq!(flat(&label.text), PAUSE_NAME, "{file}");
+        assert!(
+            inside(&elements, boxes[0], |parent| parent.name == "footer"),
+            "{file}: the box is in the footer"
+        );
+        // The box that is drawn comes right after the real one, which the
+        // rules for a checked and for a focused box rely on. It is a
+        // drawing, so nothing reads it out.
+        let mark = &elements[boxes[0] + 1];
+        assert!(mark.has_class("pause-mark"), "{file}");
+        assert_eq!(mark.parent, input.parent, "{file}");
+        assert_eq!(mark.attribute("aria-hidden"), Some("true"), "{file}");
+        // The paragraph around them is what a visitor who asked the system
+        // for reduced motion does not get: nothing is left to pause. Its
+        // class is its own, and not the one a script sets on the root.
+        let line = &elements[label.parent.expect("a paragraph")];
+        assert_eq!(line.name, "p", "{file}");
+        assert_eq!(line.attribute("class"), Some("footer-motion"), "{file}");
+    }
+    assert!(SCRIPT_CLASSES.contains(&"motion"));
+
+    // The real box is see-through over the drawn one and stays where the
+    // keyboard and assistive technology find it. Checked and focused are
+    // both drawn on the mark.
+    let real: Vec<&Rule> = rules
+        .iter()
+        .filter(|rule| rule.selector == ".pause-box")
+        .collect();
+    assert_eq!(real.len(), 1);
+    assert_eq!(declared(real[0], "opacity"), "0");
+    for hides in ["display", "visibility", "clip-path", "pointer-events"] {
+        assert!(real[0].get(hides).is_none(), ".pause-box: {hides}");
+    }
+    assert_eq!(
+        value_of(&rules, ".pause-box:checked + .pause-mark", "background"),
+        "var(--lead-b)"
+    );
+    assert_eq!(
+        value_of(&rules, ".pause-box:focus-visible + .pause-mark", "outline"),
+        "2px solid var(--lead-b)"
+    );
+    assert_eq!(value_of(&rules, ".pause", "min-height"), "2.25rem");
+
+    // Every loop of the stylesheet reads one property, and nothing else
+    // does. The property says `running` until the box is checked: with
+    // scripts through a class on the root, which is how the choice holds on
+    // the next page, and without them through the box itself. The two are
+    // rules of their own, so that a browser that cannot read the second
+    // still reads the first.
+    let mut loops = 0;
+    for rule in &rules {
+        let endless = rule
+            .declarations
+            .iter()
+            .any(|(property, value)| property == "animation" && value.contains("infinite"));
+        assert_eq!(
+            rule.get("animation-play-state"),
+            endless.then_some("var(--loops)"),
+            "{}: a loop can be paused, and only a loop reads --loops",
+            rule.selector
+        );
+        loops += usize::from(endless);
+    }
+    assert_eq!(loops, 12, "the loops of the stylesheet");
+    assert_eq!(css.matches("var(--loops)").count(), loops);
+    assert!(
+        !css.contains("animation-iteration-count"),
+        "a loop is written in the shorthand, where this test finds it"
+    );
+    for (selector, state) in [
+        ("html", "running"),
+        ("html.still", "paused"),
+        ("html:has(.pause-box:checked)", "paused"),
+    ] {
+        assert_eq!(value_of(&rules, selector, "--loops"), state, "{selector}");
+    }
+
+    // With scripts the box sets the class, says so to the scripts that move
+    // things themselves, and keeps the choice for the visit. What is read
+    // back counts only if it is one of the two digits.
+    let main = script("main.js");
+    for line in [
+        "var box = one('.pause-box');",
+        "kept = window.sessionStorage.getItem('briven:still');",
+        "box.checked = on;",
+        "root.classList.toggle('still', on);",
+        "document.dispatchEvent(new CustomEvent('briven:still'));",
+        "set(kept === '1' || (kept !== '0' && box.checked));",
+        "box.addEventListener('change', function () {",
+        "window.sessionStorage.setItem('briven:still', box.checked ? '1' : '0');",
+    ] {
+        assert!(main.contains(line), "main.js has: {line}");
+    }
+    // The ticker of the home page does not advance while the class is set.
+    let home = script("home.js");
+    for line in [
+        "var still = root.classList.contains('still');",
+        "document.addEventListener('briven:still', function () {",
+        "still = root.classList.contains('still');",
+        "if (!inView || !width || still) {",
+    ] {
+        assert!(home.contains(line), "home.js has: {line}");
+    }
+    // The field asks for no further frame, and draws one frame as it stands
+    // when the demo changes its mode, as it does for reduced motion.
+    let scene = script("scene.js");
+    for line in [
+        "document.addEventListener('briven:still', say);",
+        "still = said.still;",
+        "if (!running || still) {",
+        "if (reduce || still) {",
+    ] {
+        assert!(scene.contains(line), "scene.js has: {line}");
+    }
+    // Those are all the scripts that say the name, each of them spelled so.
+    for name in OWN_SCRIPTS {
+        let source = script(name);
+        assert_eq!(
+            source.contains("briven:still"),
+            name != "boot.js",
+            "{name}: hears the box"
+        );
+    }
+}
+
+#[test]
+fn a_control_says_what_it_is_and_what_it_did() {
+    let css = stylesheet();
+    let rules = rules(&css);
+    let main = script("main.js");
+    let home = script("home.js");
+    let within = |selector: &str, media: &[&str], property: &str| -> Option<String> {
+        let found: Vec<&Rule> = rules
+            .iter()
+            .filter(|rule| rule.selector == selector && rule.within == media)
+            .filter(|rule| rule.get(property).is_some())
+            .collect();
+        assert!(
+            found.len() <= 1,
+            "{selector} in {media:?}: {property} twice"
+        );
+        found
+            .first()
+            .map(|rule| declared(rule, property).to_owned())
+    };
+
+    // The menu button shows one of two words and is named by the one it
+    // shows: the page hides the second from assistive technology, and the
+    // script turns the two around when the sheet opens.
+    for page in &PAGES {
+        let file = page.file;
+        let elements = elements(file);
+        let button = with_class(&elements, "menu-toggle")[0].0;
+        let words: Vec<(String, Option<&str>)> = with_class(&elements, "menu-label")
+            .into_iter()
+            .map(|(at, word)| {
+                assert_eq!(elements[at].parent, Some(button), "{file}");
+                (flat(&word.text), word.attribute("aria-hidden"))
+            })
+            .collect();
+        assert_eq!(
+            words,
+            [
+                ("Menu".to_owned(), None),
+                ("Close".to_owned(), Some("true"))
+            ],
+            "{file}"
+        );
+        assert!(elements[button].attribute("aria-label").is_none(), "{file}");
+    }
+    for line in [
+        "var words = all('.menu-label', toggle);",
+        "words[0].setAttribute('aria-hidden', String(open));",
+        "words[1].setAttribute('aria-hidden', String(!open));",
+    ] {
+        assert!(main.contains(line), "main.js has: {line}");
+    }
+
+    // The scroll cue fades as the page moves. Faded out, it is also out of
+    // the keyboard's way: GSAP's `autoAlpha` hides what it brings to zero.
+    assert!(home.contains(
+        "gsap.to(element, { autoAlpha: 0, ease: 'none', \
+         scrollTrigger: { start: 0, end: 240, scrub: true } });"
+    ));
+    assert_eq!(home.matches("one('.scroll-cue')").count(), 1);
+
+    // A copy that the browser refuses is said too, in the words the page
+    // has for it: for a block, which is then left selected for the
+    // keyboard, and for the address of a section. No script holds those
+    // words, and none falls back on a command that browsers are dropping.
+    for page in &PAGES {
+        let file = page.file;
+        let elements = elements(file);
+        for (_, place) in with_class(&elements, "copy-status") {
+            for (key, said) in [
+                (
+                    "data-failed",
+                    "Not copied. The text is selected instead: copy it with the keyboard.",
+                ),
+                (
+                    "data-failed-link",
+                    "Not copied. The address is in the address bar.",
+                ),
+            ] {
+                assert_eq!(place.attribute(key), Some(said), "{file}: {key}");
+            }
+        }
+    }
+    for line in [
+        "if (navigator.clipboard && navigator.clipboard.writeText) {",
+        "return Promise.reject(new Error('no clipboard'));",
+        "var file = code && code.closest('details');",
+        "range.selectNodeContents(code);",
+        "file.addEventListener('toggle', pick, { once: true });",
+        "say(status.getAttribute(code ? 'data-failed' : 'data-failed-link'), 6000);",
+    ] {
+        assert!(main.contains(line), "main.js has: {line}");
+    }
+    let own = own_scripts();
+    for gone in ["execCommand", "Not copied"] {
+        assert!(!own.contains(gone), "a script of the site has `{gone}`");
+    }
+    // One line says every copy, and one timer empties it, so that an
+    // earlier copy cannot empty what a later one said.
+    assert_eq!(main.matches("status.textContent = ").count(), 2);
+    assert!(main.contains("window.clearTimeout(clearing);"));
+
+    // A link to a section lands its label just below what stays at the top
+    // of the window: one bar, and on a long page in a narrow window two. In
+    // a window too low for two the second bar does not follow the page.
+    assert_eq!(
+        within(".section[id]", &[], "scroll-margin-top").as_deref(),
+        Some("calc(1rem - var(--section))")
+    );
+    assert_eq!(
+        within("html", &[], "scroll-padding-top").as_deref(),
+        Some("5rem")
+    );
+    let narrow = "@media (max-width: 79.99em)";
+    let low = "@media (max-width: 79.99em) and (max-height: 30em)";
+    assert_eq!(
+        within("html.js.long", &[narrow], "scroll-padding-top").as_deref(),
+        Some("7.5rem")
+    );
+    assert_eq!(
+        within("html.js.long", &[low], "scroll-padding-top").as_deref(),
+        Some("5rem")
+    );
+    assert_eq!(
+        within(".toc-drop", &[low], "position").as_deref(),
+        Some("static")
+    );
+    assert_eq!(css.matches("scroll-padding-top").count(), 3);
+    assert_eq!(css.matches("scroll-margin-top").count(), 1);
+
+    // The list that opens: taking a link closes it and hands the focus to
+    // the section, so the keyboard goes on from what was asked for; Escape
+    // closes it and hands the focus back to its bar. Neither moves the
+    // page. The section shows no ring: it was not asked for by itself.
+    for line in [
+        "target.tabIndex = -1;",
+        "target.focus({ preventScroll: true });",
+        "if (event.key === 'Escape' && drop.open) {",
+        "one('summary', drop).focus({ preventScroll: true });",
+    ] {
+        assert!(main.contains(line), "main.js has: {line}");
+    }
+    assert_eq!(
+        within(".section:focus", &[], "outline").as_deref(),
+        Some("none")
+    );
+    // The section being read is found from where a link lands one, which
+    // the script reads from the page and does not repeat as a number.
+    assert!(main.contains("window.getComputedStyle(root).scrollPaddingTop"));
+    assert!(main.contains("link.setAttribute('aria-current', 'location');"));
+    assert!(main.contains("link.removeAttribute('aria-current');"));
+
+    // The six limits stand in one row only where each has room for its
+    // unit next to the rail: before that, in two rows of three.
+    let columns = |media: &[&str]| within(".stats.six", media, "grid-template-columns");
+    assert_eq!(
+        columns(&["@media (min-width: 110em)"]).as_deref(),
+        Some("repeat(6, minmax(0, 1fr))")
+    );
+    let six = rules
+        .iter()
+        .filter(|rule| {
+            rule.get("grid-template-columns")
+                .is_some_and(|columns| columns.starts_with("repeat(6,"))
+        })
+        .count();
+    assert_eq!(six, 1, "six columns in one place");
+    assert_eq!(
+        within(
+            ".stats",
+            &["@media (min-width: 48em)"],
+            "grid-template-columns"
+        )
+        .as_deref(),
+        Some("repeat(3, minmax(0, 1fr))")
+    );
+
+    // A visitor whose system forces its own colors loses every background
+    // of the page. What a background alone showed is drawn again in the
+    // system's colors: the page the visitor is on, the tab that is picked,
+    // the thumb of the switch, the plus of a question, the check of the
+    // box. Text that was a gradient is plain text, and the field, which is
+    // light on a canvas, is not drawn.
+    let forced: Vec<&Rule> = rules
+        .iter()
+        .filter(|rule| rule.within == ["@media (forced-colors: active)"])
+        .collect();
+    let selectors: Vec<&str> = forced.iter().map(|rule| rule.selector.as_str()).collect();
+    assert_eq!(
+        selectors,
+        [
+            ".grad, .wordmark, .lock-num, .step-num, .stat-number, .stat-number .count",
+            ".tab[aria-selected=\"true\"], .nav-links a[aria-current=\"page\"]",
+            ".tab[aria-selected=\"true\"]::before, .nav-links a[aria-current=\"page\"]::after",
+            ".switch-thumb",
+            ".toc-list a[aria-current]",
+            ".faq-item summary::after",
+            ".faq-item[open] summary::after",
+            ".pause-box:checked + .pause-mark",
+            ".pause-box:checked + .pause-mark::after",
+            ".field-canvas",
+        ]
+    );
+    // In those rules a color is one of the system's, by its name.
+    const SYSTEM: [&str; 4] = ["ButtonText", "CanvasText", "Highlight", "HighlightText"];
+    let mut named = BTreeSet::new();
+    for rule in &forced {
+        for (property, value) in &rule.declarations {
+            assert!(!value.contains("var(--"), "{}: {property}", rule.selector);
+            for word in value.split(|c: char| !c.is_ascii_alphabetic()) {
+                if SYSTEM.contains(&word) {
+                    named.insert(word);
+                }
+            }
+        }
+    }
+    assert_eq!(named, SYSTEM.into());
+    assert_eq!(css.matches("forced-colors").count(), 1);
+}
+
+#[test]
+fn the_words_of_two_elements_do_not_touch() {
+    // Two elements that stand side by side, or one under the other, are
+    // laid out with room between them. Read aloud, copied or found by a
+    // search they are text, and there "In CI" and "Fail the job" are one
+    // word unless the page has a space between them. So wherever a tag
+    // stands between two letters or digits, white space stands there too.
+    // Code is exempt: its colored parts touch because the code does. So is
+    // the one word that the intro splits into its letters.
+    let mut joints = 0;
+    for page in &PAGES {
+        let file = page.file;
+        // The open elements: the name of each, and whether what it holds
+        // is exempt.
+        let mut stack: Vec<(String, bool)> = Vec::new();
+        // The last character of the text so far, and whether a tag has
+        // come since. Nothing before the body counts, and code starts anew.
+        let mut last: Option<char> = None;
+        let mut tag_since = false;
+        for piece in pieces(file) {
+            match piece {
+                Piece::Open { name, attributes } => {
+                    let letters = attributes
+                        .get("class")
+                        .is_some_and(|class| class.split(' ').any(|each| each == "intro-word"));
+                    let exempt = letters || matches!(name.as_str(), "pre" | "code" | "svg");
+                    if !VOID.contains(&name.as_str()) {
+                        stack.push((name, exempt));
+                    }
+                    tag_since = true;
+                }
+                Piece::Close(_) => {
+                    stack.pop();
+                    tag_since = true;
+                }
+                Piece::Text(text) => {
+                    let read = stack.iter().any(|(name, _)| name == "body");
+                    let exempt = stack.iter().any(|(_, exempt)| *exempt);
+                    if !read || exempt {
+                        last = None;
+                        tag_since = false;
+                        continue;
+                    }
+                    let first = text.chars().next().expect("text is not empty");
+                    if tag_since {
+                        joints += 1;
+                        let touch = last.is_some_and(|before| before.is_ascii_alphanumeric())
+                            && first.is_ascii_alphanumeric();
+                        let shown: String = text.chars().take(24).collect();
+                        assert!(
+                            !touch,
+                            "{file}: no space between two elements, before `{shown}`"
+                        );
+                    }
+                    last = text.chars().next_back();
+                    tag_since = false;
+                }
+            }
+        }
+    }
+    assert!(joints > 1000, "the pages have joints to check: {joints}");
+}
+
+#[test]
 fn the_pointer_is_the_systems_own() {
     let css = stylesheet();
     let rules = rules(&css);
 
     // The stylesheet names one pointer, the hand, on what can be pressed:
-    // links, buttons and the two words beside the demo's switch. Everything
-    // else has the pointer the visitor's system gives it.
+    // links, buttons, the line that opens a question or a file, and the two
+    // words beside the demo's switch. Everything else has the pointer the
+    // visitor's system gives it.
     let pointers: Vec<(&str, &str)> = rules
         .iter()
         .filter_map(|rule| Some((rule.selector.as_str(), rule.get("cursor")?)))
@@ -2963,6 +4216,7 @@ fn the_pointer_is_the_systems_own() {
         [
             ("a", "pointer"),
             ("button", "pointer"),
+            ("summary", "pointer"),
             (".mode-side", "pointer")
         ]
     );
@@ -3084,15 +4338,20 @@ fn the_pages_the_stylesheet_and_the_scripts_use_the_same_names() {
 
     // An attribute that a page writes for a script or for the stylesheet is
     // one that a script or the stylesheet reads: in a selector, or as the
-    // text it writes before a line. Three are read by these tests alone:
-    // they say which lines of which file a block of code shows, and which
-    // step of the example contract a response card of the demo shows.
+    // text it writes before a line. Five are read by these tests alone:
+    // they say which lines of which file a block of code shows, that a
+    // block holds a file whole, that a block was written for the page and
+    // what it is, and which step of the example contract a response card of
+    // the demo shows.
     for name in &data {
         let read = css.contains(&format!("[{name}"))
             || css.contains(&format!("attr({name})"))
             || has_word(&own, name)
             || (name == "data-lenis-prevent" && lenis.contains(name.as_str()))
-            || matches!(name.as_str(), "data-file" | "data-lines" | "data-step");
+            || matches!(
+                name.as_str(),
+                "data-file" | "data-lines" | "data-step" | "data-whole" | "data-written"
+            );
         assert!(read, "nothing reads `{name}`");
     }
     // Every way of coming in that a page asks for is one the stylesheet has.
@@ -3337,6 +4596,188 @@ fn the_pages_show_commands_and_output_as_the_repository_has_them() {
     let page = visible(HOME);
     let readme = text("README.md");
 
+    // Nothing of a command or of a file is cut off, in a window of any
+    // width. A line that is longer than its window goes on in the next row,
+    // and a word that is longer than a row breaks where the row ends: the
+    // block says so, and the code inside it takes the block's word and has
+    // none of its own. (It had: the address in `git clone` ran out of its
+    // window on a narrow phone and was cut off there.)
+    let css = stylesheet();
+    let rules = rules(&css);
+    assert_eq!(value_of(&rules, ".window pre", "white-space"), "pre-wrap");
+    assert_eq!(value_of(&rules, ".window pre", "overflow-wrap"), "anywhere");
+    assert_eq!(value_of(&rules, "pre code", "overflow-wrap"), "inherit");
+    // A line that wraps goes on two columns in from its own first
+    // character, and never left of it: each line is a box as wide as its
+    // block, pushed in by its indentation and two columns, with its first
+    // row pulled back by as much. A numbered line leaves room for its
+    // number as well. (They did not: a wrapped row of a command started at
+    // the left edge, where it read as a command of its own.)
+    assert_eq!(value_of(&rules, ".l, .r", "display"), "inline-block");
+    assert_eq!(value_of(&rules, ".l, .r", "width"), "100%");
+    assert_eq!(value_of(&rules, ".l, .r", "--hang"), "0ch");
+    assert_eq!(value_of(&rules, ".l, .r", "--in"), "var(--hang)");
+    assert_eq!(
+        value_of(&rules, ".l, .r", "padding-left"),
+        "calc(var(--in) + 2ch)"
+    );
+    assert_eq!(
+        value_of(&rules, ".l, .r", "text-indent"),
+        "calc(-2ch - var(--in))"
+    );
+    assert_eq!(
+        value_of(&rules, ".l", "padding-left"),
+        "calc(3.5em + var(--in) + 2ch)"
+    );
+    // On a narrow screen a row keeps at most six columns of its
+    // indentation, so that a deep line still has room, and keeps the two.
+    let narrow: Vec<&Rule> = rules
+        .iter()
+        .filter(|rule| rule.within == ["@media (max-width: 39.99em)"])
+        .filter(|rule| rule.selector == ".l, .r" || rule.selector == ".l")
+        .collect();
+    assert_eq!(narrow.len(), 2, "the rules for rows on a narrow screen");
+    assert_eq!(declared(narrow[0], "--in"), "min(var(--hang), 6ch)");
+    assert_eq!(
+        declared(narrow[1], "padding-left"),
+        "calc(3em + var(--in) + 2ch)"
+    );
+    for rule in &rules {
+        let row = rule
+            .selector
+            .split(", ")
+            .any(|part| part == ".l" || part == ".r");
+        if row {
+            for property in ["text-indent", "padding-left"] {
+                if let Some(value) = rule.get(property) {
+                    assert!(
+                        value.contains("var(--in)"),
+                        "{}: {property}: {value} forgets the indentation",
+                        rule.selector
+                    );
+                }
+            }
+        }
+    }
+    // A piece of a line goes to the next row whole and starts where that
+    // row starts: an option with its value, a name with hyphens, a path.
+    // Only one that is longer than a row breaks inside. (`--profile
+    // minimal --` ended a row, and `component` began the next.)
+    assert_eq!(value_of(&rules, ".u", "display"), "inline-block");
+    assert_eq!(value_of(&rules, ".u", "max-width"), "100%");
+    assert_eq!(value_of(&rules, ".u", "text-indent"), "0");
+    for rule in &rules {
+        let block = rule
+            .selector
+            .split(", ")
+            .any(|part| part == "pre" || part.ends_with(" pre") || part.contains("pre "));
+        // One block is a drawing and not text to read: the cards in the
+        // first screen of the contracts page, which a screen reader does
+        // not get. The page shows the same files, whole, further down.
+        if !block || rule.selector == ".o-card pre" {
+            continue;
+        }
+        for (property, value) in &rule.declarations {
+            let cuts = match property.as_str() {
+                "overflow-wrap" => value == "normal",
+                "white-space" => value != "pre-wrap",
+                "word-break" => value == "keep-all",
+                "overflow" | "overflow-x" | "text-overflow" => true,
+                _ => false,
+            };
+            assert!(
+                !cuts,
+                "{}: {property}: {value} cuts a block off",
+                rule.selector
+            );
+        }
+    }
+    let mut drawn_cards = 0;
+    for page in &PAGES {
+        let elements = elements(page.file);
+        for (at, _) in with_class(&elements, "o-card") {
+            drawn_cards += 1;
+            let hidden = inside(&elements, at, |parent| {
+                parent.has_class("object") && parent.attribute("aria-hidden") == Some("true")
+            });
+            assert!(hidden, "{}: a drawn card is not text to read", page.file);
+        }
+    }
+    assert_eq!(drawn_cards, 3, "the cards of one first screen");
+    // A window's title breaks between words, and where its longest word
+    // does not fit beside a button, the button goes under it, at the right.
+    assert_eq!(value_of(&rules, ".window-bar", "flex-wrap"), "wrap");
+    assert_eq!(value_of(&rules, ".window-title", "flex"), "1 1 0");
+    assert_eq!(value_of(&rules, ".window-title", "max-width"), "100%");
+    assert_eq!(
+        value_of(&rules, ".window-title", "overflow-wrap"),
+        "break-word"
+    );
+    // Only there: beside a link on a card the button stands where the text
+    // starts.
+    assert_eq!(value_of(&rules, ".window-bar .copy", "margin-left"), "auto");
+    for rule in &rules {
+        if rule.selector != ".window-bar .copy" {
+            let pushed = rule.get("margin-left") == Some("auto")
+                && rule
+                    .selector
+                    .split(", ")
+                    .any(|part| part.ends_with(".copy"));
+            assert!(!pushed, "{}: pushes a copy button aside", rule.selector);
+        }
+    }
+    // The name of a file on a window is written as the file is, which
+    // capitals would not do, and breaks between its folder and its name.
+    assert_eq!(value_of(&rules, ".path", "text-transform"), "none");
+    assert_eq!(value_of(&rules, ".path", "letter-spacing"), "0");
+    let mut paths = 0;
+    for page in &PAGES {
+        let elements = elements(page.file);
+        for (at, title) in with_class(&elements, "window-title") {
+            let text = flat(&title.text);
+            let names_a_file = [".json", ".yml"].iter().any(|end| {
+                text.split([' ', ','])
+                    .next()
+                    .is_some_and(|word| word.ends_with(end))
+            });
+            assert_eq!(
+                title.has_class("path"),
+                names_a_file,
+                "{}: the window named {text}",
+                page.file
+            );
+            if !names_a_file {
+                continue;
+            }
+            paths += 1;
+            let pieces: Vec<String> = elements
+                .iter()
+                .enumerate()
+                .filter(|(inner, piece)| {
+                    piece.has_class("u")
+                        && inside(&elements, *inner, |parent| {
+                            std::ptr::eq(parent, &elements[at])
+                        })
+                })
+                .map(|(_, piece)| flat(&piece.text))
+                .collect();
+            assert_eq!(pieces.concat(), text, "{}: {text}, in pieces", page.file);
+            let folders = text.matches('/').count();
+            assert_eq!(pieces.len(), 1 + usize::from(folders > 0), "{text}");
+            if folders > 0 {
+                assert!(
+                    pieces[0].ends_with('/'),
+                    "{text}: the folder, then the name"
+                );
+                assert!(
+                    !pieces[1].contains('/'),
+                    "{text}: the folder, then the name"
+                );
+            }
+        }
+    }
+    assert!(paths >= 8, "windows that name a file: {paths}");
+
     // The result against Stripe's test mode, in the founder's words, as a
     // heading of its own under a section heading that says "test mode", with
     // who ran it and what it does not show.
@@ -3408,12 +4849,52 @@ fn the_pages_show_commands_and_output_as_the_repository_has_them() {
     }
     let mut shown = Vec::new();
     let mut extracts = BTreeMap::new();
+    let mut wholes: Vec<(&str, String)> = Vec::new();
+    // What a row says about how far its line is indented, and what it
+    // should say.
+    let hang_of = |line: &Element| -> Vec<String> {
+        line.attribute("class")
+            .unwrap_or("")
+            .split_whitespace()
+            .filter(|class| {
+                class.len() > 1
+                    && class.starts_with('h')
+                    && class[1..].bytes().all(|b| b.is_ascii_digit())
+            })
+            .map(str::to_owned)
+            .collect()
+    };
+    let hang_for = |line: &str| -> Vec<String> {
+        match line.len() - line.trim_start().len() {
+            0 => Vec::new(),
+            indent => vec![format!("h{indent}")],
+        }
+    };
+    let mut rows_checked = 0;
+    let mut options_checked = 0;
     for page in &PAGES {
         let file = page.file;
         let elements = elements(file);
         for (at, element) in elements.iter().enumerate() {
-            // The name on a window that shows a file is the file's.
-            if element.has_class("window-title") {
+            // The name on a window that shows a file is the file's. The one
+            // window with a contract that was written for the page has the
+            // name that the commands beside it use: the test of what a
+            // visitor copies checks that.
+            let window_of = |inner: usize| {
+                elements.iter().enumerate().position(|(outer, window)| {
+                    window.has_class("window")
+                        && inside(&elements, inner, |parent| {
+                            std::ptr::eq(parent, &elements[outer])
+                        })
+                })
+            };
+            let for_the_page = window_of(at).is_some_and(|window| {
+                elements.iter().enumerate().any(|(inner, block)| {
+                    block.attributes.contains_key("data-written")
+                        && window_of(inner) == Some(window)
+                })
+            });
+            if element.has_class("window-title") && !for_the_page {
                 let title = flat(&element.text);
                 if title.ends_with(".json") || title.ends_with(".yml") {
                     assert!(
@@ -3423,6 +4904,89 @@ fn the_pages_show_commands_and_output_as_the_repository_has_them() {
                 }
             }
             if element.name != "pre" || element.has_class("json") {
+                continue;
+            }
+            // Each line of a block is a row of its own, which says how far
+            // it is indented, so that a row it wraps into starts under its
+            // own first character: a numbered row (`l`) where the block
+            // shows lines of a file with their numbers, a plain one (`r`)
+            // everywhere else. Three kinds of block have no rows: a file
+            // that is held whole, which is text until a script colors it;
+            // the terminal of the demo, whose lines a script shows one by
+            // one; and a card that is part of a drawing.
+            let within = |class: &str| -> Vec<&Element> {
+                elements
+                    .iter()
+                    .enumerate()
+                    .filter(|(inner, line)| {
+                        line.has_class(class)
+                            && inside(&elements, *inner, |parent| std::ptr::eq(parent, element))
+                    })
+                    .map(|(_, line)| line)
+                    .collect()
+            };
+            let plain = within("r");
+            let without_rows = element.attributes.contains_key("data-whole")
+                || inside(&elements, at, |parent| {
+                    parent.has_class("run") || parent.has_class("object")
+                });
+            if without_rows || !within("l").is_empty() {
+                assert!(plain.is_empty(), "{file}: plain rows where there are none");
+                if without_rows {
+                    assert!(within("l").is_empty(), "{file}: numbered rows there");
+                    assert!(within("u").is_empty(), "{file}: pieces there");
+                }
+            } else {
+                let written: Vec<&str> = element
+                    .text
+                    .split('\n')
+                    .filter(|line| !line.is_empty())
+                    .collect();
+                assert_eq!(plain.len(), written.len(), "{file}: a row for each line");
+                for (row, line) in plain.iter().zip(written) {
+                    assert_eq!(row.text, line, "{file}: a row holds its line");
+                    assert_eq!(hang_of(row), hang_for(line), "{file}: {line}");
+                    rows_checked += 1;
+                }
+                // An option in a command is never broken after its dashes:
+                // it is a piece that goes to the next row whole, with the
+                // value after it if it has one.
+                for (inner, option) in elements.iter().enumerate() {
+                    if option.has_class("f")
+                        && inside(&elements, inner, |parent| std::ptr::eq(parent, element))
+                    {
+                        assert!(
+                            inside(&elements, inner, |parent| parent.has_class("u")),
+                            "{file}: the option {} can break",
+                            option.text
+                        );
+                        options_checked += 1;
+                    }
+                }
+            }
+            // A block that was written for the page is in no document. It
+            // says so, and the test of what a visitor copies runs it.
+            if element.attributes.contains_key("data-written") {
+                assert!(
+                    element.attribute("data-file").is_none(),
+                    "{file}: written for the page, and a file"
+                );
+                continue;
+            }
+            // A block that holds a file whole holds all of it, byte for
+            // byte, but for the line end after its last line.
+            if element.attributes.contains_key("data-whole") {
+                let source = element.attribute("data-file").expect("which file");
+                assert!(
+                    element.attribute("data-lines").is_none(),
+                    "{file}: a whole file, and lines of it"
+                );
+                assert_eq!(
+                    element.text,
+                    text(source).trim_end_matches('\n'),
+                    "{file}: {source}, whole"
+                );
+                wholes.push((file, source.to_owned()));
                 continue;
             }
             let lines: Vec<&str> = element.text.split('\n').collect();
@@ -3503,31 +5067,21 @@ fn the_pages_show_commands_and_output_as_the_repository_has_them() {
                     Some((first + offset).to_string().as_str())
                 );
                 assert_eq!(line.text, expected[offset], "{file}: {source}");
-                let indent = line.text.len() - line.text.trim_start().len();
-                let hang: Vec<&str> = line
-                    .attribute("class")
-                    .unwrap_or("")
-                    .split_whitespace()
-                    .filter(|class| {
-                        class.len() > 1
-                            && class.starts_with('h')
-                            && class[1..].bytes().all(|b| b.is_ascii_digit())
-                    })
-                    .collect();
-                let expected_hang = if indent == 0 {
-                    Vec::new()
-                } else {
-                    vec![format!("h{indent}")]
-                };
                 assert_eq!(
-                    hang,
-                    expected_hang,
+                    hang_of(line),
+                    hang_for(&line.text),
                     "{file}: {source}, line {}",
                     first + offset
                 );
             }
         }
     }
+    // The pages show code in rows, and commands with options.
+    assert!(rows_checked >= 140, "rows that were read: {rows_checked}");
+    assert!(
+        options_checked >= 30,
+        "options that were read: {options_checked}"
+    );
     // A terminal that is drawn outside a block of code, as the one the demo
     // types into and the two of the quickstart's first screen, holds lines
     // of the same documents: after a prompt a command, with or without the
@@ -3553,6 +5107,33 @@ fn the_pages_show_commands_and_output_as_the_repository_has_them() {
         }
     }
     assert!(drawn >= 7, "the pages have terminals to check");
+
+    // The contracts page holds every contract of the two packs whole: seven
+    // as a file to open, and the one that it explains line by line as all
+    // of that file's lines, which the loop above compared with the file.
+    let mut packed = BTreeSet::new();
+    for pack in ["stripe-test", "github-api"] {
+        for name in contracts(&root().join("contracts").join(pack)) {
+            packed.insert(format!("contracts/{pack}/{name}"));
+        }
+    }
+    let annotated = "contracts/stripe-test/payment-intent-idempotency.contract.json";
+    let held: BTreeSet<String> = wholes.iter().map(|(_, source)| source.clone()).collect();
+    assert_eq!(held.len(), wholes.len(), "no file is held twice");
+    for (file, source) in &wholes {
+        assert_eq!(*file, "contracts/index.html", "{source} is held whole");
+    }
+    assert!(
+        packed.remove(annotated),
+        "the pack has the explained contract"
+    );
+    assert_eq!(held, packed);
+    let all_lines = format!("1-{}", text(annotated).lines().count());
+    let explained = elements("contracts/index.html").iter().any(|element| {
+        element.attribute("data-file") == Some(annotated)
+            && element.attribute("data-lines") == Some(all_lines.as_str())
+    });
+    assert!(explained, "{annotated} is shown from line {all_lines}");
 
     // The pages that explain contracts show the contracts themselves.
     assert_eq!(extracts.get(HOME), Some(&1));
@@ -3812,10 +5393,6 @@ fn the_demo_on_the_page_is_what_the_mock_and_briven_do() {
     // The terminal: what the page prints is what `briven` prints against
     // each mode, but for the measured time, and the exit code is the one the
     // page names.
-    let timeless = |line: &str| match line.split_once(" in ") {
-        Some((before, time)) if time.ends_with(" ms") => format!("{before} in N ms"),
-        _ => line.to_owned(),
-    };
     for (at, run) in with_class(&elements, "run") {
         let (mode, code) = match run.attribute("data-state") {
             Some("healthy") => (Mode::Healthy, 0),
@@ -3841,8 +5418,6 @@ fn the_demo_on_the_page_is_what_the_mock_and_briven_do() {
         let printed: Vec<String> = printed.lines().map(timeless).collect();
         assert_eq!(shown, printed, "the output for {mode:?}");
     }
-    assert_eq!(timeless("run: passed in 3 ms"), "run: passed in N ms");
-    assert_eq!(timeless("create: passed"), "create: passed");
 
     // The scene behind the demo is told which side the switch is on, and
     // nothing else: the event carries no text of the page.
@@ -3850,6 +5425,20 @@ fn the_demo_on_the_page_is_what_the_mock_and_briven_do() {
     let scene = script("scene.js");
     assert!(home.contains("new CustomEvent('briven:mode'"));
     assert!(scene.contains("addEventListener('briven:mode'"));
+
+    // Once the stage is seen, the command is typed and the answers follow
+    // by themselves, in a wide window as in a narrow one: where the stage is
+    // pinned the scroll moves the story on, and it does not hold the cards
+    // and the terminal empty until the visitor has scrolled far enough.
+    assert!(
+        home.contains("send();\n        print(false);\n        gsap.delayedCall(0.8, respond);")
+    );
+    assert_eq!(
+        home.matches("PINNED").count(),
+        2,
+        "its definition and the pin"
+    );
+    assert_eq!(home.matches("respond(false);").count(), 2);
 }
 
 /// The rows of a pack README's table of what breaks which contract: the
@@ -3979,14 +5568,16 @@ fn every_number_on_the_pages_is_one_the_repository_has() {
     assert!(readme.contains(
         "- HTTPS on port 443 to that one host, with certificate verification always on."
     ));
+    // A number and its unit are two words, as the README writes them, so
+    // that they are also two words when read aloud or copied.
     assert_eq!(
         pairs(&stats("security/index.html")),
         expect(&[
-            ("5s", "at most, for one request"),
-            ("30s", "at most, for one run"),
+            ("5 s", "at most, for one request"),
+            ("30 s", "at most, for one run"),
             ("50", "requests at most, in one run"),
-            ("250ms", "at least, between two requests"),
-            ("256KiB", "at most, for one response"),
+            ("250 ms", "at least, between two requests"),
+            ("256 KiB", "at most, for one response"),
             ("443", "the only port: HTTPS to the one host"),
         ])
     );
@@ -4090,6 +5681,582 @@ fn every_number_on_the_pages_is_one_the_repository_has() {
     assert_eq!(listed, expected);
 }
 
+/// A line of output without the measured time, which differs from run to
+/// run.
+fn timeless(line: &str) -> String {
+    match line.split_once(" in ") {
+        Some((before, time)) if time.ends_with(" ms") => format!("{before} in N ms"),
+        _ => line.to_owned(),
+    }
+}
+
+/// A folder of one test under Cargo's temporary directory, made empty. It is
+/// removed again when the test has passed.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(label: &str) -> Self {
+        let name = format!("briven-site-{label}-{}", std::process::id());
+        let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).expect("a folder for the test");
+        Self(path)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+}
+
+/// The exit codes as a page gives them for looking up: the code, its name,
+/// whether it has the color of passed or of regressed, what it means, and
+/// what a CI job does with it.
+fn exit_reference(page: &str) -> Vec<(String, String, bool, bool, String, String)> {
+    let elements = elements(page);
+    with_class(&elements, "exit-card")
+        .into_iter()
+        .map(|(at, card)| {
+            let name = elements
+                .iter()
+                .enumerate()
+                .find(|(inner, element)| {
+                    element.name == "h3"
+                        && inside(&elements, *inner, |parent| std::ptr::eq(parent, card))
+                })
+                .expect("a card has a heading")
+                .1;
+            let advice = text_in(&elements, at, "exit-ci");
+            let label = text_in(&elements, at, "exit-ci-label");
+            assert_eq!(label, "In CI", "{page}");
+            let advice = advice.strip_prefix("In CI").expect("the label comes first");
+            (
+                text_in(&elements, at, "exit-num"),
+                flat(&name.text),
+                card.has_class("is-ok"),
+                card.has_class("is-bad"),
+                text_in(&elements, at, "card-text"),
+                advice.trim().to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn what_a_visitor_copies_and_looks_up_is_what_briven_does() {
+    let readme = text("README.md");
+    let comparison = text("docs/differentiation.md");
+
+    // The first screen of the home page gets a developer to a first run:
+    // the commands that install Briven, for each kind of system, which are
+    // the first four lines of the README's quickstart; a way on to the
+    // quickstart and to the source; and one line that says what Briven is.
+    let home = elements(HOME);
+    let hero = home
+        .iter()
+        .position(|element| element.name == "section" && element.has_class("hero"))
+        .expect("the home page has a first screen");
+    let in_hero = |at: usize| inside(&home, at, |parent| std::ptr::eq(parent, &home[hero]));
+    let blocks: Vec<String> = home
+        .iter()
+        .enumerate()
+        .filter(|(at, element)| element.name == "pre" && in_hero(*at))
+        .map(|(_, element)| element.text.clone())
+        .collect();
+    let clone = "git clone https://github.com/brivenhq/briven.git briven\ncd briven\n";
+    assert_eq!(
+        blocks,
+        [
+            format!(
+                "{clone}rustup toolchain install 1.100.1-x86_64-pc-windows-gnu --profile minimal \
+                 --component rustfmt,clippy\ncargo install --locked --path crates/cli"
+            ),
+            format!(
+                "{clone}rustup toolchain install 1.100.1 --profile minimal --component \
+                 rustfmt,clippy\ncargo +1.100.1 install --locked --path crates/cli"
+            ),
+        ]
+    );
+    for block in &blocks {
+        assert!(
+            readme.contains(&format!("\n{block}\n")),
+            "the README has, line after line:\n{block}"
+        );
+    }
+    let said = visible(HOME);
+    assert!(said.contains(
+        "Needs Git and rustup, and on Windows the GNU binutils. No prebuilt binary exists yet, so \
+         this builds Briven from source."
+    ));
+    assert!(readme.contains("Prerequisites: Git, [rustup](https://rustup.rs/)"));
+    assert!(readme.contains("and on Windows the GNU binutils described in"));
+    let ways: Vec<(String, &str, bool)> = home
+        .iter()
+        .enumerate()
+        .filter(|(at, element)| {
+            element.name == "a"
+                && in_hero(*at)
+                && inside(&home, *at, |parent| parent.has_class("actions"))
+        })
+        .map(|(_, link)| {
+            (
+                flat(&link.text),
+                link.attributes["href"].as_str(),
+                link.has_class("primary"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        ways,
+        [
+            ("Get started".to_owned(), "/quickstart/", true),
+            ("View on GitHub".to_owned(), REPOSITORY, false),
+        ]
+    );
+    let facts: Vec<String> = home
+        .iter()
+        .enumerate()
+        .filter(|(at, element)| {
+            element.name == "li"
+                && in_hero(*at)
+                && inside(&home, *at, |p| p.has_class("hero-facts"))
+        })
+        .map(|(_, fact)| flat(&fact.text))
+        .collect();
+    assert_eq!(
+        facts,
+        [
+            "Open source",
+            "Rust CLI",
+            "Runs locally",
+            "MIT OR Apache-2.0"
+        ]
+    );
+    assert!(text("crates/cli/Cargo.toml").contains("\nlicense = \"MIT OR Apache-2.0\"\n"));
+    for license in ["LICENSE-MIT", "LICENSE-APACHE"] {
+        assert!(root().join(license).is_file(), "{license}");
+    }
+
+    // When to use it: four situations, each with a way on to the page that
+    // says more, and one line on when Briven is not the tool, which is the
+    // comparison document's own conclusion.
+    let uses = with_class(&home, "use");
+    assert_eq!(uses.len(), 4, "four situations");
+    for (at, situation) in &uses {
+        let links = home.iter().enumerate().filter(|(inner, element)| {
+            element.name == "a" && inside(&home, *inner, |parent| std::ptr::eq(parent, *situation))
+        });
+        assert_eq!(links.count(), 1, "a situation leads on");
+        assert!(inside(&home, *at, |parent| parent.attribute("id") == Some("uses")));
+    }
+    assert!(said.contains(
+        "Briven is not a monitor. A CI job runs when your repository changes, not when the API \
+         does. It also generates no inputs and validates no schema."
+    ));
+    assert!(comparison.contains(
+        "A CI job runs when the repository changes, not when the API does, so it is not \
+         monitoring either."
+    ));
+    assert!(comparison.contains("Briven does no input generation and no schema validation."));
+
+    // The answers to the questions say what the repository's documents say.
+    // On the other tools, the comparison is quoted for what it concedes;
+    // Pact is not in it, and the page says so.
+    for (on_the_page, document, in_the_document) in [
+        (
+            "a Newman collection can check everything the Stripe pack checks, and Hurl can \
+             check all of it but the pagination case.",
+            &comparison,
+            "Everything the Stripe pack checks, a Newman collection can check, and Hurl can \
+             check all but the pagination case",
+        ),
+        (
+            "A key that is marked as live, such as one that starts with sk_live_, is refused \
+             before any request.",
+            &readme,
+            "A key that is recognizably live is refused before any request",
+        ),
+        (
+            "For api.stripe.com the key must start with sk_test_ or rk_test_.",
+            &readme,
+            "For `api.stripe.com` the key must start with `sk_test_` or `rk_test_`.",
+        ),
+        (
+            "GitHub's API has no test mode, so the GitHub pack needs a real token.",
+            &readme,
+            "**GitHub's API has no test mode.** A real run uses a real token",
+        ),
+        (
+            "Briven is a command-line program that runs on your machine, and no hosted \
+             service exists.",
+            &comparison,
+            "Today: a command you run yourself. No scheduling, no alerting, no hosting.",
+        ),
+        (
+            "GET and POST only, one host and one key per contract, at most 10 steps and 50 \
+             requests.",
+            &readme,
+            "GET and POST only, so a contract cannot delete what it creates; bearer tokens \
+             only; one host and one secret per contract",
+        ),
+        (
+            "The GitHub pack has never been run against GitHub.",
+            &readme,
+            "The GitHub REST API pack has never been run against GitHub",
+        ),
+        (
+            "That action was tested outside GitHub. It has not run on a GitHub runner yet.",
+            &comparison,
+            "it was tested outside GitHub and has not run there.",
+        ),
+        (
+            "Briven is open source under the MIT license or the Apache License 2.0, at your \
+             option. There is nothing to buy and no account to create.",
+            &readme,
+            "Briven is licensed under either of\n\n- Apache License, Version 2.0 \
+             ([LICENSE-APACHE](LICENSE-APACHE))\n- MIT license ([LICENSE-MIT](LICENSE-MIT))\n\nat \
+             your option.",
+        ),
+        (
+            "No. Briven is a 0.1 developer preview with no published release, and installing \
+             it needs a clone of the repository.",
+            &text("SECURITY.md"),
+            "Briven is a 0.1 developer preview with no published releases.",
+        ),
+    ] {
+        assert!(
+            said.contains(on_the_page),
+            "the home page says: {on_the_page}"
+        );
+        assert!(
+            document.contains(in_the_document),
+            "a document of the repository says: {in_the_document}"
+        );
+    }
+    assert!(said.contains("Pact was not part of the repository's comparison."));
+    assert!(
+        !comparison.contains("Pact"),
+        "the comparison does not cover Pact"
+    );
+    assert!(readme.contains("at most 50 requests per run") && readme.contains("`steps` (1 to 10)"));
+    assert!(root().join("action/action.yml").is_file());
+
+    // The exit codes, to look up: the same reference on the two pages that
+    // a developer has open while trying Briven. The names are the README's;
+    // only the first two have a color; and only a pass lets a CI job go on.
+    let reference = exit_reference("how-it-works/index.html");
+    assert_eq!(
+        reference,
+        exit_reference("quickstart/index.html"),
+        "the two pages give the same reference"
+    );
+    let row = |code: &str| -> &str {
+        let found = readme
+            .lines()
+            .find(|line| line.starts_with(&format!("| {code} | ")));
+        found.unwrap_or_else(|| panic!("the README has a row for exit code {code}"))
+    };
+    let expected = [
+        (
+            "0",
+            "Passed",
+            true,
+            false,
+            "Every step passed. Also: help, version, a valid contract and a history report.",
+            "Help, version, valid contract, passed run or history report",
+        ),
+        (
+            "1",
+            "Assertion failure",
+            false,
+            true,
+            "The API answered, and an answer was not what the contract says.",
+            "Assertion failure",
+        ),
+        (
+            "2",
+            "Invalid or refused",
+            false,
+            false,
+            "Wrong usage, an invalid or unreadable contract, or a host, variable or credential \
+             that was refused. Nothing was sent.",
+            "a refused host, variable or credential",
+        ),
+        (
+            "3",
+            "Execution error",
+            false,
+            false,
+            "The run could not be completed, for example because the connection failed or a \
+             time limit passed. Also: a passed run whose result could not be saved.",
+            "a passed run whose result could not be saved",
+        ),
+    ];
+    assert_eq!(reference.len(), expected.len());
+    for (card, (code, name, ok, bad, meaning, in_the_readme)) in reference.iter().zip(expected) {
+        assert_eq!(
+            (
+                card.0.as_str(),
+                card.1.as_str(),
+                card.2,
+                card.3,
+                card.4.as_str()
+            ),
+            (code, name, ok, bad, meaning)
+        );
+        assert!(
+            row(code).contains(in_the_readme),
+            "the README's row for {code}"
+        );
+        let advice = card.5.as_str();
+        if code == "0" {
+            assert_eq!(advice, "The job goes on. Nothing to do.");
+        } else {
+            assert!(
+                advice.starts_with("Fail the job"),
+                "exit {code} in CI: {advice}"
+            );
+        }
+    }
+    // A code other than 1 is never read as a regression, and the documents
+    // say why: a wrong answer wins over a time limit, and what was refused
+    // was refused before any request.
+    assert!(reference[3]
+        .5
+        .contains("do not read it as a regression: no answer was found wrong"));
+    assert!(text("docs/result-format.md")
+        .contains("An assertion failure always wins over the time limits."));
+    assert!(readme.contains("the run ends with exit 2 and a fixed reason, before any request"));
+
+    // The contracts page. Every contract of the two packs has a card with a
+    // button that copies the contract and a link to its file on GitHub. The
+    // button copies the block that holds that file whole: the test of
+    // commands and output holds each such block to its file.
+    let shown = elements("contracts/index.html");
+    let mut carded = BTreeSet::new();
+    for (at, _) in with_class(&shown, "pack-card") {
+        let name = text_in(&shown, at, "pack-file");
+        let pack = ["stripe-test", "github-api"]
+            .into_iter()
+            .find(|pack| root().join("contracts").join(pack).join(&name).is_file())
+            .unwrap_or_else(|| panic!("{name} is in no pack"));
+        let path = format!("contracts/{pack}/{name}");
+        let within =
+            |inner: usize| inside(&shown, inner, |parent| std::ptr::eq(parent, &shown[at]));
+        let buttons: Vec<&Element> = with_class(&shown, "copy")
+            .into_iter()
+            .filter(|(inner, _)| within(*inner))
+            .map(|(_, button)| button)
+            .collect();
+        assert_eq!(buttons.len(), 1, "{name}: one button copies it");
+        assert_eq!(
+            buttons[0].attribute("aria-label"),
+            Some(format!("Copy JSON of {name}").as_str())
+        );
+        let from = buttons[0]
+            .attribute("data-from")
+            .expect("which block it copies");
+        let code = shown
+            .iter()
+            .position(|element| element.attribute("id") == Some(from))
+            .unwrap_or_else(|| panic!("{name}: no block #{from}"));
+        let block = &shown[shown[code].parent.expect("a block")];
+        assert_eq!(block.attribute("data-file"), Some(path.as_str()), "{name}");
+        assert_eq!(
+            shown[code].text,
+            text(&path).trim_end(),
+            "{name}: the whole file"
+        );
+        let links: Vec<&Element> = shown
+            .iter()
+            .enumerate()
+            .filter(|(inner, element)| element.name == "a" && within(*inner))
+            .map(|(_, link)| link)
+            .collect();
+        assert_eq!(links.len(), 1, "{name}: one link");
+        assert_eq!(
+            links[0].attribute("href"),
+            Some(format!("{REPOSITORY}/blob/main/{path}").as_str())
+        );
+        assert_eq!(links[0].label(), format!("View on GitHub: {name}"));
+        assert_eq!(flat(&links[0].text), "View on GitHub");
+        carded.insert(path);
+    }
+    assert_eq!(carded.len(), 8, "a card for each contract of the two packs");
+
+    // "Write your own": the one contract on the site that is in no file,
+    // with the two commands that try it. The page is held to the real
+    // binary: the contract is valid, the commands print what the page shows
+    // under them, and the run passes against the mock of the quickstart.
+    let mut written: BTreeMap<&str, String> = BTreeMap::new();
+    for page in &PAGES {
+        for element in elements(page.file) {
+            if let Some(what) = element.attribute("data-written") {
+                assert_eq!(page.file, "contracts/index.html", "written for the page");
+                assert_eq!(element.name, "pre", "{what}");
+                let what = ["contract", "validate", "validated", "run", "ran"]
+                    .into_iter()
+                    .find(|known| *known == what)
+                    .unwrap_or_else(|| panic!("a block written as `{what}`"));
+                let twice = written.insert(what, element.text.clone());
+                assert!(twice.is_none(), "two blocks are `{what}`");
+            }
+        }
+    }
+    assert_eq!(
+        written.len(),
+        5,
+        "the contract, two commands and their output"
+    );
+    let contract: Value = serde_json::from_str(&written["contract"]).expect("JSON");
+    assert_eq!(contract["version"], 1);
+    assert_eq!(contract["target"], "local-demo");
+    assert_eq!(contract["steps"].as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        written["contract"].lines().count(),
+        16,
+        "the lines the notes name"
+    );
+    let folder = Scratch::new("written");
+    let file = "my-first.contract.json";
+    fs::write(folder.0.join(file), format!("{}\n", written["contract"])).expect("the file");
+    let briven = |arguments: &[&str]| -> (Option<i32>, String) {
+        let output = Command::new(env!("CARGO_BIN_EXE_briven"))
+            .current_dir(&folder.0)
+            .args(arguments)
+            .output()
+            .expect("briven runs");
+        assert!(output.stderr.is_empty(), "briven wrote to stderr");
+        (
+            output.status.code(),
+            String::from_utf8(output.stdout).expect("text"),
+        )
+    };
+    // The window with the contract has the name that the commands use.
+    let named = shown.iter().enumerate().any(|(at, title)| {
+        title.has_class("window-title")
+            && flat(&title.text) == file
+            && shown.iter().enumerate().any(|(inner, block)| {
+                block.attribute("data-written") == Some("contract")
+                    && block.parent == title.parent.and_then(|bar| shown[bar].parent)
+                    && inner > at
+            })
+    });
+    assert!(
+        named,
+        "the window with the written contract is named {file}"
+    );
+    assert_eq!(written["validate"], format!("briven validate {file}"));
+    let (code, printed) = briven(&["validate", file]);
+    assert_eq!(code, Some(0), "the written contract is valid");
+    assert_eq!(printed, format!("{}\n", written["validated"]));
+    assert_eq!(
+        written["validated"],
+        format!(
+            "valid: contract `{}` with 1 step(s)",
+            contract["id"].as_str().expect("an id")
+        )
+    );
+    // The page runs it against the mock of the quickstart, which listens on
+    // the port a `local-demo` contract goes to. This mock listens on a port
+    // of its own, so the test has to name it.
+    assert_eq!(written["run"], format!("briven run {file}"));
+    let mock = Fixture::start(Mode::Healthy);
+    let origin = format!("http://{}", mock.addr);
+    let (code, printed) = briven(&["run", file, "--base-url", &origin]);
+    assert_eq!(code, Some(0), "the written contract passes");
+    let printed: Vec<String> = printed.lines().map(timeless).collect();
+    let on_the_page: Vec<String> = written["ran"].lines().map(timeless).collect();
+    assert_eq!(on_the_page, printed);
+    assert_eq!(printed, ["create: passed", "run: passed in N ms"]);
+    assert!(readme.contains("briven-mock --mode healthy --port 8089"));
+    // What the notes beside it say about the format is the README's.
+    let notes = visible("contracts/index.html");
+    for (on_the_page, in_the_readme) in [
+        ("A contract has 1 to 10 steps.", "`steps` (1 to 10)"),
+        ("A step has 1 to 20 assertions.", "`assertions` (1 to 20)"),
+        (
+            "a field the format does not know makes the contract invalid.",
+            "Unknown fields are rejected at every level.",
+        ),
+    ] {
+        assert!(
+            notes.contains(on_the_page),
+            "the contracts page says: {on_the_page}"
+        );
+        assert!(
+            readme.contains(in_the_readme),
+            "the README says: {in_the_readme}"
+        );
+    }
+
+    // Troubleshooting, in the quickstart: every message it quotes is one
+    // the README quotes, with the exit code the README gives it, and a row
+    // without a message is a row of the README's own table.
+    let quick = elements("quickstart/index.html");
+    let fixes = with_class(&quick, "fix");
+    assert_eq!(fixes.len(), 9, "the rows of the troubleshooting list");
+    for (at, fix) in fixes {
+        let within = |inner: usize| inside(&quick, inner, |parent| std::ptr::eq(parent, fix));
+        let terms: Vec<(usize, &Element)> = quick
+            .iter()
+            .enumerate()
+            .filter(|(inner, element)| element.name == "dt" && within(*inner))
+            .collect();
+        let answers = quick
+            .iter()
+            .enumerate()
+            .filter(|(inner, element)| element.name == "dd" && within(*inner));
+        assert_eq!(
+            (terms.len(), answers.count()),
+            (1, 1),
+            "what is seen, and what to do"
+        );
+        let (term_at, term) = terms[0];
+        let when = text_in(&quick, at, "fix-when");
+        // When it happens comes first, as a word of its own: a space
+        // stands between it and what is seen.
+        let seen = flat(&term.text);
+        let seen = seen
+            .strip_prefix(when.as_str())
+            .and_then(|rest| rest.strip_prefix(' '))
+            .expect("when it happens comes first, then a space");
+        let messages: Vec<&Element> = quick
+            .iter()
+            .enumerate()
+            .filter(|(inner, element)| {
+                element.name == "code"
+                    && inside(&quick, *inner, |parent| {
+                        std::ptr::eq(parent, &quick[term_at])
+                    })
+            })
+            .map(|(_, message)| message)
+            .collect();
+        match messages.as_slice() {
+            [] => assert!(
+                readme.contains(&format!("| {seen} |")),
+                "the README has a row for: {seen}"
+            ),
+            [message] => {
+                let quoted = format!("`{}`", message.text);
+                assert!(readme.contains(&quoted), "the README quotes {quoted}");
+                if let Some((_, code)) = seen.split_once(", exit ") {
+                    assert!(
+                        readme.contains(&format!("{quoted}, exit {code} |")),
+                        "the README gives {quoted} the exit code {code}"
+                    );
+                }
+            }
+            more => panic!("a row with {} messages", more.len()),
+        }
+    }
+    assert_eq!(timeless("run: passed in 3 ms"), "run: passed in N ms");
+    assert_eq!(timeless("create: passed"), "create: passed");
+}
+
 #[test]
 fn the_statements_that_go_out_of_date_are_listed_and_are_on_the_pages() {
     let readme = text("site/README.md");
@@ -4098,7 +6265,7 @@ fn the_statements_that_go_out_of_date_are_listed_and_are_on_the_pages() {
         .filter_map(|line| line.strip_prefix("> "))
         .collect();
     assert!(
-        listed.len() >= 7,
+        listed.len() >= 22,
         "site/README.md lists {} statements",
         listed.len()
     );
@@ -4111,11 +6278,21 @@ fn the_statements_that_go_out_of_date_are_listed_and_are_on_the_pages() {
     }
     // The ones that a careless edit would most easily drop from the list:
     // that nothing is released, that the GitHub pack has never met GitHub,
-    // and on which systems the steps were verified.
+    // and on which systems the steps were verified. And the ones that the
+    // first screen and the questions say to a visitor who reads nothing
+    // else: that the install builds from source, that there is no service
+    // behind it, and how much of the remote path has been used.
     for needed in [
         "Briven is a 0.1 developer preview with no published release.",
         "they have never been run against GitHub.",
         "The Linux steps are covered only by a CI job that has not run yet, and macOS has not been verified.",
+        "No prebuilt binary exists yet, so this builds Briven from source.",
+        "Briven is a 0.1 developer preview with no published release, and installing it needs a clone of the repository.",
+        "The remote path has one reported run behind it.",
+        "The Stripe pack has one reported run behind it. The GitHub pack has never been run against GitHub.",
+        "It has not run on a GitHub runner yet.",
+        "no hosted service exists.",
+        "Briven is not a monitor.",
     ] {
         assert!(
             listed.iter().any(|statement| statement.contains(needed)),

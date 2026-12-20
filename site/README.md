@@ -1,19 +1,19 @@
 # Briven site
 
-The site for [briven.dev](https://briven.dev): seven static pages, one stylesheet, four scripts of its own, and copies of three animation libraries and two fonts of other projects. There is no build step, nothing is loaded from another site, and there is no cookie and no analytics. The site keeps one flag in the browser's local storage, so that the intro on the home page plays once.
+The site for [briven.dev](https://briven.dev): seven static pages, one stylesheet, four scripts of its own, and copies of three animation libraries and two fonts of other projects. There is no build step, nothing is loaded from another site, and there is no cookie and no analytics. The site keeps three notes in the browser and sends them nowhere: a flag in local storage, so that the intro on the home page plays once, and in session storage, until the tab is closed, the system a visitor picked in a code tab and whether they paused the motion.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | Home: the headline, the WebGL signal field, the interactive demo, and a teaser for each deeper page. |
-| `how-it-works/index.html` | A run from contract to exit code, the contract format, exit codes and run history. |
-| `contracts/index.html` | The Stripe test-mode pack and the GitHub API pack, with their real JSON and the one Stripe run. |
+| `index.html` | Home: the headline with the install commands under it, the WebGL signal field, the interactive demo, when to use Briven, a teaser for each deeper page, and seven questions with their answers. |
+| `how-it-works/index.html` | A run from contract to exit code in four steps, the contract format, the exit codes to look up, and run history. |
+| `contracts/index.html` | The Stripe test-mode pack and the GitHub API pack: every contract to read, copy and open on GitHub, one explained line by line, the one Stripe run, and the smallest contract to start from. |
 | `security/index.html` | What has to be true before a request leaves the machine, and what a result never contains. |
-| `quickstart/index.html` | Install, first run, the regression, the GitHub Action. |
+| `quickstart/index.html` | Install, first run, the regression, the exit codes, the GitHub Action, and what to do when a step does not work. |
 | `status/index.html` | What works today, what is early, what does not exist yet. |
 | `404.html` | The page a host shows for an address that does not exist. It runs no script. |
 | `styles.css` | The one stylesheet, for every page. |
 | `boot.js` | Runs before the first paint: sets the classes that allow motion, and takes them away again if the next script never starts. |
-| `main.js` | Every page but 404: the menu, reveals, tilt, parallax, the walk on "How it works", tabs, copy buttons. |
+| `main.js` | Every page but 404: the menu, reveals, tilt, parallax, tabs, copy buttons, the marks of the sections, the list of a long page, the box that pauses motion, and the colors of a contract file that is opened. |
 | `home.js` | Home only: the demo and the ticker. It uses the three libraries. |
 | `scene.js` | Home only: the WebGL field behind the first screen, drawn without a library. The page runs it, and starts it again as a worker that does the drawing. |
 | `favicon.svg`, `noise.svg` | The tab icon, and the grain that lies over the glows. |
@@ -21,7 +21,7 @@ The site for [briven.dev](https://briven.dev): seven static pages, one styleshee
 | `vendor/` | GSAP, ScrollTrigger and Lenis with their licenses. [vendor/README.md](vendor/README.md) |
 | `DESIGN.md` | The design system that all of this follows. |
 
-**Not deployed.** The first page was written on 2026-12-18. The site as it is now was made on 2026-12-19 on the branch `site-redesign`. Nothing was published and nothing about briven.dev was changed. Deploying is a step for the founder; the instructions are below.
+**Not deployed.** The first page was written on 2026-12-18. The site as it is now was made on 2026-12-19 on the branch `site-redesign`, in three steps: the redesign, a first round of feedback (several pages, depth, color, the system cursor) and a second (a darker base, and the practical parts: the install commands on the first screen, the questions, the lists of the long pages, the exit codes, the contract files, troubleshooting, the footer), which ended with a review of accessibility and what it found put right. Nothing was published and nothing about briven.dev was changed. Deploying is a step for the founder; the instructions are below.
 
 **The files here are the source.** The pages were first written out by a small script on the author's machine, which put the same navigation and footer into every page and marked up the code blocks. That script is not part of the repository, and nothing here needs it: edit the files directly. A test keeps the navigation and the footer identical on every page, and another compares every block of code with the file it shows.
 
@@ -29,18 +29,23 @@ The site for [briven.dev](https://briven.dev): seven static pages, one styleshee
 
 `crates/cli/tests/site.rs` runs with the rest of the test suite (`cargo test -p briven --test site --locked`). It checks that:
 
-- the folder holds the files listed in the test and nothing else, a page is at most 64 KiB and the stylesheet at most 96 KiB, the home page loads at most 350,000 bytes of script before compression and every other page at most 150,000;
-- every page has the same navigation and the same footer, with the current page marked once;
-- every page carries the content security policy, loads only its own stylesheet, fonts and scripts by addresses that start at the root of the site, and links out only to Briven's repository; the scripts send nothing to any address, start nothing but the scene's own worker, read nothing back from the canvas and store only the one flag;
-- the pages use only a fixed list of elements and attributes, which has no image, frame, form, inline style or event handler, and no script is written into a page;
-- every element is closed in order; each page has a title and a description of its own, one main heading and no skipped heading level; every `id` is unique, every in-page link and label finds its target, every link and button has a name, and the switch and the tabs carry their roles and states;
-- each text color has a contrast of at least 4.5:1 against every surface it is used on (WCAG 2 level AA for normal text), along every gradient, and where the strongest glow lies under it; no color is written outside the palette; each page has lead colors of its own, and none of them is the green or the red that mean passed and regressed;
-- transitions and keyframes change only `transform`, `translate`, `rotate`, `scale` and `opacity`, everything stops for a visitor who asked for reduced motion, and nothing is hidden unless a script has started;
-- the stylesheet names no pointer but `cursor: pointer` on links, buttons and the two words beside the switch, and no script names a cursor;
+- the folder holds the files listed in the test and nothing else, a page is at most 64 KiB plus the contract files it holds whole and the stylesheet at most 96 KiB, the home page loads at most 350,000 bytes of script before compression and every other page at most 150,000;
+- every page has the same navigation and the same footer, with the current page marked once; the footer has its three columns of links, and each link into the repository names a file and a heading that exist;
+- every page carries the content security policy, loads only its own stylesheet, fonts and scripts by addresses that start at the root of the site, and links out only to Briven's repository; the scripts send nothing to any address, start nothing but the scene's own worker, read nothing back from the canvas and store only the three notes that the footer names;
+- the pages use only a fixed list of elements and attributes, which has no image, frame, form, inline style or event handler, and no script is written into a page; the one form control is the box in every footer that pauses motion;
+- every element is closed in order; each page has a title and a description of its own, one main heading and no skipped heading level; every heading has an `id`, every `id` is unique, every in-page link and label finds its target, every link and button has a name of its own that contains the words on it, and the switch and the tabs carry their roles and states;
+- every copy button says what it copies and has a block to copy; every numbered section has a mark that links to it; each long page lists its sections, as a rail and as a list that opens; the seven questions are there, each a `details` element that opens without a script;
+- each text color has a contrast of at least 4.5:1 against every surface it is used on (WCAG 2 level AA for normal text), along every gradient, and where the strongest glow lies under it; every one of those figures holds under the grain as well, whose file and opacity the test pins; a page has glows behind its first screen and its closing lines and nowhere else, and nothing else is lit by more than 28%; no color is written outside the palette; each page has lead colors of its own, and none of them is the green or the red that mean passed and regressed;
+- transitions and keyframes change only `transform`, `translate`, `rotate`, `scale` and `opacity`, everything stops for a visitor who asked for reduced motion, and nothing is hidden unless a script has started; the intro is over within 1.5 seconds, takes no click, and ends when the visitor presses a key, clicks, taps or scrolls;
+- every animation that loops reads one property, which the box in the footer sets to `paused`, with a script and without one; the ticker and the field of the home page hear the same box;
+- the menu button is named by the word it shows; a copy that the browser refuses is said in words the page holds; a link to a section lands its label below the bars; the list that opens gives the keyboard to the section that was picked, and back to its bar on Escape; and what a background alone shows has a rule of its own for a system that forces its colors;
+- the stylesheet names no pointer but `cursor: pointer` on links, buttons, the line that opens a question or a file, and the two words beside the switch, and no script names a cursor;
 - every class on a page has a rule in the stylesheet and every rule is used by a page or set by a script;
 - every link inside the site leads to a page and a place that exist, and every link into the repository points at a file, a folder and a heading that exist;
-- every command and every line of output on a page is a line of the main README, of a pack's README or of the action's README; every block that shows a file holds exactly the lines it names; the numbers on the pages are counted from the repository;
-- the demo on the home page shows what the mock answers and what the `briven` binary prints: the test asks both;
+- every command and every line of output on a page is a line of the main README, of a pack's README or of the action's README; every block that shows a file holds exactly the lines it names, and a contract that the contracts page holds whole is the file byte for byte; the numbers on the pages are counted from the repository;
+- what a visitor copies and looks up is what Briven does: the commands on the first screen are the first lines of the README's quickstart; the exit codes are the same four rows on both pages that show them, with the README's names; each contract's card copies that file and links to it; the smallest contract on the contracts page is written to a scratch folder and run with the real binary, and prints what the page says; each answer to a question and each row of the troubleshooting list is tied to a sentence of the repository's documents;
+- the demo on the home page shows what the mock answers and what the `briven` binary prints: the test asks both; and the answers arrive by themselves once the demo is seen, in a wide window as in a narrow one;
+- a block of code wraps a long line and breaks a word that is longer than a row, so that nothing is cut off in a narrow window, and a window's title breaks between words;
 - the heading "4 contracts pass against Stripe test mode" is there, with who ran it and what it does not show, and the times on the contracts page are the figures in the pack's README;
 - the statements listed under [Before every deployment](#before-every-deployment) are on the pages word for word;
 - the vendored scripts and fonts have the SHA-256 that their READMEs give, and every character on the pages is in the two font files.
@@ -78,6 +83,14 @@ The pages describe a project that is still moving. These statements were true on
 > No prebuilt binary and no published release. The release workflow is written and has never run.
 > No published crate: installing needs a clone of the repository.
 > No prebuilt binary exists yet, so the install builds Briven from source.
+> No prebuilt binary exists yet, so this builds Briven from source.
+> Briven is a 0.1 developer preview with no published release, and installing it needs a clone of the repository.
+> The remote path has one reported run behind it.
+> The Stripe pack has one reported run behind it. The GitHub pack has never been run against GitHub.
+> That action was tested outside GitHub. It has not run on a GitHub runner yet.
+> Briven is a command-line program that runs on your machine, and no hosted service exists.
+> There is nothing to buy and no account to create.
+> Briven is not a monitor.
 > Remote runs: one reported run of the Stripe pack against Stripe's test mode, four contracts, each exit 0, reported by the founder on 2026-12-18.
 > No automated test makes a TLS connection. The HTTPS build has been compiled and tested on Windows only.
 > The GitHub REST API pack has never been run against GitHub.
@@ -183,3 +196,9 @@ cargo test -p briven --test site --locked
 - A command or an output line on a page must be copied from the main README or a pack's README, not typed again. A block that shows a file says which (`data-file`, `data-lines`) and must hold exactly those lines, each in a `span` with its number (`data-n`); the colors of the code are `span` elements with the short classes of `styles.css` (`k`, `s`, `n`, `b`, `p`, `c`, `f`, `cm`).
 - A new color goes into the palette at the top of `styles.css`, into the lists in the test, and into the table in `DESIGN.md`.
 - A new file goes into the list of files in the test. A new script also needs a place in the list of what each page loads.
+- A script holds no word that a visitor reads. What a button says after a copy is its `data-done` or the hidden text inside it, and what the page says when a copy is refused is `data-failed` and `data-failed-link` on the status line at the end of the main region.
+- A copy button copies the code of the window it stands in, or the element that its `data-from` names. A contract file that a page holds whole is marked `data-whole` and must be the repository's file byte for byte.
+- An animation that never ends (`infinite`) also needs `animation-play-state: var(--loops);`, so that the box in the footer stops it. A script that moves something without end listens for `briven:still` on the document, as `home.js` and `scene.js` do.
+- A footer link into the repository must name a file and a heading that exist; the test's list of the three columns is where to add one.
+- The grain (`noise.svg`, and its opacity on `body::after`) lays white over everything, text included, and takes contrast from every pair. The test knows how much (`GRAIN`, 4.5%) and pins both. Whoever changes either has to measure that share again on a rendered page and change the three together, with the tables in `DESIGN.md`.
+- The stylesheet is within 60 bytes of its limit of 96 KiB and the site's own scripts within 100 bytes of theirs. An addition has to remove something, a comment for example, or raise a limit openly.

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" class="t-contracts">
+<html lang="en" class="t-contracts long">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#080a1c">
+<meta name="theme-color" content="#060816">
 <title>Briven contract packs: Stripe test mode and the GitHub API</title>
 <meta name="description" content="Real Briven contracts, line by line: the Stripe test-mode pack with the result of one run, the GitHub REST API pack, and the regressions each one catches.">
 <link rel="canonical" href="https://briven.dev/contracts/">
@@ -37,7 +37,7 @@
     </nav>
     <div class="nav-actions">
       <a class="button small" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span><span class="menu-label menu-close" aria-hidden="true">Close</span></button>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span> <span class="menu-label menu-close" aria-hidden="true">Close</span></button>
     </div>
   </div>
 </header>
@@ -55,40 +55,63 @@
       <div class="o-rig">
         <div class="o-card window">
           <div class="window-bar"><span class="window-title">invoice-total</span></div>
-          <pre data-file="contracts/stripe-test/invoice-total.contract.json" data-lines="82-84"><code><span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/subtotal"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">3999</span><span class="p">}</span><span class="p">,</span>
-<span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/total"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">3999</span><span class="p">}</span><span class="p">,</span>
-<span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount_due"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">3999</span><span class="p">}</span></code></pre>
+          <pre data-file="contracts/stripe-test/invoice-total.contract.json" data-lines="82-84"><code class="j">{<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/subtotal"</span>, <span class="k">"expected"</span>: <span class="n">3999</span>},
+{<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/total"</span>, <span class="k">"expected"</span>: <span class="n">3999</span>},
+{<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/amount_due"</span>, <span class="k">"expected"</span>: <span class="n">3999</span>}</code></pre>
         </div>
         <div class="o-card window">
           <div class="window-bar"><span class="window-title">invoice-item-pagination</span></div>
-          <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="93-98"><code><span class="k">"paginate"</span><span class="p">:</span> <span class="p">{</span>
-  <span class="k">"cursor"</span><span class="p">:</span> <span class="p">{</span><span class="k">"last_item"</span><span class="p">:</span> <span class="p">{</span><span class="k">"items"</span><span class="p">:</span> <span class="s">"/data"</span><span class="p">,</span> <span class="k">"key"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span>
-  <span class="k">"cursor_param"</span><span class="p">:</span> <span class="s">"starting_after"</span><span class="p">,</span>
-  <span class="k">"has_more"</span><span class="p">:</span> <span class="s">"/has_more"</span><span class="p">,</span>
-  <span class="k">"max_pages"</span><span class="p">:</span> <span class="n">5</span>
-<span class="p">}</span><span class="p">,</span></code></pre>
+          <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="93-98"><code class="j"><span class="k">"paginate"</span>: {
+  <span class="k">"cursor"</span>: {<span class="k">"last_item"</span>: {<span class="k">"items"</span>: <span class="s">"/data"</span>, <span class="k">"key"</span>: <span class="s">"/id"</span>}},
+  <span class="k">"cursor_param"</span>: <span class="s">"starting_after"</span>,
+  <span class="k">"has_more"</span>: <span class="s">"/has_more"</span>,
+  <span class="k">"max_pages"</span>: <span class="n">5</span>
+},</code></pre>
         </div>
         <div class="o-card window">
           <div class="window-bar"><span class="window-title">payment-intent-idempotency</span></div>
-          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="42-49"><code><span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span>
-  <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">,</span>
-   <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"first"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/created"</span><span class="p">,</span>
-   <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"first"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/created"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">1500</span><span class="p">}</span>
-<span class="p">]</span></code></pre>
+          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="42-49"><code class="j"><span class="k">"assertions"</span>: [
+  {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},
+  {<span class="k">"op"</span>: <span class="s">"json_equals_capture"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>,
+   <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"first"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}},
+  {<span class="k">"op"</span>: <span class="s">"json_equals_capture"</span>, <span class="k">"pointer"</span>: <span class="s">"/created"</span>,
+   <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"first"</span>, <span class="k">"pointer"</span>: <span class="s">"/created"</span>}},
+  {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/amount"</span>, <span class="k">"expected"</span>: <span class="n">1500</span>}
+]</code></pre>
         </div>
       </div>
     </div>
   </div>
 </section>
 
+<div class="doc">
+  <details class="toc-drop">
+    <summary><span class="toc-title">On this page</span> <span class="toc-now"></span></summary>
+    <nav aria-label="On this page">
+      <ol class="toc-list" role="list">
+        <li><a href="#stripe"><span class="toc-num" aria-hidden="true">01</span> Stripe test mode</a></li>
+        <li><a href="#annotated"><span class="toc-num" aria-hidden="true">02</span> Line by line</a></li>
+        <li><a href="#catches"><span class="toc-num" aria-hidden="true">03</span> What it catches</a></li>
+        <li><a href="#github"><span class="toc-num" aria-hidden="true">04</span> GitHub REST API</a></li>
+        <li><a href="#write"><span class="toc-num" aria-hidden="true">05</span> Write your own</a></li>
+      </ol>
+    </nav>
+  </details>
+  <nav class="toc" aria-label="On this page">
+    <p class="toc-title">On this page</p>
+    <ol class="toc-list" role="list">
+      <li><a href="#stripe"><span class="toc-num" aria-hidden="true">01</span> Stripe test mode</a></li>
+      <li><a href="#annotated"><span class="toc-num" aria-hidden="true">02</span> Line by line</a></li>
+      <li><a href="#catches"><span class="toc-num" aria-hidden="true">03</span> What it catches</a></li>
+      <li><a href="#github"><span class="toc-num" aria-hidden="true">04</span> GitHub REST API</a></li>
+      <li><a href="#write"><span class="toc-num" aria-hidden="true">05</span> Write your own</a></li>
+    </ol>
+  </nav>
+  <div class="doc-main">
 <section class="section" id="stripe" aria-labelledby="stripe-title">
-  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">01</span><span class="of">/04</span><span class="label-name">Stripe test mode</span></p>
+      <p class="section-label"><span class="num">01</span><span class="of">/05</span> <span class="label-name">Stripe test mode</span><a class="anchor" href="#stripe" aria-label="Link to this section: Stripe test mode" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="stripe-title" data-reveal="lines"><span class="line"><span class="rise">4 contracts pass</span></span> <span class="line"><span class="rise grad">against Stripe test mode</span></span></h2>
       <p class="lead" data-reveal="up">Four promises of Stripe's API, each as a JSON file: a fixed list of requests to <code>api.stripe.com</code>, with assertions on the answers. The result on each card is from one run.</p>
     </div>
@@ -96,42 +119,344 @@
     <ul class="pack persp" role="list" data-reveal="flip">
       <li class="card pack-card tilt">
         <p class="card-tag">2 requests</p>
-        <h3 class="heading">Amount integrity</h3>
+        <h3 class="heading" id="amount-integrity">Amount integrity</h3>
         <p class="card-text">Create a PaymentIntent for 2000 <code>usd</code>, then retrieve it by the returned ID. The retrieved <code>id</code>, <code>amount</code> and <code>currency</code> equal the created ones, and <code>livemode</code> is <code>false</code>.</p>
         <p class="pack-file">payment-intent-amount.contract.json</p>
-        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span><span class="result-fact">exit 0</span><span class="result-fact">655 ms</span></p>
+        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span> <span class="result-fact">exit 0</span> <span class="result-fact">655 ms</span></p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of payment-intent-amount.contract.json" data-from="file-payment-intent-amount"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/stripe-test/payment-intent-amount.contract.json" aria-label="View on GitHub: payment-intent-amount.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card pack-card tilt">
         <p class="card-tag">3 requests</p>
-        <h3 class="heading">Idempotent replay</h3>
-        <p class="card-text">Send the same create request twice with the same <code>Idempotency-Key</code> header. The replay returns the first response's <code>id</code> and <code>created</code>, not a second PaymentIntent. A retrieve by that ID succeeds.</p>
+        <h3 class="heading" id="idempotent-replay">Idempotent replay</h3>
+        <p class="card-text">Send the same create request twice with the same <code class="u">Idempotency-Key</code> header. The replay returns the first response's <code>id</code> and <code>created</code>, not a second PaymentIntent. A retrieve by that ID succeeds.</p>
         <p class="pack-file">payment-intent-idempotency.contract.json</p>
-        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span><span class="result-fact">exit 0</span><span class="result-fact">847 ms</span></p>
+        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span> <span class="result-fact">exit 0</span> <span class="result-fact">847 ms</span></p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of payment-intent-idempotency.contract.json" data-from="file-payment-intent-idempotency"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/stripe-test/payment-intent-idempotency.contract.json" aria-label="View on GitHub: payment-intent-idempotency.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card pack-card tilt">
         <p class="card-tag">At most 10 requests</p>
-        <h3 class="heading">List completeness</h3>
+        <h3 class="heading" id="list-completeness">List completeness</h3>
         <p class="card-text">Create a customer and three invoice items. Listing them in one page returns exactly three distinct IDs. Listing them two per page, following <code>starting_after</code>, also returns exactly three distinct IDs: no item twice, none missing.</p>
         <p class="pack-file">invoice-item-pagination.contract.json</p>
-        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span><span class="result-fact">exit 0</span><span class="result-fact">2 pages</span><span class="result-fact">1893 ms</span></p>
+        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span> <span class="result-fact">exit 0</span> <span class="result-fact">2 pages</span> <span class="result-fact">1893 ms</span></p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of invoice-item-pagination.contract.json" data-from="file-invoice-item-pagination"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/stripe-test/invoice-item-pagination.contract.json" aria-label="View on GitHub: invoice-item-pagination.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card pack-card tilt">
         <p class="card-tag">7 requests</p>
-        <h3 class="heading">Invoice total</h3>
+        <h3 class="heading" id="invoice-total">Invoice total</h3>
         <p class="card-text">Create a customer and invoice items of 1000, 2500 and 499, then a draft invoice that includes them. <code>subtotal</code>, <code>total</code> and <code>amount_due</code> are 3999 on creation and on retrieval, and the invoice has exactly three distinct lines.</p>
         <p class="pack-file">invoice-total.contract.json</p>
-        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span><span class="result-fact">exit 0</span><span class="result-fact">2091 ms</span></p>
+        <p class="result"><span class="result-mark"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span><span class="result-word">passed</span> <span class="result-fact">exit 0</span> <span class="result-fact">2091 ms</span></p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of invoice-total.contract.json" data-from="file-invoice-total"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/stripe-test/invoice-total.contract.json" aria-label="View on GitHub: invoice-total.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
     </ul>
 
+    <div class="files" data-reveal="up">
+      <h3 class="heading files-title" id="stripe-files">The four Stripe contracts, in full</h3>
+      <details class="file">
+        <summary><span class="file-name"><span class="u">contracts/stripe-test/</span><span class="u">payment-intent-amount.contract.json</span></span> <span class="file-size">46 lines</span></summary>
+        <div class="code window">
+          <pre data-file="contracts/stripe-test/payment-intent-amount.contract.json" data-whole=""><code id="file-payment-intent-amount">{
+  "version": 2,
+  "id": "stripe-payment-intent-amount",
+  "target": "remote",
+  "allow_hosts": ["api.stripe.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}},
+  "steps": [
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/v1/payment_intents",
+      "form": [
+        {"name": "amount", "value": "2000"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven contract check: amount integrity"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "payment_intent"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2000},
+        {"op": "json_equals", "pointer": "/currency", "expected": "usd"}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/v1/payment_intents/{id}",
+      "path_params": [
+        {"name": "id", "from": {"step": "create", "pointer": "/id"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "create", "pointer": "/id"}},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2000},
+        {"op": "json_equals_capture", "pointer": "/amount",
+         "from": {"step": "create", "pointer": "/amount"}},
+        {"op": "json_equals_capture", "pointer": "/currency",
+         "from": {"step": "create", "pointer": "/currency"}}
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </details>
+      <p class="file file-link"><a href="#annotated"><span class="file-name"><span class="u">contracts/stripe-test/</span><span class="u">payment-intent-idempotency.contract.json</span></span> <span class="file-size">66 lines, with notes, in the next section</span></a></p>
+      <details class="file">
+        <summary><span class="file-name"><span class="u">contracts/stripe-test/</span><span class="u">invoice-item-pagination.contract.json</span></span> <span class="file-size">106 lines</span></summary>
+        <div class="code window">
+          <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-whole=""><code id="file-invoice-item-pagination">{
+  "version": 2,
+  "id": "stripe-invoice-item-pagination",
+  "target": "remote",
+  "allow_hosts": ["api.stripe.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}},
+  "steps": [
+    {
+      "id": "customer",
+      "method": "POST",
+      "path": "/v1/customers",
+      "form": [
+        {"name": "name", "value": "Briven contract check: pagination"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "customer"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_exists", "pointer": "/id"}
+      ]
+    },
+    {
+      "id": "item-a",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "1000"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven pagination item A"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoiceitem"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 1000}
+      ]
+    },
+    {
+      "id": "item-b",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "2500"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven pagination item B"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoiceitem"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2500}
+      ]
+    },
+    {
+      "id": "item-c",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "499"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven pagination item C"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoiceitem"},
+        {"op": "json_equals", "pointer": "/amount", "expected": 499}
+      ]
+    },
+    {
+      "id": "one-page",
+      "method": "GET",
+      "path": "/v1/invoiceitems",
+      "query": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "limit", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "list"},
+        {"op": "json_equals", "pointer": "/has_more", "expected": false},
+        {"op": "json_items_unique", "pointer": "/data", "key": "/id", "expected_count": 3}
+      ]
+    },
+    {
+      "id": "paged",
+      "method": "GET",
+      "path": "/v1/invoiceitems",
+      "query": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "limit", "value": "2"}
+      ],
+      "paginate": {
+        "cursor": {"last_item": {"items": "/data", "key": "/id"}},
+        "cursor_param": "starting_after",
+        "has_more": "/has_more",
+        "max_pages": 5
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "list"},
+        {"op": "json_items_unique", "pointer": "/data", "key": "/id", "expected_count": 3}
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </details>
+      <details class="file">
+        <summary><span class="file-name"><span class="u">contracts/stripe-test/</span><span class="u">invoice-total.contract.json</span></span> <span class="file-size">126 lines</span></summary>
+        <div class="code window">
+          <pre data-file="contracts/stripe-test/invoice-total.contract.json" data-whole=""><code id="file-invoice-total">{
+  "version": 2,
+  "id": "stripe-invoice-total",
+  "target": "remote",
+  "allow_hosts": ["api.stripe.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "STRIPE_TEST_KEY"}},
+  "steps": [
+    {
+      "id": "customer",
+      "method": "POST",
+      "path": "/v1/customers",
+      "form": [
+        {"name": "name", "value": "Briven contract check: invoice total"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "customer"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_exists", "pointer": "/id"}
+      ]
+    },
+    {
+      "id": "item-a",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "1000"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven invoice line A"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount", "expected": 1000}
+      ]
+    },
+    {
+      "id": "item-b",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "2500"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven invoice line B"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount", "expected": 2500}
+      ]
+    },
+    {
+      "id": "item-c",
+      "method": "POST",
+      "path": "/v1/invoiceitems",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "amount", "value": "499"},
+        {"name": "currency", "value": "usd"},
+        {"name": "description", "value": "Briven invoice line C"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/amount", "expected": 499}
+      ]
+    },
+    {
+      "id": "invoice",
+      "method": "POST",
+      "path": "/v1/invoices",
+      "form": [
+        {"name": "customer", "from": {"step": "customer", "pointer": "/id"}},
+        {"name": "pending_invoice_items_behavior", "value": "include"},
+        {"name": "auto_advance", "value": "false"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "invoice"},
+        {"op": "json_equals", "pointer": "/livemode", "expected": false},
+        {"op": "json_equals", "pointer": "/status", "expected": "draft"},
+        {"op": "json_equals", "pointer": "/currency", "expected": "usd"},
+        {"op": "json_equals", "pointer": "/subtotal", "expected": 3999},
+        {"op": "json_equals", "pointer": "/total", "expected": 3999},
+        {"op": "json_equals", "pointer": "/amount_due", "expected": 3999}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/v1/invoices/{invoice}",
+      "path_params": [
+        {"name": "invoice", "from": {"step": "invoice", "pointer": "/id"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "invoice", "pointer": "/id"}},
+        {"op": "json_equals_capture", "pointer": "/customer",
+         "from": {"step": "customer", "pointer": "/id"}},
+        {"op": "json_equals", "pointer": "/status", "expected": "draft"},
+        {"op": "json_equals", "pointer": "/subtotal", "expected": 3999},
+        {"op": "json_equals", "pointer": "/total", "expected": 3999},
+        {"op": "json_equals_capture", "pointer": "/total",
+         "from": {"step": "invoice", "pointer": "/total"}},
+        {"op": "json_equals", "pointer": "/amount_due", "expected": 3999}
+      ]
+    },
+    {
+      "id": "lines",
+      "method": "GET",
+      "path": "/v1/invoices/{invoice}/lines",
+      "path_params": [
+        {"name": "invoice", "from": {"step": "invoice", "pointer": "/id"}}
+      ],
+      "query": [
+        {"name": "limit", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals", "pointer": "/object", "expected": "list"},
+        {"op": "json_equals", "pointer": "/has_more", "expected": false},
+        {"op": "json_items_unique", "pointer": "/data", "key": "/id", "expected_count": 3}
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </details>
+    </div>
+
     <div class="notices" data-reveal="stagger">
       <div class="notice">
         <p class="notice-tag">What the results are</p>
-        <p class="notice-text"><strong>One run against Stripe's test mode.</strong> The founder ran each contract once, on one account, with their own test key, and reported four passes on 2026-12-18, each with exit code 0. The times shown are the founder's figures for that run. No result file of it is kept in the repository.</p>
+        <p class="notice-text"><strong>One run against Stripe's test mode.</strong> The founder ran each contract once, on one account, with their own test key, and reported four passes on <span class="nowrap">2026-12-18</span>, each with exit code 0. The times shown are the founder's figures for that run. No result file of it is kept in the repository.</p>
       </div>
       <div class="notice">
         <p class="notice-tag">What they are not</p>
@@ -142,123 +467,122 @@
 </section>
 
 <section class="section" id="annotated" aria-labelledby="annotated-title">
-  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">02</span><span class="of">/04</span><span class="label-name">Line by line</span></p>
+      <p class="section-label"><span class="num">02</span><span class="of">/05</span> <span class="label-name">Line by line</span><a class="anchor" href="#annotated" aria-label="Link to this section: Line by line" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="annotated-title" data-reveal="lines"><span class="line"><span class="rise">One contract,</span></span> <span class="line"><span class="rise grad">in full.</span></span></h2>
       <p class="lead" data-reveal="up">This is the whole idempotency contract of the Stripe pack: 66 lines, three steps, three requests. The notes say what each part is for.</p>
     </div>
 
     <div class="annot">
       <div class="code window annot-code" data-reveal="window">
-        <div class="window-bar"><span class="window-title">contracts/stripe-test/payment-intent-idempotency.contract.json</span></div>
-        <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="1-66"><code><span class="l" data-n="1"><span class="p">{</span></span>
-<span class="l h2 m m1" data-n="2">  <span class="k">"version"</span><span class="p">:</span> <span class="n">2</span><span class="p">,</span></span>
-<span class="l h2 m m1" data-n="3">  <span class="k">"id"</span><span class="p">:</span> <span class="s">"stripe-payment-intent-idempotency"</span><span class="p">,</span></span>
-<span class="l h2 m m1" data-n="4">  <span class="k">"target"</span><span class="p">:</span> <span class="s">"remote"</span><span class="p">,</span></span>
-<span class="l h2 m m2" data-n="5">  <span class="k">"allow_hosts"</span><span class="p">:</span> <span class="p">[</span><span class="s">"api.stripe.com"</span><span class="p">]</span><span class="p">,</span></span>
-<span class="l h2 m m3" data-n="6">  <span class="k">"auth"</span><span class="p">:</span> <span class="p">{</span><span class="k">"scheme"</span><span class="p">:</span> <span class="s">"bearer"</span><span class="p">,</span> <span class="k">"token"</span><span class="p">:</span> <span class="p">{</span><span class="k">"env"</span><span class="p">:</span> <span class="s">"STRIPE_TEST_KEY"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h2 m m4" data-n="7">  <span class="k">"allow_headers"</span><span class="p">:</span> <span class="p">[</span><span class="s">"Idempotency-Key"</span><span class="p">]</span><span class="p">,</span></span>
-<span class="l h2" data-n="8">  <span class="k">"steps"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="9">    <span class="p">{</span></span>
-<span class="l h6" data-n="10">      <span class="k">"id"</span><span class="p">:</span> <span class="s">"first"</span><span class="p">,</span></span>
-<span class="l h6" data-n="11">      <span class="k">"method"</span><span class="p">:</span> <span class="s">"POST"</span><span class="p">,</span></span>
-<span class="l h6" data-n="12">      <span class="k">"path"</span><span class="p">:</span> <span class="s">"/v1/payment_intents"</span><span class="p">,</span></span>
-<span class="l h6 m m4" data-n="13">      <span class="k">"headers"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8 m m4" data-n="14">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"Idempotency-Key"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"briven-stripe-test-idempotency-v1"</span><span class="p">}</span></span>
-<span class="l h6 m m4" data-n="15">      <span class="p">]</span><span class="p">,</span></span>
-<span class="l h6 m m5" data-n="16">      <span class="k">"form"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8 m m5" data-n="17">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"amount"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"1500"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m5" data-n="18">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"currency"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"usd"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m5" data-n="19">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"description"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"Briven contract check: idempotent replay"</span><span class="p">}</span></span>
-<span class="l h6 m m5" data-n="20">      <span class="p">]</span><span class="p">,</span></span>
-<span class="l h6 m m6" data-n="21">      <span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8 m m6" data-n="22">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m6" data-n="23">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/object"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="s">"payment_intent"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m6" data-n="24">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/livemode"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="b">false</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m6" data-n="25">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_exists"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m6" data-n="26">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_exists"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/created"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m6" data-n="27">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">1500</span><span class="p">}</span></span>
-<span class="l h6 m m6" data-n="28">      <span class="p">]</span></span>
-<span class="l h4" data-n="29">    <span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="30">    <span class="p">{</span></span>
-<span class="l h6" data-n="31">      <span class="k">"id"</span><span class="p">:</span> <span class="s">"replay"</span><span class="p">,</span></span>
-<span class="l h6" data-n="32">      <span class="k">"method"</span><span class="p">:</span> <span class="s">"POST"</span><span class="p">,</span></span>
-<span class="l h6" data-n="33">      <span class="k">"path"</span><span class="p">:</span> <span class="s">"/v1/payment_intents"</span><span class="p">,</span></span>
-<span class="l h6" data-n="34">      <span class="k">"headers"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8" data-n="35">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"Idempotency-Key"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"briven-stripe-test-idempotency-v1"</span><span class="p">}</span></span>
-<span class="l h6" data-n="36">      <span class="p">]</span><span class="p">,</span></span>
-<span class="l h6" data-n="37">      <span class="k">"form"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8" data-n="38">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"amount"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"1500"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8" data-n="39">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"currency"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"usd"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8" data-n="40">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"description"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"Briven contract check: idempotent replay"</span><span class="p">}</span></span>
-<span class="l h6" data-n="41">      <span class="p">]</span><span class="p">,</span></span>
-<span class="l h6" data-n="42">      <span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8" data-n="43">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m7" data-n="44">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">,</span></span>
-<span class="l h9 m m7" data-n="45">         <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"first"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8 m m7" data-n="46">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/created"</span><span class="p">,</span></span>
-<span class="l h9 m m7" data-n="47">         <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"first"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/created"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8" data-n="48">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">1500</span><span class="p">}</span></span>
-<span class="l h6" data-n="49">      <span class="p">]</span></span>
-<span class="l h4" data-n="50">    <span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="51">    <span class="p">{</span></span>
-<span class="l h6" data-n="52">      <span class="k">"id"</span><span class="p">:</span> <span class="s">"retrieve"</span><span class="p">,</span></span>
-<span class="l h6" data-n="53">      <span class="k">"method"</span><span class="p">:</span> <span class="s">"GET"</span><span class="p">,</span></span>
-<span class="l h6 m m8" data-n="54">      <span class="k">"path"</span><span class="p">:</span> <span class="s">"/v1/payment_intents/{id}"</span><span class="p">,</span></span>
-<span class="l h6 m m8" data-n="55">      <span class="k">"path_params"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8 m m8" data-n="56">        <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"id"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"first"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span></span>
-<span class="l h6 m m8" data-n="57">      <span class="p">]</span><span class="p">,</span></span>
-<span class="l h6" data-n="58">      <span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8" data-n="59">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8" data-n="60">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">,</span></span>
-<span class="l h9" data-n="61">         <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"replay"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8" data-n="62">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/object"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="s">"payment_intent"</span><span class="p">}</span></span>
-<span class="l h6" data-n="63">      <span class="p">]</span></span>
-<span class="l h4" data-n="64">    <span class="p">}</span></span>
-<span class="l h2" data-n="65">  <span class="p">]</span></span>
-<span class="l" data-n="66"><span class="p">}</span></span></code></pre>
+        <div class="window-bar"><span class="window-title path"><span class="u">contracts/stripe-test/</span><span class="u">payment-intent-idempotency.contract.json</span></span> <button class="copy" type="button" aria-label="Copy the whole file shown here"><span class="copy-idle">Copy</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+        <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="1-66"><code class="j" id="file-payment-intent-idempotency"><span class="l" data-n="1">{</span>
+<span class="l h2 m m1" data-n="2">  <span class="k">"version"</span>: <span class="n">2</span>,</span>
+<span class="l h2 m m1" data-n="3">  <span class="k">"id"</span>: <span class="s">"stripe-payment-intent-idempotency"</span>,</span>
+<span class="l h2 m m1" data-n="4">  <span class="k">"target"</span>: <span class="s">"remote"</span>,</span>
+<span class="l h2 m m2" data-n="5">  <span class="k">"allow_hosts"</span>: [<span class="s">"api.stripe.com"</span>],</span>
+<span class="l h2 m m3" data-n="6">  <span class="k">"auth"</span>: {<span class="k">"scheme"</span>: <span class="s">"bearer"</span>, <span class="k">"token"</span>: {<span class="k">"env"</span>: <span class="s">"STRIPE_TEST_KEY"</span>}},</span>
+<span class="l h2 m m4" data-n="7">  <span class="k">"allow_headers"</span>: [<span class="s">"Idempotency-Key"</span>],</span>
+<span class="l h2" data-n="8">  <span class="k">"steps"</span>: [</span>
+<span class="l h4" data-n="9">    {</span>
+<span class="l h6" data-n="10">      <span class="k">"id"</span>: <span class="s">"first"</span>,</span>
+<span class="l h6" data-n="11">      <span class="k">"method"</span>: <span class="s">"POST"</span>,</span>
+<span class="l h6" data-n="12">      <span class="k">"path"</span>: <span class="s">"/v1/payment_intents"</span>,</span>
+<span class="l h6 m m4" data-n="13">      <span class="k">"headers"</span>: [</span>
+<span class="l h8 m m4" data-n="14">        {<span class="k">"name"</span>: <span class="s">"Idempotency-Key"</span>, <span class="k">"value"</span>: <span class="s">"briven-stripe-test-idempotency-v1"</span>}</span>
+<span class="l h6 m m4" data-n="15">      ],</span>
+<span class="l h6 m m5" data-n="16">      <span class="k">"form"</span>: [</span>
+<span class="l h8 m m5" data-n="17">        {<span class="k">"name"</span>: <span class="s">"amount"</span>, <span class="k">"value"</span>: <span class="s">"1500"</span>},</span>
+<span class="l h8 m m5" data-n="18">        {<span class="k">"name"</span>: <span class="s">"currency"</span>, <span class="k">"value"</span>: <span class="s">"usd"</span>},</span>
+<span class="l h8 m m5" data-n="19">        {<span class="k">"name"</span>: <span class="s">"description"</span>, <span class="k">"value"</span>: <span class="s">"Briven contract check: idempotent replay"</span>}</span>
+<span class="l h6 m m5" data-n="20">      ],</span>
+<span class="l h6 m m6" data-n="21">      <span class="k">"assertions"</span>: [</span>
+<span class="l h8 m m6" data-n="22">        {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="l h8 m m6" data-n="23">        {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/object"</span>, <span class="k">"expected"</span>: <span class="s">"payment_intent"</span>},</span>
+<span class="l h8 m m6" data-n="24">        {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/livemode"</span>, <span class="k">"expected"</span>: <span class="b">false</span>},</span>
+<span class="l h8 m m6" data-n="25">        {<span class="k">"op"</span>: <span class="s">"json_exists"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>},</span>
+<span class="l h8 m m6" data-n="26">        {<span class="k">"op"</span>: <span class="s">"json_exists"</span>, <span class="k">"pointer"</span>: <span class="s">"/created"</span>},</span>
+<span class="l h8 m m6" data-n="27">        {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/amount"</span>, <span class="k">"expected"</span>: <span class="n">1500</span>}</span>
+<span class="l h6 m m6" data-n="28">      ]</span>
+<span class="l h4" data-n="29">    },</span>
+<span class="l h4" data-n="30">    {</span>
+<span class="l h6" data-n="31">      <span class="k">"id"</span>: <span class="s">"replay"</span>,</span>
+<span class="l h6" data-n="32">      <span class="k">"method"</span>: <span class="s">"POST"</span>,</span>
+<span class="l h6" data-n="33">      <span class="k">"path"</span>: <span class="s">"/v1/payment_intents"</span>,</span>
+<span class="l h6" data-n="34">      <span class="k">"headers"</span>: [</span>
+<span class="l h8" data-n="35">        {<span class="k">"name"</span>: <span class="s">"Idempotency-Key"</span>, <span class="k">"value"</span>: <span class="s">"briven-stripe-test-idempotency-v1"</span>}</span>
+<span class="l h6" data-n="36">      ],</span>
+<span class="l h6" data-n="37">      <span class="k">"form"</span>: [</span>
+<span class="l h8" data-n="38">        {<span class="k">"name"</span>: <span class="s">"amount"</span>, <span class="k">"value"</span>: <span class="s">"1500"</span>},</span>
+<span class="l h8" data-n="39">        {<span class="k">"name"</span>: <span class="s">"currency"</span>, <span class="k">"value"</span>: <span class="s">"usd"</span>},</span>
+<span class="l h8" data-n="40">        {<span class="k">"name"</span>: <span class="s">"description"</span>, <span class="k">"value"</span>: <span class="s">"Briven contract check: idempotent replay"</span>}</span>
+<span class="l h6" data-n="41">      ],</span>
+<span class="l h6" data-n="42">      <span class="k">"assertions"</span>: [</span>
+<span class="l h8" data-n="43">        {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="l h8 m m7" data-n="44">        {<span class="k">"op"</span>: <span class="s">"json_equals_capture"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>,</span>
+<span class="l h9 m m7" data-n="45">         <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"first"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}},</span>
+<span class="l h8 m m7" data-n="46">        {<span class="k">"op"</span>: <span class="s">"json_equals_capture"</span>, <span class="k">"pointer"</span>: <span class="s">"/created"</span>,</span>
+<span class="l h9 m m7" data-n="47">         <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"first"</span>, <span class="k">"pointer"</span>: <span class="s">"/created"</span>}},</span>
+<span class="l h8" data-n="48">        {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/amount"</span>, <span class="k">"expected"</span>: <span class="n">1500</span>}</span>
+<span class="l h6" data-n="49">      ]</span>
+<span class="l h4" data-n="50">    },</span>
+<span class="l h4" data-n="51">    {</span>
+<span class="l h6" data-n="52">      <span class="k">"id"</span>: <span class="s">"retrieve"</span>,</span>
+<span class="l h6" data-n="53">      <span class="k">"method"</span>: <span class="s">"GET"</span>,</span>
+<span class="l h6 m m8" data-n="54">      <span class="k">"path"</span>: <span class="s">"/v1/payment_intents/{id}"</span>,</span>
+<span class="l h6 m m8" data-n="55">      <span class="k">"path_params"</span>: [</span>
+<span class="l h8 m m8" data-n="56">        {<span class="k">"name"</span>: <span class="s">"id"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"first"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}}</span>
+<span class="l h6 m m8" data-n="57">      ],</span>
+<span class="l h6" data-n="58">      <span class="k">"assertions"</span>: [</span>
+<span class="l h8" data-n="59">        {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="l h8" data-n="60">        {<span class="k">"op"</span>: <span class="s">"json_equals_capture"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>,</span>
+<span class="l h9" data-n="61">         <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"replay"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}},</span>
+<span class="l h8" data-n="62">        {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/object"</span>, <span class="k">"expected"</span>: <span class="s">"payment_intent"</span>}</span>
+<span class="l h6" data-n="63">      ]</span>
+<span class="l h4" data-n="64">    }</span>
+<span class="l h2" data-n="65">  ]</span>
+<span class="l" data-n="66">}</span></code></pre>
       </div>
       <ol class="notes" role="list">
         <li class="note-item" data-note="1">
           <p class="note-lines">Lines 2 to 4</p>
-          <h3 class="note-title">Format, name, target</h3>
+          <h3 class="note-title" id="format-name-target">Format, name, target</h3>
           <p>Format v2, an id that names the contract in every result, and a remote target. A v1 contract can only talk to a loopback port.</p>
         </li>
         <li class="note-item" data-note="2">
           <p class="note-lines">Line 5</p>
-          <h3 class="note-title">The one host</h3>
-          <p>A contract names exactly one host. A run needs <code>--allow-host api.stripe.com</code> as well, or nothing is sent.</p>
+          <h3 class="note-title" id="the-one-host">The one host</h3>
+          <p>A contract names exactly one host. A run needs <code><span class="u">--allow-host api.stripe.com</span></code> as well, or nothing is sent.</p>
         </li>
         <li class="note-item" data-note="3">
           <p class="note-lines">Line 6</p>
-          <h3 class="note-title">The key, by name</h3>
-          <p>The file names an environment variable and never holds the key. Briven reads the variable only when you pass <code>--allow-env STRIPE_TEST_KEY</code>.</p>
+          <h3 class="note-title" id="the-key-by-name">The key, by name</h3>
+          <p>The file names an environment variable and never holds the key. Briven reads the variable only when you pass <code><span class="u">--allow-env STRIPE_TEST_KEY</span></code>.</p>
         </li>
         <li class="note-item" data-note="4">
           <p class="note-lines">Lines 7 and 13 to 15</p>
-          <h3 class="note-title">Headers, allowed by name</h3>
-          <p>A step can set only the headers that the contract lists up front. This one sends the same <code>Idempotency-Key</code> twice.</p>
+          <h3 class="note-title" id="headers-allowed-by-name">Headers, allowed by name</h3>
+          <p>A step can set only the headers that the contract lists up front. This one sends the same <code class="u">Idempotency-Key</code> twice.</p>
         </li>
         <li class="note-item" data-note="5">
           <p class="note-lines">Lines 16 to 20</p>
-          <h3 class="note-title">The request body</h3>
+          <h3 class="note-title" id="the-request-body">The request body</h3>
           <p>Form fields with literal values: the amount, the currency and a description.</p>
         </li>
         <li class="note-item" data-note="6">
           <p class="note-lines">Lines 21 to 28</p>
-          <h3 class="note-title">What the first answer must be</h3>
+          <h3 class="note-title" id="what-the-first-answer-must-be">What the first answer must be</h3>
           <p>Status 200, a PaymentIntent, in test mode (<code>livemode</code> is <code>false</code>), with an <code>id</code>, a <code>created</code> time and the amount that was sent.</p>
         </li>
         <li class="note-item" data-note="7">
           <p class="note-lines">Lines 44 to 47</p>
-          <h3 class="note-title">The promise itself</h3>
+          <h3 class="note-title" id="the-promise-itself">The promise itself</h3>
           <p>The replay must return the <code>id</code> and the <code>created</code> time of the first answer. A second PaymentIntent would have its own, and the run would end with exit code 1.</p>
         </li>
         <li class="note-item" data-note="8">
           <p class="note-lines">Lines 54 to 57</p>
-          <h3 class="note-title">A captured value in a path</h3>
+          <h3 class="note-title" id="a-captured-value-in-a-path">A captured value in a path</h3>
           <p>The <code>id</code> from the first step fills the <code>{id}</code> segment of the path. It is percent-encoded, and it replaces the whole segment.</p>
         </li>
       </ol>
@@ -267,10 +591,9 @@
 </section>
 
 <section class="section" id="catches" aria-labelledby="catches-title">
-  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">03</span><span class="of">/04</span><span class="label-name">What it catches</span></p>
+      <p class="section-label"><span class="num">03</span><span class="of">/05</span> <span class="label-name">What it catches</span><a class="anchor" href="#catches" aria-label="Link to this section: What it catches" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="catches-title" data-reveal="lines"><span class="line"><span class="rise">Same status. Same shape.</span></span> <span class="line"><span class="rise grad">Still caught.</span></span></h2>
       <p class="lead" data-reveal="up">The mock that ships with Briven can break each promise on purpose, with the same status code and the same JSON shape. Each fault mode fails exactly one contract of the pack.</p>
     </div>
@@ -279,72 +602,72 @@
       <li class="fault">
         <p class="fault-mode">stripe-amount-drift</p>
         <p>Retrieval returns one minor unit more than was created.</p>
-        <p class="fault-hit">Fails <code>payment-intent-amount</code></p>
+        <p class="fault-hit">Fails <code class="u">payment-intent-amount</code></p>
       </li>
       <li class="fault">
         <p class="fault-mode">stripe-replay-duplicates</p>
-        <p>The <code>Idempotency-Key</code> is ignored, so the replay creates a second PaymentIntent.</p>
-        <p class="fault-hit">Fails <code>payment-intent-idempotency</code></p>
+        <p>The <code class="u">Idempotency-Key</code> is ignored, so the replay creates a second PaymentIntent.</p>
+        <p class="fault-hit">Fails <code><span class="u">payment-intent-idempotency</span></code></p>
       </li>
       <li class="fault">
         <p class="fault-mode">stripe-page-overlap</p>
         <p>A page starts with the cursor item instead of the item after it, so one item appears on two pages.</p>
-        <p class="fault-hit">Fails <code>invoice-item-pagination</code></p>
+        <p class="fault-hit">Fails <code class="u">invoice-item-pagination</code></p>
       </li>
       <li class="fault">
         <p class="fault-mode">stripe-page-gap</p>
         <p>A page starts one item too late, so one item is on no page and no item repeats.</p>
-        <p class="fault-hit">Fails <code>invoice-item-pagination</code></p>
+        <p class="fault-hit">Fails <code class="u">invoice-item-pagination</code></p>
       </li>
       <li class="fault">
         <p class="fault-mode">stripe-invoice-total-drift</p>
         <p><code>total</code> and <code>amount_due</code> are one minor unit more than <code>subtotal</code>.</p>
-        <p class="fault-hit">Fails <code>invoice-total</code></p>
+        <p class="fault-hit">Fails <code class="u">invoice-total</code></p>
       </li>
     </ul>
 
     <div class="split">
       <div class="split-text" data-reveal="up">
-        <h3 class="heading">The pagination contract, against the mock</h3>
+        <h3 class="heading" id="the-pagination-contract-against-the-mock">The pagination contract, against the mock</h3>
         <p>The step shown here asks for the list two items at a time and follows it to its end. <code>json_items_unique</code> then checks all pages as one list: three items, each ID once.</p>
-        <p>With the mock in <code>stripe-page-overlap</code> mode, the same command exits 1 with <code>json_items_unique "/data": an item appears more than once</code>. In <code>stripe-page-gap</code> mode it exits 1 with <code>item count differs from the expected count</code>.</p>
+        <p>With the mock in <code class="u">stripe-page-overlap</code> mode, the same command exits 1 with <code>json_items_unique <span class="u">"/data":</span> an item appears more than once</code>. In <code class="u">stripe-page-gap</code> mode it exits 1 with <code>item count differs from the expected count</code>.</p>
         <p class="note">The command and its output are from the README. The mock runs on a loopback port and accepts only a fake key.</p>
       </div>
       <div class="split-main" data-reveal="window">
         <div class="code window">
-          <div class="window-bar"><span class="window-title">contracts/stripe-test/invoice-item-pagination.contract.json</span></div>
-          <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="85-104"><code><span class="l" data-n="85"><span class="p">{</span></span>
-<span class="l h2" data-n="86">  <span class="k">"id"</span><span class="p">:</span> <span class="s">"paged"</span><span class="p">,</span></span>
-<span class="l h2" data-n="87">  <span class="k">"method"</span><span class="p">:</span> <span class="s">"GET"</span><span class="p">,</span></span>
-<span class="l h2" data-n="88">  <span class="k">"path"</span><span class="p">:</span> <span class="s">"/v1/invoiceitems"</span><span class="p">,</span></span>
-<span class="l h2" data-n="89">  <span class="k">"query"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="90">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"customer"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"customer"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="91">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"limit"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"2"</span><span class="p">}</span></span>
-<span class="l h2" data-n="92">  <span class="p">]</span><span class="p">,</span></span>
-<span class="l h2" data-n="93">  <span class="k">"paginate"</span><span class="p">:</span> <span class="p">{</span></span>
-<span class="l h4" data-n="94">    <span class="k">"cursor"</span><span class="p">:</span> <span class="p">{</span><span class="k">"last_item"</span><span class="p">:</span> <span class="p">{</span><span class="k">"items"</span><span class="p">:</span> <span class="s">"/data"</span><span class="p">,</span> <span class="k">"key"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="95">    <span class="k">"cursor_param"</span><span class="p">:</span> <span class="s">"starting_after"</span><span class="p">,</span></span>
-<span class="l h4" data-n="96">    <span class="k">"has_more"</span><span class="p">:</span> <span class="s">"/has_more"</span><span class="p">,</span></span>
-<span class="l h4" data-n="97">    <span class="k">"max_pages"</span><span class="p">:</span> <span class="n">5</span></span>
-<span class="l h2" data-n="98">  <span class="p">}</span><span class="p">,</span></span>
-<span class="l h2" data-n="99">  <span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="100">    <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="101">    <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/object"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="s">"list"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="102">    <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_items_unique"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/data"</span><span class="p">,</span> <span class="k">"key"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">,</span> <span class="k">"expected_count"</span><span class="p">:</span> <span class="n">3</span><span class="p">}</span></span>
-<span class="l h2" data-n="103">  <span class="p">]</span></span>
-<span class="l" data-n="104"><span class="p">}</span></span></code></pre>
+          <div class="window-bar"><span class="window-title path"><span class="u">contracts/stripe-test/</span><span class="u">invoice-item-pagination.contract.json</span></span></div>
+          <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="85-104"><code class="j"><span class="l" data-n="85">{</span>
+<span class="l h2" data-n="86">  <span class="k">"id"</span>: <span class="s">"paged"</span>,</span>
+<span class="l h2" data-n="87">  <span class="k">"method"</span>: <span class="s">"GET"</span>,</span>
+<span class="l h2" data-n="88">  <span class="k">"path"</span>: <span class="s">"/v1/invoiceitems"</span>,</span>
+<span class="l h2" data-n="89">  <span class="k">"query"</span>: [</span>
+<span class="l h4" data-n="90">    {<span class="k">"name"</span>: <span class="s">"customer"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"customer"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}},</span>
+<span class="l h4" data-n="91">    {<span class="k">"name"</span>: <span class="s">"limit"</span>, <span class="k">"value"</span>: <span class="s">"2"</span>}</span>
+<span class="l h2" data-n="92">  ],</span>
+<span class="l h2" data-n="93">  <span class="k">"paginate"</span>: {</span>
+<span class="l h4" data-n="94">    <span class="k">"cursor"</span>: {<span class="k">"last_item"</span>: {<span class="k">"items"</span>: <span class="s">"/data"</span>, <span class="k">"key"</span>: <span class="s">"/id"</span>}},</span>
+<span class="l h4" data-n="95">    <span class="k">"cursor_param"</span>: <span class="s">"starting_after"</span>,</span>
+<span class="l h4" data-n="96">    <span class="k">"has_more"</span>: <span class="s">"/has_more"</span>,</span>
+<span class="l h4" data-n="97">    <span class="k">"max_pages"</span>: <span class="n">5</span></span>
+<span class="l h2" data-n="98">  },</span>
+<span class="l h2" data-n="99">  <span class="k">"assertions"</span>: [</span>
+<span class="l h4" data-n="100">    {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="l h4" data-n="101">    {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/object"</span>, <span class="k">"expected"</span>: <span class="s">"list"</span>},</span>
+<span class="l h4" data-n="102">    {<span class="k">"op"</span>: <span class="s">"json_items_unique"</span>, <span class="k">"pointer"</span>: <span class="s">"/data"</span>, <span class="k">"key"</span>: <span class="s">"/id"</span>, <span class="k">"expected_count"</span>: <span class="n">3</span>}</span>
+<span class="l h2" data-n="103">  ]</span>
+<span class="l" data-n="104">}</span></code></pre>
         </div>
         <div class="code window">
           <div class="window-bar"><span class="window-title">Terminal (PowerShell)</span></div>
-          <pre><code><span class="c">briven</span> run contracts/stripe-test/invoice-item-pagination.contract.json <span class="f">--base-url</span> http://127.0.0.1:8089 <span class="f">--allow-env</span> STRIPE_TEST_KEY<span class="p">;</span> <span class="n">$LASTEXITCODE</span></code></pre>
-          <pre><code><span class="ok">customer: passed</span>
-<span class="ok">item-a: passed</span>
-<span class="ok">item-b: passed</span>
-<span class="ok">item-c: passed</span>
-<span class="ok">one-page: passed</span>
-<span class="ok">paged: passed (2 pages)</span>
-run: passed in 7 ms
-0</code></pre>
+          <pre><code><span class="r"><span class="c">briven</span> run <span class="u">contracts/stripe-test/invoice-item-pagination.contract.json</span> <span class="u"><span class="f">--base-url</span> http://127.0.0.1:8089</span> <span class="u"><span class="f">--allow-env</span> STRIPE_TEST_KEY<span class="p">;</span></span> <span class="n">$LASTEXITCODE</span></span></code></pre>
+          <pre><code><span class="r"><span class="ok">customer: passed</span></span>
+<span class="r"><span class="ok">item-a: passed</span></span>
+<span class="r"><span class="ok">item-b: passed</span></span>
+<span class="r"><span class="ok">item-c: passed</span></span>
+<span class="r"><span class="ok">one-page: passed</span></span>
+<span class="r"><span class="ok">paged: passed (2 pages)</span></span>
+<span class="r">run: passed in 7 ms</span>
+<span class="r">0</span></code></pre>
         </div>
       </div>
     </div>
@@ -352,10 +675,9 @@ run: passed in 7 ms
 </section>
 
 <section class="section" id="github" aria-labelledby="github-title">
-  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">04</span><span class="of">/04</span><span class="label-name">GitHub REST API</span></p>
+      <p class="section-label"><span class="num">04</span><span class="of">/05</span> <span class="label-name">GitHub REST API</span><a class="anchor" href="#github" aria-label="Link to this section: GitHub REST API" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="github-title" data-reveal="lines"><span class="line"><span class="rise">A second pack,</span></span> <span class="line"><span class="rise grad">not yet run live.</span></span></h2>
       <p class="lead" data-reveal="up">Four contracts for issues in a repository you own. They are written and tested against a GitHub-shaped mock, and they have never been run against GitHub.</p>
     </div>
@@ -363,33 +685,620 @@ run: passed in 7 ms
     <ul class="pack persp" role="list" data-reveal="flip">
       <li class="card pack-card tilt">
         <p class="card-tag">3 requests</p>
-        <h3 class="heading">Issue roundtrip</h3>
+        <h3 class="heading" id="issue-roundtrip">Issue roundtrip</h3>
         <p class="card-text">Create an issue, then retrieve it by the returned number. The retrieved <code>number</code>, <code>id</code>, <code>node_id</code>, <code>title</code> and <code>body</code> equal the created ones, the title is the one that was sent, and the issue is <code>open</code>.</p>
         <p class="pack-file">issue-roundtrip.contract.json</p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of issue-roundtrip.contract.json" data-from="file-issue-roundtrip"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/github-api/issue-roundtrip.contract.json" aria-label="View on GitHub: issue-roundtrip.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card pack-card tilt">
         <p class="card-tag">6 requests</p>
-        <h3 class="heading">The same label, twice</h3>
-        <p class="card-text">Create an issue without labels and add the label <code>briven-contract-check</code> to it twice. Each answer lists exactly one label, the second names the same label <code>id</code> as the first, and the issue's label list and the issue itself show it once.</p>
+        <h3 class="heading" id="the-same-label-twice">The same label, twice</h3>
+        <p class="card-text">Create an issue without labels and add the label <code class="u">briven-contract-check</code> to it twice. Each answer lists exactly one label, the second names the same label <code>id</code> as the first, and the issue's label list and the issue itself show it once.</p>
         <p class="pack-file">label-idempotency.contract.json</p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of label-idempotency.contract.json" data-from="file-label-idempotency"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/github-api/label-idempotency.contract.json" aria-label="View on GitHub: label-idempotency.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card pack-card tilt">
         <p class="card-tag">7 requests</p>
-        <h3 class="heading">Comment count</h3>
+        <h3 class="heading" id="comment-count">Comment count</h3>
         <p class="card-text">Create an issue and write three comments. The comment list holds exactly three distinct comment IDs, and that number equals the issue's own <code>comments</code> field.</p>
         <p class="pack-file">comment-count.contract.json</p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of comment-count.contract.json" data-from="file-comment-count"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/github-api/comment-count.contract.json" aria-label="View on GitHub: comment-count.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card pack-card tilt">
         <p class="card-tag">At most 12 requests</p>
-        <h3 class="heading">Pages by number</h3>
+        <h3 class="heading" id="pages-by-number">Pages by number</h3>
         <p class="card-text">Create a label that only this run uses and three issues with it. Listing the issues with that label in one page returns exactly three distinct numbers. Listing them two per page, by page number until a page is empty, also returns exactly three distinct numbers: no issue twice, none missing.</p>
         <p class="pack-file">issue-pagination.contract.json</p>
+        <div class="card-actions"><button class="copy text" type="button" aria-label="Copy JSON of issue-pagination.contract.json" data-from="file-issue-pagination"><span class="copy-idle">Copy JSON</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button> <a class="more" href="https://github.com/brivenhq/briven/blob/main/contracts/github-api/issue-pagination.contract.json" aria-label="View on GitHub: issue-pagination.contract.json">View on GitHub<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a></div>
         <span class="glare" aria-hidden="true"></span>
       </li>
     </ul>
+
+    <div class="files" data-reveal="up">
+      <h3 class="heading files-title" id="github-files">The four GitHub contracts, in full</h3>
+      <details class="file">
+        <summary><span class="file-name"><span class="u">contracts/github-api/</span><span class="u">issue-roundtrip.contract.json</span></span> <span class="file-size">82 lines</span></summary>
+        <div class="code window">
+          <pre data-file="contracts/github-api/issue-roundtrip.contract.json" data-whole=""><code id="file-issue-roundtrip">{
+  "version": 2,
+  "id": "github-issue-roundtrip",
+  "target": "remote",
+  "allow_hosts": ["api.github.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "GITHUB_TOKEN"}},
+  "allow_headers": ["Accept", "User-Agent", "X-GitHub-Api-Version"],
+  "steps": [
+    {
+      "id": "user",
+      "method": "GET",
+      "path": "/user",
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/login"}
+      ]
+    },
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: issue round trip",
+        "body": "Created by a Briven contract run. It can be closed."
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_exists", "pointer": "/node_id"},
+        {"op": "json_equals", "pointer": "/title",
+         "expected": "Briven contract check: issue round trip"},
+        {"op": "json_equals", "pointer": "/body",
+         "expected": "Created by a Briven contract run. It can be closed."},
+        {"op": "json_equals", "pointer": "/state", "expected": "open"}
+      ]
+    },
+    {
+      "id": "retrieve",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_equals_capture", "pointer": "/number",
+         "from": {"step": "create", "pointer": "/number"}},
+        {"op": "json_equals_capture", "pointer": "/id",
+         "from": {"step": "create", "pointer": "/id"}},
+        {"op": "json_equals_capture", "pointer": "/node_id",
+         "from": {"step": "create", "pointer": "/node_id"}},
+        {"op": "json_equals_capture", "pointer": "/title",
+         "from": {"step": "create", "pointer": "/title"}},
+        {"op": "json_equals", "pointer": "/title",
+         "expected": "Briven contract check: issue round trip"},
+        {"op": "json_equals_capture", "pointer": "/body",
+         "from": {"step": "create", "pointer": "/body"}},
+        {"op": "json_equals", "pointer": "/state", "expected": "open"}
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </details>
+      <details class="file">
+        <summary><span class="file-name"><span class="u">contracts/github-api/</span><span class="u">label-idempotency.contract.json</span></span> <span class="file-size">129 lines</span></summary>
+        <div class="code window">
+          <pre data-file="contracts/github-api/label-idempotency.contract.json" data-whole=""><code id="file-label-idempotency">{
+  "version": 2,
+  "id": "github-label-idempotency",
+  "target": "remote",
+  "allow_hosts": ["api.github.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "GITHUB_TOKEN"}},
+  "allow_headers": ["Accept", "User-Agent", "X-GitHub-Api-Version"],
+  "steps": [
+    {
+      "id": "user",
+      "method": "GET",
+      "path": "/user",
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/login"}
+      ]
+    },
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: label idempotency",
+        "body": "Created by a Briven contract run. It can be closed."
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 0}
+      ]
+    },
+    {
+      "id": "label-first",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}/labels",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {"labels": ["briven-contract-check"]},
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/name", "expected_count": 1},
+        {"op": "json_equals", "pointer": "/0/name", "expected": "briven-contract-check"}
+      ]
+    },
+    {
+      "id": "label-again",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}/labels",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {"labels": ["briven-contract-check"]},
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/name", "expected_count": 1},
+        {"op": "json_equals", "pointer": "/0/name", "expected": "briven-contract-check"},
+        {"op": "json_equals_capture", "pointer": "/0/id",
+         "from": {"step": "label-first", "pointer": "/0/id"}}
+      ]
+    },
+    {
+      "id": "labels",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}/labels",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "query": [
+        {"name": "per_page", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/name", "expected_count": 1},
+        {"op": "json_equals", "pointer": "/0/name", "expected": "briven-contract-check"}
+      ]
+    },
+    {
+      "id": "issue",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 1},
+        {"op": "json_equals", "pointer": "/labels/0/name", "expected": "briven-contract-check"}
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </details>
+      <details class="file">
+        <summary><span class="file-name"><span class="u">contracts/github-api/</span><span class="u">comment-count.contract.json</span></span> <span class="file-size">147 lines</span></summary>
+        <div class="code window">
+          <pre data-file="contracts/github-api/comment-count.contract.json" data-whole=""><code id="file-comment-count">{
+  "version": 2,
+  "id": "github-comment-count",
+  "target": "remote",
+  "allow_hosts": ["api.github.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "GITHUB_TOKEN"}},
+  "allow_headers": ["Accept", "User-Agent", "X-GitHub-Api-Version"],
+  "steps": [
+    {
+      "id": "user",
+      "method": "GET",
+      "path": "/user",
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/login"}
+      ]
+    },
+    {
+      "id": "create",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: comment count",
+        "body": "Created by a Briven contract run. It can be closed."
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_equals", "pointer": "/comments", "expected": 0}
+      ]
+    },
+    {
+      "id": "comment-a",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}/comments",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {"body": "Briven contract check: comment A"},
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_equals", "pointer": "/body", "expected": "Briven contract check: comment A"}
+      ]
+    },
+    {
+      "id": "comment-b",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}/comments",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {"body": "Briven contract check: comment B"},
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_equals", "pointer": "/body", "expected": "Briven contract check: comment B"}
+      ]
+    },
+    {
+      "id": "comment-c",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}/comments",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {"body": "Briven contract check: comment C"},
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/id"},
+        {"op": "json_equals", "pointer": "/body", "expected": "Briven contract check: comment C"}
+      ]
+    },
+    {
+      "id": "issue",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/comments"}
+      ]
+    },
+    {
+      "id": "comments",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues/{number}/comments",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}},
+        {"name": "number", "from": {"step": "create", "pointer": "/number"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "query": [
+        {"name": "per_page", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/id", "expected_count": 3},
+        {"op": "json_items_unique", "pointer": "", "key": "/id",
+         "count_from": {"step": "issue", "pointer": "/comments"}}
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </details>
+      <details class="file">
+        <summary><span class="file-name"><span class="u">contracts/github-api/</span><span class="u">issue-pagination.contract.json</span></span> <span class="file-size">201 lines</span></summary>
+        <div class="code window">
+          <pre data-file="contracts/github-api/issue-pagination.contract.json" data-whole=""><code id="file-issue-pagination">{
+  "version": 2,
+  "id": "github-issue-pagination",
+  "target": "remote",
+  "allow_hosts": ["api.github.com"],
+  "auth": {"scheme": "bearer", "token": {"env": "GITHUB_TOKEN"}},
+  "allow_headers": ["Accept", "User-Agent", "X-GitHub-Api-Version"],
+  "steps": [
+    {
+      "id": "user",
+      "method": "GET",
+      "path": "/user",
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_exists", "pointer": "/login"}
+      ]
+    },
+    {
+      "id": "anchor",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination anchor",
+        "body": "Created by a Briven contract run. Its node ID names the label of this run. It can be closed."
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/node_id"}
+      ]
+    },
+    {
+      "id": "label",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/labels",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "name": "replaced-by-the-anchor-node-id",
+        "color": "ededed",
+        "description": "Briven contract check: one pagination run"
+      },
+      "json_set": [
+        {"pointer": "/name", "from": {"step": "anchor", "pointer": "/node_id"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_equals_capture", "pointer": "/name",
+         "from": {"step": "anchor", "pointer": "/node_id"}}
+      ]
+    },
+    {
+      "id": "issue-a",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination A",
+        "labels": ["replaced-by-the-label-of-this-run"]
+      },
+      "json_set": [
+        {"pointer": "/labels/0", "from": {"step": "label", "pointer": "/name"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 1},
+        {"op": "json_equals_capture", "pointer": "/labels/0/name",
+         "from": {"step": "label", "pointer": "/name"}}
+      ]
+    },
+    {
+      "id": "issue-b",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination B",
+        "labels": ["replaced-by-the-label-of-this-run"]
+      },
+      "json_set": [
+        {"pointer": "/labels/0", "from": {"step": "label", "pointer": "/name"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 1},
+        {"op": "json_equals_capture", "pointer": "/labels/0/name",
+         "from": {"step": "label", "pointer": "/name"}}
+      ]
+    },
+    {
+      "id": "issue-c",
+      "method": "POST",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "json": {
+        "title": "Briven contract check: pagination C",
+        "labels": ["replaced-by-the-label-of-this-run"]
+      },
+      "json_set": [
+        {"pointer": "/labels/0", "from": {"step": "label", "pointer": "/name"}}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 201},
+        {"op": "json_exists", "pointer": "/number"},
+        {"op": "json_items_unique", "pointer": "/labels", "key": "/name", "expected_count": 1},
+        {"op": "json_equals_capture", "pointer": "/labels/0/name",
+         "from": {"step": "label", "pointer": "/name"}}
+      ]
+    },
+    {
+      "id": "one-page",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "query": [
+        {"name": "labels", "from": {"step": "label", "pointer": "/name"}},
+        {"name": "state", "value": "all"},
+        {"name": "per_page", "value": "100"}
+      ],
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/number", "expected_count": 3}
+      ]
+    },
+    {
+      "id": "paged",
+      "method": "GET",
+      "path": "/repos/{owner}/briven-contract-test/issues",
+      "path_params": [
+        {"name": "owner", "from": {"step": "user", "pointer": "/login"}}
+      ],
+      "headers": [
+        {"name": "Accept", "value": "application/vnd.github+json"},
+        {"name": "User-Agent", "value": "briven-contract-check"},
+        {"name": "X-GitHub-Api-Version", "value": "2022-11-28"}
+      ],
+      "query": [
+        {"name": "labels", "from": {"step": "label", "pointer": "/name"}},
+        {"name": "state", "value": "all"},
+        {"name": "per_page", "value": "2"}
+      ],
+      "paginate": {
+        "cursor": {"page_number": {"items": ""}},
+        "cursor_param": "page",
+        "max_pages": 5
+      },
+      "assertions": [
+        {"op": "status_is", "expected": 200},
+        {"op": "json_items_unique", "pointer": "", "key": "/number", "expected_count": 3}
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </details>
+    </div>
 
     <div class="notices" data-reveal="stagger">
       <div class="notice pending">
@@ -404,61 +1313,61 @@ run: passed in 7 ms
 
     <div class="split">
       <div class="split-text" data-reveal="up">
-        <h3 class="heading">Pages by number, until one is empty</h3>
-        <p>GitHub numbers its pages, so this step counts them: <code>page_number</code> requests page 1, page 2 and so on, until a page comes back empty. <code>"items": ""</code> says that the whole body is the list.</p>
+        <h3 class="heading" id="pages-by-number-until-one-is-empty">Pages by number, until one is empty</h3>
+        <p>GitHub numbers its pages, so this step counts them: <code>page_number</code> requests page 1, page 2 and so on, until a page comes back empty. <code class="u">"items": ""</code> says that the whole body is the list.</p>
         <ul class="faults compact" role="list">
           <li class="fault">
             <p class="fault-mode">github-title-drift</p>
             <p>Retrieval returns the title without its last character.</p>
-            <p class="fault-hit">Fails <code>issue-roundtrip</code></p>
+            <p class="fault-hit">Fails <code class="u">issue-roundtrip</code></p>
           </li>
           <li class="fault">
             <p class="fault-mode">github-label-duplicates</p>
             <p>Adding a label that the issue already has puts it on the issue a second time.</p>
-            <p class="fault-hit">Fails <code>label-idempotency</code></p>
+            <p class="fault-hit">Fails <code class="u">label-idempotency</code></p>
           </li>
           <li class="fault">
             <p class="fault-mode">github-comment-count-drift</p>
             <p>The issue's <code>comments</code> field is one less than the number of comments that are listed.</p>
-            <p class="fault-hit">Fails <code>comment-count</code></p>
+            <p class="fault-hit">Fails <code class="u">comment-count</code></p>
           </li>
           <li class="fault">
             <p class="fault-mode">github-page-gap</p>
             <p>Every page after the first starts one item too late, so one issue is on no page and no issue repeats.</p>
-            <p class="fault-hit">Fails <code>issue-pagination</code></p>
+            <p class="fault-hit">Fails <code class="u">issue-pagination</code></p>
           </li>
         </ul>
       </div>
       <div class="split-main" data-reveal="window">
         <div class="code window">
-          <div class="window-bar"><span class="window-title">contracts/github-api/issue-pagination.contract.json</span></div>
-          <pre data-file="contracts/github-api/issue-pagination.contract.json" data-lines="173-199"><code><span class="l" data-n="173"><span class="p">{</span></span>
-<span class="l h2" data-n="174">  <span class="k">"id"</span><span class="p">:</span> <span class="s">"paged"</span><span class="p">,</span></span>
-<span class="l h2" data-n="175">  <span class="k">"method"</span><span class="p">:</span> <span class="s">"GET"</span><span class="p">,</span></span>
-<span class="l h2" data-n="176">  <span class="k">"path"</span><span class="p">:</span> <span class="s">"/repos/{owner}/briven-contract-test/issues"</span><span class="p">,</span></span>
-<span class="l h2" data-n="177">  <span class="k">"path_params"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="178">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"owner"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"user"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/login"</span><span class="p">}</span><span class="p">}</span></span>
-<span class="l h2" data-n="179">  <span class="p">]</span><span class="p">,</span></span>
-<span class="l h2" data-n="180">  <span class="k">"headers"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="181">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"Accept"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"application/vnd.github+json"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="182">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"User-Agent"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"briven-contract-check"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="183">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"X-GitHub-Api-Version"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"2022-11-28"</span><span class="p">}</span></span>
-<span class="l h2" data-n="184">  <span class="p">]</span><span class="p">,</span></span>
-<span class="l h2" data-n="185">  <span class="k">"query"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="186">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"labels"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"label"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/name"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="187">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"state"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"all"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="188">    <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"per_page"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"2"</span><span class="p">}</span></span>
-<span class="l h2" data-n="189">  <span class="p">]</span><span class="p">,</span></span>
-<span class="l h2" data-n="190">  <span class="k">"paginate"</span><span class="p">:</span> <span class="p">{</span></span>
-<span class="l h4" data-n="191">    <span class="k">"cursor"</span><span class="p">:</span> <span class="p">{</span><span class="k">"page_number"</span><span class="p">:</span> <span class="p">{</span><span class="k">"items"</span><span class="p">:</span> <span class="s">""</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="192">    <span class="k">"cursor_param"</span><span class="p">:</span> <span class="s">"page"</span><span class="p">,</span></span>
-<span class="l h4" data-n="193">    <span class="k">"max_pages"</span><span class="p">:</span> <span class="n">5</span></span>
-<span class="l h2" data-n="194">  <span class="p">}</span><span class="p">,</span></span>
-<span class="l h2" data-n="195">  <span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="196">    <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h4" data-n="197">    <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_items_unique"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">""</span><span class="p">,</span> <span class="k">"key"</span><span class="p">:</span> <span class="s">"/number"</span><span class="p">,</span> <span class="k">"expected_count"</span><span class="p">:</span> <span class="n">3</span><span class="p">}</span></span>
-<span class="l h2" data-n="198">  <span class="p">]</span></span>
-<span class="l" data-n="199"><span class="p">}</span></span></code></pre>
+          <div class="window-bar"><span class="window-title path"><span class="u">contracts/github-api/</span><span class="u">issue-pagination.contract.json</span></span></div>
+          <pre data-file="contracts/github-api/issue-pagination.contract.json" data-lines="173-199"><code class="j"><span class="l" data-n="173">{</span>
+<span class="l h2" data-n="174">  <span class="k">"id"</span>: <span class="s">"paged"</span>,</span>
+<span class="l h2" data-n="175">  <span class="k">"method"</span>: <span class="s">"GET"</span>,</span>
+<span class="l h2" data-n="176">  <span class="k">"path"</span>: <span class="s">"/repos/{owner}/briven-contract-test/issues"</span>,</span>
+<span class="l h2" data-n="177">  <span class="k">"path_params"</span>: [</span>
+<span class="l h4" data-n="178">    {<span class="k">"name"</span>: <span class="s">"owner"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"user"</span>, <span class="k">"pointer"</span>: <span class="s">"/login"</span>}}</span>
+<span class="l h2" data-n="179">  ],</span>
+<span class="l h2" data-n="180">  <span class="k">"headers"</span>: [</span>
+<span class="l h4" data-n="181">    {<span class="k">"name"</span>: <span class="s">"Accept"</span>, <span class="k">"value"</span>: <span class="s">"application/vnd.github+json"</span>},</span>
+<span class="l h4" data-n="182">    {<span class="k">"name"</span>: <span class="s">"User-Agent"</span>, <span class="k">"value"</span>: <span class="s">"briven-contract-check"</span>},</span>
+<span class="l h4" data-n="183">    {<span class="k">"name"</span>: <span class="s">"X-GitHub-Api-Version"</span>, <span class="k">"value"</span>: <span class="s">"2022-11-28"</span>}</span>
+<span class="l h2" data-n="184">  ],</span>
+<span class="l h2" data-n="185">  <span class="k">"query"</span>: [</span>
+<span class="l h4" data-n="186">    {<span class="k">"name"</span>: <span class="s">"labels"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"label"</span>, <span class="k">"pointer"</span>: <span class="s">"/name"</span>}},</span>
+<span class="l h4" data-n="187">    {<span class="k">"name"</span>: <span class="s">"state"</span>, <span class="k">"value"</span>: <span class="s">"all"</span>},</span>
+<span class="l h4" data-n="188">    {<span class="k">"name"</span>: <span class="s">"per_page"</span>, <span class="k">"value"</span>: <span class="s">"2"</span>}</span>
+<span class="l h2" data-n="189">  ],</span>
+<span class="l h2" data-n="190">  <span class="k">"paginate"</span>: {</span>
+<span class="l h4" data-n="191">    <span class="k">"cursor"</span>: {<span class="k">"page_number"</span>: {<span class="k">"items"</span>: <span class="s">""</span>}},</span>
+<span class="l h4" data-n="192">    <span class="k">"cursor_param"</span>: <span class="s">"page"</span>,</span>
+<span class="l h4" data-n="193">    <span class="k">"max_pages"</span>: <span class="n">5</span></span>
+<span class="l h2" data-n="194">  },</span>
+<span class="l h2" data-n="195">  <span class="k">"assertions"</span>: [</span>
+<span class="l h4" data-n="196">    {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="l h4" data-n="197">    {<span class="k">"op"</span>: <span class="s">"json_items_unique"</span>, <span class="k">"pointer"</span>: <span class="s">""</span>, <span class="k">"key"</span>: <span class="s">"/number"</span>, <span class="k">"expected_count"</span>: <span class="n">3</span>}</span>
+<span class="l h2" data-n="198">  ]</span>
+<span class="l" data-n="199">}</span></code></pre>
         </div>
       </div>
     </div>
@@ -466,8 +1375,82 @@ run: passed in 7 ms
   </div>
 </section>
 
+<section class="section" id="write" aria-labelledby="write-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">05</span><span class="of">/05</span> <span class="label-name">Write your own</span><a class="anchor" href="#write" aria-label="Link to this section: Write your own" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
+      <h2 class="title" id="write-title" data-reveal="lines"><span class="line"><span class="rise">The smallest contract</span></span> <span class="line"><span class="rise grad">that checks something.</span></span></h2>
+      <p class="lead" data-reveal="up">One step, one assertion, in format v1. It sends one request to the mock of the quickstart and says that the answer is HTTP 200.</p>
+    </div>
+
+    <div class="annot">
+      <div class="code window annot-code" data-reveal="window">
+        <div class="window-bar"><span class="window-title path"><span class="u">my-first.contract.json</span></span> <button class="copy" type="button" aria-label="Copy the smallest contract"><span class="copy-idle">Copy</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+        <pre data-written="contract"><code class="j"><span class="l" data-n="1">{</span>
+<span class="l h2 m m1" data-n="2">  <span class="k">"version"</span>: <span class="n">1</span>,</span>
+<span class="l h2 m m1" data-n="3">  <span class="k">"id"</span>: <span class="s">"my-first-contract"</span>,</span>
+<span class="l h2 m m1" data-n="4">  <span class="k">"target"</span>: <span class="s">"local-demo"</span>,</span>
+<span class="l h2" data-n="5">  <span class="k">"steps"</span>: [</span>
+<span class="l h4" data-n="6">    {</span>
+<span class="l h6 m m2" data-n="7">      <span class="k">"id"</span>: <span class="s">"create"</span>,</span>
+<span class="l h6 m m2" data-n="8">      <span class="k">"method"</span>: <span class="s">"POST"</span>,</span>
+<span class="l h6 m m2" data-n="9">      <span class="k">"path"</span>: <span class="s">"/invoices"</span>,</span>
+<span class="l h6 m m2" data-n="10">      <span class="k">"json"</span>: {<span class="k">"amount_minor"</span>: <span class="n">1000</span>, <span class="k">"currency"</span>: <span class="s">"usd"</span>},</span>
+<span class="l h6 m m3" data-n="11">      <span class="k">"assertions"</span>: [</span>
+<span class="l h8 m m3" data-n="12">        {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>}</span>
+<span class="l h6 m m3" data-n="13">      ]</span>
+<span class="l h4" data-n="14">    }</span>
+<span class="l h2" data-n="15">  ]</span>
+<span class="l" data-n="16">}</span></code></pre>
+      </div>
+      <ol class="notes" role="list">
+        <li class="note-item" data-note="1">
+          <p class="note-lines">Lines 2 to 4</p>
+          <h3 class="note-title" id="format-name-target-2">Format, name, target</h3>
+          <p>Format v1 with the target <code class="u">local-demo</code> can only talk to a loopback port. The <code>id</code> names the contract in every result.</p>
+        </li>
+        <li class="note-item" data-note="2">
+          <p class="note-lines">Lines 7 to 10</p>
+          <h3 class="note-title" id="one-step-is-one-request">One step is one request</h3>
+          <p>A step has an <code>id</code>, the method <code>GET</code> or <code>POST</code>, a path and, on <code>POST</code>, an optional JSON body. A contract has 1 to 10 steps.</p>
+        </li>
+        <li class="note-item" data-note="3">
+          <p class="note-lines">Lines 11 to 13</p>
+          <h3 class="note-title" id="what-must-hold">What must hold</h3>
+          <p>A step has 1 to 20 assertions. This one says that the status is 200. Add <code>json_equals</code> with a pointer to check a value.</p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="split">
+      <div class="split-text" data-reveal="up">
+        <h3 class="heading" id="check-it-before-you-run-it">Check it before you run it</h3>
+        <p>Save the file in your clone and validate it. Validation sends nothing, and a field the format does not know makes the contract invalid.</p>
+        <p>Then start the mock as in the quickstart and run the contract. The mock answers 200, so the one step passes.</p>
+        <p class="note">On Windows PowerShell 5.1, save the file without a byte-order mark. The <a href="/quickstart/#troubleshooting">troubleshooting list</a> says how.</p>
+      </div>
+      <div class="split-main" data-reveal="window">
+        <div class="code window">
+          <div class="window-bar"><span class="window-title">Terminal</span> <button class="copy" type="button" aria-label="Copy the validate command"><span class="copy-idle">Copy</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+          <pre data-written="validate"><code><span class="r"><span class="c">briven</span> validate <span class="u">my-first.contract.json</span></span></code></pre>
+          <pre data-written="validated"><code><span class="r">valid: contract `my-first-contract` with 1 step(s)</span></code></pre>
+        </div>
+        <div class="code window">
+          <div class="window-bar"><span class="window-title">Terminal, with the mock running</span> <button class="copy" type="button" aria-label="Copy the run command"><span class="copy-idle">Copy</span> <span class="copy-done" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Copied</span></button></div>
+          <pre data-written="run"><code><span class="r"><span class="c">briven</span> run <span class="u">my-first.contract.json</span></span></code></pre>
+          <pre data-written="ran"><code><span class="r"><span class="ok">create: passed</span></span>
+<span class="r">run: passed in 3 ms</span></code></pre>
+        </div>
+      </div>
+    </div>
+    <p class="aside" data-reveal="up">What else a contract can say, and every limit, is in the <a href="https://github.com/brivenhq/briven/blob/main/README.md#contract-format-v1-summary">format v1 summary</a> and the <a href="https://github.com/brivenhq/briven/blob/main/README.md#contract-format-v2-summary">format v2 summary</a> of the README.</p>
+  </div>
+</section>
+  </div>
+</div>
+
 <section class="closing" aria-labelledby="next-title">
-  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <p class="next-label">Next</p>
     <h2 class="title-xl" id="next-title" data-reveal="lines"><span class="line"><span class="rise">What keeps</span></span> <span class="line"><span class="rise grad">a run safe.</span></span></h2>
@@ -477,22 +1460,53 @@ run: passed in 7 ms
     </p>
   </div>
 </section>
+<p class="copy-status" role="status" data-failed="Not copied. The text is selected instead: copy it with the keyboard." data-failed-link="Not copied. The address is in the address bar."></p>
 </main>
 
 <footer class="footer">
   <div class="wrap footer-grid">
     <nav class="footer-nav" aria-label="Footer">
-      <ul role="list">
-        <li><a href="/">Home</a></li>
-        <li><a href="/how-it-works/">How it works</a></li>
-        <li><a href="/contracts/">Contracts</a></li>
-        <li><a href="/security/">Security</a></li>
-        <li><a href="/quickstart/">Quickstart</a></li>
-        <li><a href="/status/">Status</a></li>
-      </ul>
+      <div>
+        <h2 class="footer-title" id="footer-product">Product</h2>
+        <ul role="list" aria-labelledby="footer-product">
+          <li><a href="/">Home</a></li>
+          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/contracts/">Contracts</a></li>
+          <li><a href="/security/">Security</a></li>
+          <li><a href="/quickstart/">Quickstart</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title" id="footer-resources">Resources</h2>
+        <ul role="list" aria-labelledby="footer-resources">
+          <li><a href="https://github.com/brivenhq/briven/blob/main/README.md">README</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/README.md#contract-format-v2-summary">Contract format</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/result-format.md">Result format</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/history.md">Run history</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/action/README.md">GitHub Action</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/differentiation.md">Comparison with other tools</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/SECURITY.md">Security policy</a></li>
+          <li><a href="https://github.com/brivenhq/briven/security/advisories/new">Report a vulnerability</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title" id="footer-project">Project</h2>
+        <ul role="list" aria-labelledby="footer-project">
+          <li><a href="https://github.com/brivenhq/briven">GitHub</a></li>
+          <li><a href="/status/">Status</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/ROADMAP.md">Roadmap</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/LICENSE-MIT">MIT license</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/LICENSE-APACHE">Apache License 2.0</a></li>
+        </ul>
+      </div>
     </nav>
-    <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
-    <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps one flag in your browser's local storage, so that the intro on the home page plays once.</p>
+    <div class="footer-notes">
+      <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+      <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps three notes in your browser and sends them nowhere: a flag in local storage, so that the intro on the home page plays once, and in session storage, until you close the tab, the system you picked in a code tab and whether you paused the motion.</p>
+      <p class="footer-motion"><label class="pause"><input class="pause-box" type="checkbox"> <span class="pause-mark" aria-hidden="true"></span> Pause motion</label></p>
+    </div>
   </div>
   <p class="wordmark" aria-hidden="true">BRIVEN</p>
 </footer>

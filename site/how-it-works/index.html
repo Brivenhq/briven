@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" class="t-how">
+<html lang="en" class="t-how long">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#080a1c">
+<meta name="theme-color" content="#060816">
 <title>How Briven works: contract, run, compare, exit code</title>
 <meta name="description" content="How a Briven run works: a JSON contract goes in, its requests go out in order, each answer is compared with what the contract says, and an exit code comes back.">
 <link rel="canonical" href="https://briven.dev/how-it-works/">
@@ -37,7 +37,7 @@
     </nav>
     <div class="nav-actions">
       <a class="button small" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span><span class="menu-label menu-close" aria-hidden="true">Close</span></button>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span> <span class="menu-label menu-close" aria-hidden="true">Close</span></button>
     </div>
   </div>
 </header>
@@ -63,123 +63,137 @@
   </div>
 </section>
 
-<section class="walk" id="walk" aria-labelledby="walk-title">
-  <div class="walk-pin">
-    <div class="wrap walk-head">
-      <p class="section-label"><span class="num">01</span><span class="of">/04</span><span class="label-name">The run</span></p>
-      <h2 class="title" id="walk-title">Four steps, always in this order.</h2>
-      <ol class="walk-steps" role="list" aria-hidden="true">
-        <li class="walk-step">Contract</li>
-        <li class="walk-step">Run</li>
-        <li class="walk-step">Compare</li>
-        <li class="walk-step">Exit code</li>
+<div class="doc">
+  <details class="toc-drop">
+    <summary><span class="toc-title">On this page</span> <span class="toc-now"></span></summary>
+    <nav aria-label="On this page">
+      <ol class="toc-list" role="list">
+        <li><a href="#run"><span class="toc-num" aria-hidden="true">01</span> The run</a></li>
+        <li><a href="#format"><span class="toc-num" aria-hidden="true">02</span> The format</a></li>
+        <li><a href="#exit-codes"><span class="toc-num" aria-hidden="true">03</span> The verdict</a></li>
+        <li><a href="#history"><span class="toc-num" aria-hidden="true">04</span> The history</a></li>
       </ol>
+    </nav>
+  </details>
+  <nav class="toc" aria-label="On this page">
+    <p class="toc-title">On this page</p>
+    <ol class="toc-list" role="list">
+      <li><a href="#run"><span class="toc-num" aria-hidden="true">01</span> The run</a></li>
+      <li><a href="#format"><span class="toc-num" aria-hidden="true">02</span> The format</a></li>
+      <li><a href="#exit-codes"><span class="toc-num" aria-hidden="true">03</span> The verdict</a></li>
+      <li><a href="#history"><span class="toc-num" aria-hidden="true">04</span> The history</a></li>
+    </ol>
+  </nav>
+  <div class="doc-main">
+<section class="section" id="run" aria-labelledby="run-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="section-label"><span class="num">01</span><span class="of">/04</span> <span class="label-name">The run</span><a class="anchor" href="#run" aria-label="Link to this section: The run" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
+      <h2 class="title" id="run-title" data-reveal="lines"><span class="line"><span class="rise">Four steps,</span></span> <span class="line"><span class="rise grad">always in this order.</span></span></h2>
     </div>
-    <div class="walk-view">
-      <div class="walk-floor" aria-hidden="true"></div>
-      <ol class="wrap walk-world" role="list">
-        <li class="station">
-          <div class="station-text" data-reveal="up">
-            <p class="station-num">01 <span>Contract</span></p>
-            <h3 class="heading">You write down what must hold.</h3>
-            <p>A contract is a JSON file: a fixed list of requests, and assertions on the status code and the JSON of each answer. It holds no code, so reading it tells you everything a run can do.</p>
-            <p class="note">Shown here: the first step of the example contract in the repository.</p>
-          </div>
-          <div class="code window" data-reveal="window">
-            <div class="window-bar"><span class="window-title">examples/invoice.contract.json</span></div>
-            <pre data-file="examples/invoice.contract.json" data-lines="1-16"><code><span class="l" data-n="1"><span class="p">{</span></span>
-<span class="l h2" data-n="2">  <span class="k">"version"</span><span class="p">:</span> <span class="n">1</span><span class="p">,</span></span>
-<span class="l h2" data-n="3">  <span class="k">"id"</span><span class="p">:</span> <span class="s">"invoice-roundtrip"</span><span class="p">,</span></span>
-<span class="l h2" data-n="4">  <span class="k">"target"</span><span class="p">:</span> <span class="s">"local-demo"</span><span class="p">,</span></span>
-<span class="l h2" data-n="5">  <span class="k">"steps"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h4" data-n="6">    <span class="p">{</span></span>
-<span class="l h6" data-n="7">      <span class="k">"id"</span><span class="p">:</span> <span class="s">"create"</span><span class="p">,</span></span>
-<span class="l h6" data-n="8">      <span class="k">"method"</span><span class="p">:</span> <span class="s">"POST"</span><span class="p">,</span></span>
-<span class="l h6" data-n="9">      <span class="k">"path"</span><span class="p">:</span> <span class="s">"/invoices"</span><span class="p">,</span></span>
-<span class="l h6" data-n="10">      <span class="k">"json"</span><span class="p">:</span> <span class="p">{</span><span class="k">"amount_minor"</span><span class="p">:</span> <span class="n">1000</span><span class="p">,</span> <span class="k">"currency"</span><span class="p">:</span> <span class="s">"usd"</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h6" data-n="11">      <span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h8" data-n="12">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8" data-n="13">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount_minor"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">1000</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h8" data-n="14">        <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/currency"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="s">"usd"</span><span class="p">}</span></span>
-<span class="l h6" data-n="15">      <span class="p">]</span></span>
-<span class="l h4" data-n="16">    <span class="p">}</span><span class="p">,</span></span></code></pre>
-          </div>
-        </li>
-        <li class="station">
-          <div class="station-text" data-reveal="up">
-            <p class="station-num">02 <span>Run</span></p>
-            <h3 class="heading">Briven sends the requests, one after the other.</h3>
-            <p>Each step is one request. A later step can use a value that an earlier step captured, such as the ID a create step returned. A run follows no redirect and retries nothing. It stops at the first step that fails, and the steps after it are reported as skipped, never as passed.</p>
-            <p class="note">Limits of every run: 5 seconds per request, 30 seconds per run, 256 KiB per response.</p>
-          </div>
-          <div class="code window" data-reveal="window">
-            <div class="window-bar"><span class="window-title">Terminal</span></div>
-            <pre><code><span class="c">briven</span> run examples/invoice.contract.json<span class="p">;</span> <span class="n">$LASTEXITCODE</span></code></pre>
-            <pre><code><span class="ok">create: passed</span>
-<span class="ok">retrieve: passed</span>
-run: passed in 3 ms
-0</code></pre>
-          </div>
-        </li>
-        <li class="station">
-          <div class="station-text" data-reveal="up">
-            <p class="station-num">03 <span>Compare</span></p>
-            <h3 class="heading">Each answer is held against the contract.</h3>
-            <p>An assertion names an operator and a JSON pointer. <code>status_is</code>, <code>json_exists</code> and <code>json_equals</code> check one answer. <code>json_equals_capture</code> compares it with an earlier one. <code>json_items_unique</code> checks a list across all of its pages.</p>
-            <p class="note">Shown here: the second step of the same contract. Its second assertion is the one that catches 1001.</p>
-          </div>
-          <div class="code window" data-reveal="window">
-            <div class="window-bar"><span class="window-title">examples/invoice.contract.json</span></div>
-            <pre data-file="examples/invoice.contract.json" data-lines="17-27"><code><span class="l h2" data-n="17">  <span class="p">{</span></span>
-<span class="l h4" data-n="18">    <span class="k">"id"</span><span class="p">:</span> <span class="s">"retrieve"</span><span class="p">,</span></span>
-<span class="l h4" data-n="19">    <span class="k">"method"</span><span class="p">:</span> <span class="s">"GET"</span><span class="p">,</span></span>
-<span class="l h4" data-n="20">    <span class="k">"path"</span><span class="p">:</span> <span class="s">"/invoices/demo"</span><span class="p">,</span></span>
-<span class="l h4" data-n="21">    <span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span></span>
-<span class="l h6" data-n="22">      <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h6" data-n="23">      <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount_minor"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"create"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/amount_minor"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></span>
-<span class="l h6" data-n="24">      <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals_capture"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"create"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span></span>
-<span class="l h4" data-n="25">    <span class="p">]</span></span>
-<span class="l h2" data-n="26">  <span class="p">}</span></span>
-<span class="l" data-n="27"><span class="p">]</span></span></code></pre>
-          </div>
-        </li>
-        <li class="station">
-          <div class="station-text" data-reveal="up">
-            <p class="station-num">04 <span>Exit code</span></p>
-            <h3 class="heading">The exit code is the verdict.</h3>
-            <p>The output names the step, the operator and the pointer that failed. It never prints a value from a response, so a log of a failed run holds none of your data. A CI job needs only the number on the last line.</p>
-            <p class="note">Shown here: the same command against the mock in regression mode, as the README has it.</p>
-          </div>
-          <div class="code window" data-reveal="window">
-            <div class="window-bar"><span class="window-title">Terminal</span></div>
-            <pre><code><span class="c">briven</span> run examples/invoice.contract.json<span class="p">;</span> <span class="n">$LASTEXITCODE</span></code></pre>
-            <pre><code><span class="ok">create: passed</span>
-<span class="bad">retrieve: assertion_failed</span>
-<span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span>
-run: assertion_failed in 3 ms
-1</code></pre>
-          </div>
-        </li>
-      </ol>
-    </div>
+    <ol class="flow" role="list">
+      <li class="flow-step" data-reveal="step">
+        <div class="flow-text">
+          <p class="flow-num"><span class="flow-dot">01</span> Contract</p>
+          <h3 class="heading" id="you-write-down-what-must-hold">You write down what must hold.</h3>
+          <p>A contract is a JSON file: a fixed list of requests, with assertions on the status code and the JSON of each answer. It holds no code, so reading it tells you everything a run can do.</p>
+          <p class="note">Shown: the first step of the example contract in the repository.</p>
+        </div>
+        <div class="code window" data-reveal="window">
+          <div class="window-bar"><span class="window-title path"><span class="u">examples/</span><span class="u">invoice.contract.json</span></span></div>
+          <pre data-file="examples/invoice.contract.json" data-lines="1-16"><code class="j"><span class="l" data-n="1">{</span>
+<span class="l h2" data-n="2">  <span class="k">"version"</span>: <span class="n">1</span>,</span>
+<span class="l h2" data-n="3">  <span class="k">"id"</span>: <span class="s">"invoice-roundtrip"</span>,</span>
+<span class="l h2" data-n="4">  <span class="k">"target"</span>: <span class="s">"local-demo"</span>,</span>
+<span class="l h2" data-n="5">  <span class="k">"steps"</span>: [</span>
+<span class="l h4" data-n="6">    {</span>
+<span class="l h6" data-n="7">      <span class="k">"id"</span>: <span class="s">"create"</span>,</span>
+<span class="l h6" data-n="8">      <span class="k">"method"</span>: <span class="s">"POST"</span>,</span>
+<span class="l h6" data-n="9">      <span class="k">"path"</span>: <span class="s">"/invoices"</span>,</span>
+<span class="l h6" data-n="10">      <span class="k">"json"</span>: {<span class="k">"amount_minor"</span>: <span class="n">1000</span>, <span class="k">"currency"</span>: <span class="s">"usd"</span>},</span>
+<span class="l h6" data-n="11">      <span class="k">"assertions"</span>: [</span>
+<span class="l h8" data-n="12">        {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="l h8" data-n="13">        {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/amount_minor"</span>, <span class="k">"expected"</span>: <span class="n">1000</span>},</span>
+<span class="l h8" data-n="14">        {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/currency"</span>, <span class="k">"expected"</span>: <span class="s">"usd"</span>}</span>
+<span class="l h6" data-n="15">      ]</span>
+<span class="l h4" data-n="16">    },</span></code></pre>
+        </div>
+      </li>
+      <li class="flow-step" data-reveal="step">
+        <div class="flow-text">
+          <p class="flow-num"><span class="flow-dot">02</span> Run</p>
+          <h3 class="heading" id="briven-sends-the-requests-one-after-the-other">Briven sends the requests, one after the other.</h3>
+          <p>Each step is one request, and a later step can use a value that an earlier step captured, such as a returned ID. A run follows no redirect and retries nothing.</p>
+          <p>It stops at the first step that fails. The steps after it are reported as skipped, never as passed.</p>
+          <p class="note">Limits of every run: 5 seconds per request, 30 seconds per run, 256 KiB per response.</p>
+        </div>
+        <div class="code window" data-reveal="window">
+          <div class="window-bar"><span class="window-title">Terminal</span></div>
+          <pre><code><span class="r"><span class="c">briven</span> run <span class="u">examples/invoice.contract.json<span class="p">;</span></span> <span class="n">$LASTEXITCODE</span></span></code></pre>
+          <pre><code><span class="r"><span class="ok">create: passed</span></span>
+<span class="r"><span class="ok">retrieve: passed</span></span>
+<span class="r">run: passed in 3 ms</span>
+<span class="r">0</span></code></pre>
+        </div>
+      </li>
+      <li class="flow-step" data-reveal="step">
+        <div class="flow-text">
+          <p class="flow-num"><span class="flow-dot">03</span> Compare</p>
+          <h3 class="heading" id="each-answer-is-held-against-the-contract">Each answer is held against the contract.</h3>
+          <p>An assertion names an operator and a JSON pointer. <code>status_is</code>, <code>json_exists</code> and <code>json_equals</code> check one answer, <code>json_equals_capture</code> compares it with an earlier one, and <code>json_items_unique</code> checks a list across all of its pages.</p>
+          <p class="note">Shown: the second step of the same contract. Its second assertion is the one that catches 1001.</p>
+        </div>
+        <div class="code window" data-reveal="window">
+          <div class="window-bar"><span class="window-title path"><span class="u">examples/</span><span class="u">invoice.contract.json</span></span></div>
+          <pre data-file="examples/invoice.contract.json" data-lines="17-27"><code class="j"><span class="l h2" data-n="17">  {</span>
+<span class="l h4" data-n="18">    <span class="k">"id"</span>: <span class="s">"retrieve"</span>,</span>
+<span class="l h4" data-n="19">    <span class="k">"method"</span>: <span class="s">"GET"</span>,</span>
+<span class="l h4" data-n="20">    <span class="k">"path"</span>: <span class="s">"/invoices/demo"</span>,</span>
+<span class="l h4" data-n="21">    <span class="k">"assertions"</span>: [</span>
+<span class="l h6" data-n="22">      {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="l h6" data-n="23">      {<span class="k">"op"</span>: <span class="s">"json_equals_capture"</span>, <span class="k">"pointer"</span>: <span class="s">"/amount_minor"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"create"</span>, <span class="k">"pointer"</span>: <span class="s">"/amount_minor"</span>}},</span>
+<span class="l h6" data-n="24">      {<span class="k">"op"</span>: <span class="s">"json_equals_capture"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"create"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}}</span>
+<span class="l h4" data-n="25">    ]</span>
+<span class="l h2" data-n="26">  }</span>
+<span class="l" data-n="27">]</span></code></pre>
+        </div>
+      </li>
+      <li class="flow-step" data-reveal="step">
+        <div class="flow-text">
+          <p class="flow-num"><span class="flow-dot">04</span> Exit code</p>
+          <h3 class="heading" id="the-exit-code-is-the-verdict">The exit code is the verdict.</h3>
+          <p>The output names the step, the operator and the pointer that failed, and never a value from a response. A log of a failed run holds none of your data, and a CI job needs only the number on the last line.</p>
+          <p class="note">Shown: the same command against the mock in regression mode, as the README has it.</p>
+        </div>
+        <div class="code window" data-reveal="window">
+          <div class="window-bar"><span class="window-title">Terminal</span></div>
+          <pre><code><span class="r"><span class="c">briven</span> run <span class="u">examples/invoice.contract.json<span class="p">;</span></span> <span class="n">$LASTEXITCODE</span></span></code></pre>
+          <pre><code><span class="r"><span class="ok">create: passed</span></span>
+<span class="r"><span class="bad">retrieve: assertion_failed</span></span>
+<span class="r h2"><span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span></span>
+<span class="r">run: assertion_failed in 3 ms</span>
+<span class="r">1</span></code></pre>
+        </div>
+      </li>
+    </ol>
   </div>
 </section>
 
 <section class="section" id="format" aria-labelledby="format-title">
-  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">02</span><span class="of">/04</span><span class="label-name">The format</span></p>
+      <p class="section-label"><span class="num">02</span><span class="of">/04</span> <span class="label-name">The format</span><a class="anchor" href="#format" aria-label="Link to this section: The format" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="format-title" data-reveal="lines"><span class="line"><span class="rise">Two versions of one format.</span></span> <span class="line"><span class="rise grad">Both are only data.</span></span></h2>
-      <p class="lead" data-reveal="up">Format v1 is for a local target. Format v2 adds what a real API needs: one remote host, a key from the environment, headers, query parameters, form bodies and pagination. Every list has a fixed upper bound, and a field the format does not know makes the contract invalid.</p>
+      <p class="lead" data-reveal="up">Format v1 is for a local target. Format v2 adds what a real API needs: one remote host, a key from the environment, headers, query parameters, form bodies and pagination.</p>
+      <p class="section-text" data-reveal="up">Every list has a fixed upper bound, and a field the format does not know makes the contract invalid.</p>
     </div>
 
     <ul class="versions persp" role="list" data-reveal="flip">
       <li class="card version tilt">
         <p class="card-tag">Format v1</p>
-        <h3 class="heading">A target on your own machine</h3>
+        <h3 class="heading" id="a-target-on-your-own-machine">A target on your own machine</h3>
         <ul class="facts-list" role="list">
-          <li><code>"target": "local-demo"</code>: a loopback port, nothing else.</li>
+          <li><code class="u">"target": "local-demo"</code>: a loopback port, nothing else.</li>
           <li>1 to 10 steps, each a <code>GET</code> or a <code>POST</code> with an optional JSON body.</li>
           <li>1 to 20 assertions per step, with four operators.</li>
           <li>A later step may refer only to an earlier one.</li>
@@ -188,10 +202,10 @@ run: assertion_failed in 3 ms
       </li>
       <li class="card version tilt">
         <p class="card-tag">Format v2</p>
-        <h3 class="heading">One remote host, on your terms</h3>
+        <h3 class="heading" id="one-remote-host-on-your-terms">One remote host, on your terms</h3>
         <ul class="facts-list" role="list">
-          <li><code>"target": "remote"</code> with exactly one host in <code>allow_hosts</code>.</li>
-          <li>A bearer token, named by <code>{"env": "NAME"}</code> and never written in the file.</li>
+          <li><code class="u">"target": "remote"</code> with exactly one host in <code>allow_hosts</code>.</li>
+          <li>A bearer token, named by <code class="u">{"env": "NAME"}</code> and never written in the file.</li>
           <li>Everything below, each with a fixed upper bound.</li>
           <li>At most 50 requests per contract, counted before the run starts.</li>
         </ul>
@@ -202,81 +216,81 @@ run: assertion_failed in 3 ms
     <ul class="tiles persp" role="list" data-reveal="flip">
       <li class="card tile tilt">
         <p class="card-tag">Headers</p>
-        <h3 class="heading">Allowed by name, or not sent</h3>
-        <p class="card-text">A step sets at most 8 headers, and only names the contract lists in <code>allow_headers</code>. Some names can never be set, listed or not, among them <code>Authorization</code>, <code>Cookie</code>, <code>Host</code> and <code>Content-Type</code>.</p>
+        <h3 class="heading" id="allowed-by-name-or-not-sent">Allowed by name, or not sent</h3>
+        <p class="card-text">A step sets at most 8 headers, and only names that the contract lists in <code>allow_headers</code>. <code>Authorization</code>, <code>Cookie</code>, <code>Host</code> and <code class="u">Content-Type</code> are among the names that can never be set.</p>
         <div class="code window mini">
-          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="7"><code><span class="k">"allow_headers"</span><span class="p">:</span> <span class="p">[</span><span class="s">"Idempotency-Key"</span><span class="p">]</span><span class="p">,</span></code></pre>
+          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="7"><code class="j"><span class="r"><span class="k">"allow_headers"</span>: [<span class="s">"Idempotency-Key"</span>],</span></code></pre>
         </div>
         <div class="code window mini">
-          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="13-15"><code><span class="k">"headers"</span><span class="p">:</span> <span class="p">[</span>
-  <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"Idempotency-Key"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"briven-stripe-test-idempotency-v1"</span><span class="p">}</span>
-<span class="p">]</span><span class="p">,</span></code></pre>
+          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="13-15"><code class="j"><span class="r"><span class="k">"headers"</span>: [</span>
+<span class="r h2">  {<span class="k">"name"</span>: <span class="s">"Idempotency-Key"</span>, <span class="k">"value"</span>: <span class="s">"briven-stripe-test-idempotency-v1"</span>}</span>
+<span class="r">],</span></code></pre>
         </div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card tile tilt">
         <p class="card-tag">Query parameters</p>
-        <h3 class="heading">Up to 16, literal or captured</h3>
+        <h3 class="heading" id="up-to-16-literal-or-captured">Up to 16, literal or captured</h3>
         <p class="card-text">Each entry of <code>query</code> is a name with a literal value, or a name with a value taken from an earlier step.</p>
         <div class="code window mini">
-          <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="74-77"><code><span class="k">"query"</span><span class="p">:</span> <span class="p">[</span>
-  <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"customer"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"customer"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"limit"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"100"</span><span class="p">}</span>
-<span class="p">]</span><span class="p">,</span></code></pre>
+          <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="74-77"><code class="j"><span class="r"><span class="k">"query"</span>: [</span>
+<span class="r h2">  {<span class="k">"name"</span>: <span class="s">"customer"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"customer"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}},</span>
+<span class="r h2">  {<span class="k">"name"</span>: <span class="s">"limit"</span>, <span class="k">"value"</span>: <span class="s">"100"</span>}</span>
+<span class="r">],</span></code></pre>
         </div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card tile tilt">
         <p class="card-tag">Form bodies</p>
-        <h3 class="heading">Up to 32 fields, on POST</h3>
+        <h3 class="heading" id="up-to-32-fields-on-post">Up to 32 fields, on POST</h3>
         <p class="card-text"><code>form</code> sends a form body in place of <code>json</code>. A step has one or the other, never both.</p>
         <div class="code window mini">
-          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="16-20"><code><span class="k">"form"</span><span class="p">:</span> <span class="p">[</span>
-  <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"amount"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"1500"</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"currency"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"usd"</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"description"</span><span class="p">,</span> <span class="k">"value"</span><span class="p">:</span> <span class="s">"Briven contract check: idempotent replay"</span><span class="p">}</span>
-<span class="p">]</span><span class="p">,</span></code></pre>
+          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="16-20"><code class="j"><span class="r"><span class="k">"form"</span>: [</span>
+<span class="r h2">  {<span class="k">"name"</span>: <span class="s">"amount"</span>, <span class="k">"value"</span>: <span class="s">"1500"</span>},</span>
+<span class="r h2">  {<span class="k">"name"</span>: <span class="s">"currency"</span>, <span class="k">"value"</span>: <span class="s">"usd"</span>},</span>
+<span class="r h2">  {<span class="k">"name"</span>: <span class="s">"description"</span>, <span class="k">"value"</span>: <span class="s">"Briven contract check: idempotent replay"</span>}</span>
+<span class="r">],</span></code></pre>
         </div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card tile tilt">
         <p class="card-tag">Captured values</p>
-        <h3 class="heading">One whole value, never a piece of text</h3>
-        <p class="card-text">A value from an earlier step that passed can fill a path segment, a query parameter, a form field or a place in a JSON body. In a path, a query or a form it is percent-encoded. There is no string interpolation.</p>
+        <h3 class="heading" id="one-whole-value-never-a-piece-of-text">One whole value, never a piece of text</h3>
+        <p class="card-text">A value from an earlier step that passed can fill a path segment, a query parameter, a form field or a place in a JSON body. In a path, a query or a form it is percent-encoded, and there is no string interpolation.</p>
         <div class="code window mini">
-          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="54-57"><code><span class="k">"path"</span><span class="p">:</span> <span class="s">"/v1/payment_intents/{id}"</span><span class="p">,</span>
-<span class="k">"path_params"</span><span class="p">:</span> <span class="p">[</span>
-  <span class="p">{</span><span class="k">"name"</span><span class="p">:</span> <span class="s">"id"</span><span class="p">,</span> <span class="k">"from"</span><span class="p">:</span> <span class="p">{</span><span class="k">"step"</span><span class="p">:</span> <span class="s">"first"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span>
-<span class="p">]</span><span class="p">,</span></code></pre>
+          <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="54-57"><code class="j"><span class="r"><span class="k">"path"</span>: <span class="s">"/v1/payment_intents/{id}"</span>,</span>
+<span class="r"><span class="k">"path_params"</span>: [</span>
+<span class="r h2">  {<span class="k">"name"</span>: <span class="s">"id"</span>, <span class="k">"from"</span>: {<span class="k">"step"</span>: <span class="s">"first"</span>, <span class="k">"pointer"</span>: <span class="s">"/id"</span>}}</span>
+<span class="r">],</span></code></pre>
         </div>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card tile wide tilt" data-tilt="3">
         <div class="tile-text">
           <p class="card-tag">Pagination</p>
-          <h3 class="heading">By cursor or by page number, with a cap</h3>
-          <p class="card-text"><code>paginate</code> follows a list on <code>GET</code>: by a pointer to the next cursor, by the key of the last item, or by page numbers until a page is empty. <code>max_pages</code> is 1 to 20. A list that is not read to its end never passes.</p>
+          <h3 class="heading" id="pagination">By cursor or by page number, with a cap</h3>
+          <p class="card-text"><code>paginate</code> follows a list on <code>GET</code>: by a pointer to the next cursor, by the key of the last item, or by page numbers until a page is empty. <code>max_pages</code> is 1 to 20, and a list that is not read to its end never passes.</p>
         </div>
         <div class="tile-code two">
           <div>
             <p class="mini-label">Stripe pack: by the key of the last item</p>
             <div class="code window mini">
-              <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="93-98"><code><span class="k">"paginate"</span><span class="p">:</span> <span class="p">{</span>
-  <span class="k">"cursor"</span><span class="p">:</span> <span class="p">{</span><span class="k">"last_item"</span><span class="p">:</span> <span class="p">{</span><span class="k">"items"</span><span class="p">:</span> <span class="s">"/data"</span><span class="p">,</span> <span class="k">"key"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span>
-  <span class="k">"cursor_param"</span><span class="p">:</span> <span class="s">"starting_after"</span><span class="p">,</span>
-  <span class="k">"has_more"</span><span class="p">:</span> <span class="s">"/has_more"</span><span class="p">,</span>
-  <span class="k">"max_pages"</span><span class="p">:</span> <span class="n">5</span>
-<span class="p">}</span><span class="p">,</span></code></pre>
+              <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="93-98"><code class="j"><span class="r"><span class="k">"paginate"</span>: {</span>
+<span class="r h2">  <span class="k">"cursor"</span>: {<span class="k">"last_item"</span>: {<span class="k">"items"</span>: <span class="s">"/data"</span>, <span class="k">"key"</span>: <span class="s">"/id"</span>}},</span>
+<span class="r h2">  <span class="k">"cursor_param"</span>: <span class="s">"starting_after"</span>,</span>
+<span class="r h2">  <span class="k">"has_more"</span>: <span class="s">"/has_more"</span>,</span>
+<span class="r h2">  <span class="k">"max_pages"</span>: <span class="n">5</span></span>
+<span class="r">},</span></code></pre>
             </div>
           </div>
           <div>
             <p class="mini-label">GitHub pack: by page number</p>
             <div class="code window mini">
-              <pre data-file="contracts/github-api/issue-pagination.contract.json" data-lines="190-194"><code><span class="k">"paginate"</span><span class="p">:</span> <span class="p">{</span>
-  <span class="k">"cursor"</span><span class="p">:</span> <span class="p">{</span><span class="k">"page_number"</span><span class="p">:</span> <span class="p">{</span><span class="k">"items"</span><span class="p">:</span> <span class="s">""</span><span class="p">}</span><span class="p">}</span><span class="p">,</span>
-  <span class="k">"cursor_param"</span><span class="p">:</span> <span class="s">"page"</span><span class="p">,</span>
-  <span class="k">"max_pages"</span><span class="p">:</span> <span class="n">5</span>
-<span class="p">}</span><span class="p">,</span></code></pre>
+              <pre data-file="contracts/github-api/issue-pagination.contract.json" data-lines="190-194"><code class="j"><span class="r"><span class="k">"paginate"</span>: {</span>
+<span class="r h2">  <span class="k">"cursor"</span>: {<span class="k">"page_number"</span>: {<span class="k">"items"</span>: <span class="s">""</span>}},</span>
+<span class="r h2">  <span class="k">"cursor_param"</span>: <span class="s">"page"</span>,</span>
+<span class="r h2">  <span class="k">"max_pages"</span>: <span class="n">5</span></span>
+<span class="r">},</span></code></pre>
             </div>
           </div>
         </div>
@@ -285,17 +299,17 @@ run: assertion_failed in 3 ms
       <li class="card tile wide tilt" data-tilt="3">
         <div class="tile-text">
           <p class="card-tag">json_items_unique</p>
-          <h3 class="heading">No item twice, none missing</h3>
+          <h3 class="heading" id="no-item-twice-none-missing">No item twice, none missing</h3>
           <p class="card-text">The operator takes an array and a key inside each item. On a paginated step it checks all pages as one list, and <code>expected_count</code> says how many items there must be.</p>
         </div>
         <div class="tile-code">
           <p class="mini-label">Stripe pack: three invoice items, each ID once</p>
           <div class="code window mini">
-            <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="99-103"><code><span class="k">"assertions"</span><span class="p">:</span> <span class="p">[</span>
-  <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"status_is"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="n">200</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_equals"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/object"</span><span class="p">,</span> <span class="k">"expected"</span><span class="p">:</span> <span class="s">"list"</span><span class="p">}</span><span class="p">,</span>
-  <span class="p">{</span><span class="k">"op"</span><span class="p">:</span> <span class="s">"json_items_unique"</span><span class="p">,</span> <span class="k">"pointer"</span><span class="p">:</span> <span class="s">"/data"</span><span class="p">,</span> <span class="k">"key"</span><span class="p">:</span> <span class="s">"/id"</span><span class="p">,</span> <span class="k">"expected_count"</span><span class="p">:</span> <span class="n">3</span><span class="p">}</span>
-<span class="p">]</span></code></pre>
+            <pre data-file="contracts/stripe-test/invoice-item-pagination.contract.json" data-lines="99-103"><code class="j"><span class="r"><span class="k">"assertions"</span>: [</span>
+<span class="r h2">  {<span class="k">"op"</span>: <span class="s">"status_is"</span>, <span class="k">"expected"</span>: <span class="n">200</span>},</span>
+<span class="r h2">  {<span class="k">"op"</span>: <span class="s">"json_equals"</span>, <span class="k">"pointer"</span>: <span class="s">"/object"</span>, <span class="k">"expected"</span>: <span class="s">"list"</span>},</span>
+<span class="r h2">  {<span class="k">"op"</span>: <span class="s">"json_items_unique"</span>, <span class="k">"pointer"</span>: <span class="s">"/data"</span>, <span class="k">"key"</span>: <span class="s">"/id"</span>, <span class="k">"expected_count"</span>: <span class="n">3</span>}</span>
+<span class="r">]</span></code></pre>
           </div>
         </div>
         <span class="glare" aria-hidden="true"></span>
@@ -306,89 +320,98 @@ run: assertion_failed in 3 ms
 </section>
 
 <section class="section" id="exit-codes" aria-labelledby="exit-title">
-  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">03</span><span class="of">/04</span><span class="label-name">The verdict</span></p>
+      <p class="section-label"><span class="num">03</span><span class="of">/04</span> <span class="label-name">The verdict</span><a class="anchor" href="#exit-codes" aria-label="Link to this section: The verdict" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="exit-title" data-reveal="lines"><span class="line"><span class="rise">Four exit codes.</span></span> <span class="line"><span class="rise grad">Each means one thing.</span></span></h2>
       <p class="lead" data-reveal="up">A wrong answer and a failed connection never share a code, so a CI job can tell "the API broke its promise" from "the run could not be done".</p>
     </div>
-    <ol class="exits persp" role="list" data-reveal="flip">
-      <li class="card exit-card tilt is-ok">
+    <ol class="exits" role="list" data-reveal="stagger">
+      <li class="card exit-card is-ok">
         <p class="exit-num">0</p>
-        <h3 class="heading">Passed</h3>
-        <p class="card-text">Every step passed. Also: help, version, a valid contract and a history report.</p>
-        <span class="glare" aria-hidden="true"></span>
+        <div>
+          <h3 class="heading" id="passed">Passed</h3>
+          <p class="card-text">Every step passed. Also: help, version, a valid contract and a history report.</p>
+        </div>
+        <p class="exit-ci"><span class="exit-ci-label">In CI</span> The job goes on. Nothing to do.</p>
       </li>
-      <li class="card exit-card tilt is-bad">
+      <li class="card exit-card is-bad">
         <p class="exit-num">1</p>
-        <h3 class="heading">Assertion failure</h3>
-        <p class="card-text">The API answered, and an answer was not what the contract says.</p>
-        <span class="glare" aria-hidden="true"></span>
+        <div>
+          <h3 class="heading" id="assertion-failure">Assertion failure</h3>
+          <p class="card-text">The API answered, and an answer was not what the contract says.</p>
+        </div>
+        <p class="exit-ci"><span class="exit-ci-label">In CI</span> Fail the job. This is the signal: an answer does not match the contract. The log names the step, the operator and the pointer.</p>
       </li>
-      <li class="card exit-card tilt">
+      <li class="card exit-card">
         <p class="exit-num">2</p>
-        <h3 class="heading">Invalid or refused</h3>
-        <p class="card-text">Wrong usage, an invalid or unreadable contract, or a host, variable or credential that was refused. Nothing was sent.</p>
-        <span class="glare" aria-hidden="true"></span>
+        <div>
+          <h3 class="heading" id="invalid-or-refused">Invalid or refused</h3>
+          <p class="card-text">Wrong usage, an invalid or unreadable contract, or a host, variable or credential that was refused. Nothing was sent.</p>
+        </div>
+        <p class="exit-ci"><span class="exit-ci-label">In CI</span> Fail the job, and fix the workflow or the contract. The check did not run.</p>
       </li>
-      <li class="card exit-card tilt">
+      <li class="card exit-card">
         <p class="exit-num">3</p>
-        <h3 class="heading">Execution error</h3>
-        <p class="card-text">The run could not be completed, for example because the connection failed or a time limit passed. Also: a passed run whose result could not be saved.</p>
-        <span class="glare" aria-hidden="true"></span>
+        <div>
+          <h3 class="heading" id="execution-error">Execution error</h3>
+          <p class="card-text">The run could not be completed, for example because the connection failed or a time limit passed. Also: a passed run whose result could not be saved.</p>
+        </div>
+        <p class="exit-ci"><span class="exit-ci-label">In CI</span> Fail the job, but do not read it as a regression: no answer was found wrong. The log says what stopped the run.</p>
       </li>
     </ol>
+    <p class="aside" data-reveal="up">These are the exit codes of <code class="u">briven run</code>. <code class="u">briven history</code> exits 0 whenever it printed a report, whatever the report shows, so gate a job on <code class="u">briven run</code>.</p>
   </div>
 </section>
 
 <section class="section" id="history" aria-labelledby="history-title">
-  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">04</span><span class="of">/04</span><span class="label-name">The history</span></p>
+      <p class="section-label"><span class="num">04</span><span class="of">/04</span> <span class="label-name">The history</span><a class="anchor" href="#history" aria-label="Link to this section: The history" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="history-title" data-reveal="lines"><span class="line"><span class="rise">When did the behavior change?</span></span></h2>
-      <p class="lead" data-reveal="up">Add <code>--history &lt;dir&gt;</code> to a run, and Briven also saves the result as one file in that folder. <code>briven history &lt;dir&gt;</code> reads the folder and reports every change: a contract or a step that passed before and fails now, or the reverse, with the start times of both runs.</p>
+      <p class="lead" data-reveal="up">Add <code class="u">--history &lt;dir&gt;</code> to a run, and Briven also saves the result as one file in that folder. <code>briven history &lt;dir&gt;</code> reads the folder and reports every change, with the start times of both runs.</p>
     </div>
     <div class="split">
       <div class="split-text" data-reveal="up">
         <ul class="points" role="list">
-          <li><strong>What is stored.</strong> Exactly the document that <code>--format json</code> prints, one file per run. It has no field for response values, request values or the credential.</li>
-          <li><strong>What counts as a change.</strong> A run is judged when the API answered and the answers were checked. Each judged run is compared with the judged run before it. A run that could not be completed is listed and never compared, so a network failure between two passes is not a change.</li>
-          <li><strong>What the exit code says.</strong> <code>briven history</code> exits 0 when it printed a report, whatever the report shows. Gate a CI job on <code>briven run</code>, and read the report to see what changed and since when.</li>
+          <li><strong>What is stored.</strong> Exactly the document that <code class="u">--format json</code> prints, one file per run. It has no field for response values, request values or the credential.</li>
+          <li><strong>What counts as a change.</strong> A contract or a step that passed before and fails now, or the reverse. Only runs in which the API answered are compared, so a network failure between two passes is not a change.</li>
+          <li><strong>What it is for.</strong> Reading, not gating: the report says what changed and since when. A history folder is a folder of files on one machine, and it is not tamper-evident.</li>
         </ul>
-        <p class="note">The output is from an actual run on the Windows verification machine, as the README has it. A history folder is a folder of files on one machine. It is not tamper-evident.</p>
+        <p class="note">The output is from an actual run on the Windows verification machine, as the README has it.</p>
       </div>
       <div class="split-main" data-reveal="window">
         <div class="code window">
           <div class="window-bar"><span class="window-title">Terminal (PowerShell)</span></div>
-          <pre><code><span class="c">briven</span> run examples/invoice.contract.json <span class="f">--history</span> .briven-history<span class="p">;</span> <span class="n">$LASTEXITCODE</span>   <span class="cm"># 0</span>
-<span class="cm"># restart the mock with --mode regression</span>
-<span class="c">briven</span> run examples/invoice.contract.json <span class="f">--history</span> .briven-history<span class="p">;</span> <span class="n">$LASTEXITCODE</span>   <span class="cm"># 1</span>
-<span class="c">briven</span> history .briven-history</code></pre>
+          <pre><code><span class="r"><span class="c">briven</span> run <span class="u">examples/invoice.contract.json</span> <span class="u"><span class="f">--history</span> .briven-history<span class="p">;</span></span> <span class="n">$LASTEXITCODE</span>   <span class="cm"># 0</span></span>
+<span class="r"><span class="cm"># restart the mock with --mode regression</span></span>
+<span class="r"><span class="c">briven</span> run <span class="u">examples/invoice.contract.json</span> <span class="u"><span class="f">--history</span> .briven-history<span class="p">;</span></span> <span class="n">$LASTEXITCODE</span>   <span class="cm"># 1</span></span>
+<span class="r"><span class="c">briven</span> history <span class="u">.briven-history</span></span></code></pre>
         </div>
         <div class="code window">
           <div class="window-bar"><span class="window-title">Output</span></div>
-          <pre><code>history: 2 result(s) read
+          <pre><code><span class="r">history: 2 result(s) read</span>
 
-invoice-roundtrip (local-demo): 2 run(s)
-  now: <span class="bad">assertion_failed</span> since <span class="p">2026-12-18T14:04:23.0151622Z</span> (1 judged run(s))
-    failing step retrieve:
-      assertion 2 (json_equals_capture): value differs from the expected value
-  changed at <span class="p">2026-12-18T14:04:23.0151622Z</span>: <span class="ok">passed</span> -&gt; <span class="bad">assertion_failed</span> (previous judged run <span class="p">2026-12-18T14:04:22.9878213Z</span>)
-    step retrieve: <span class="ok">passed</span> -&gt; <span class="bad">assertion_failed</span>
-      assertion 2 (json_equals_capture): <span class="ok">passed</span> -&gt; <span class="bad">failed</span> (value differs from the expected value)
-  runs, newest first:
-    <span class="p">2026-12-18T14:04:23.0151622Z</span>  <span class="bad">assertion_failed</span>
-    <span class="p">2026-12-18T14:04:22.9878213Z</span>  <span class="ok">passed</span></code></pre>
+<span class="r">invoice-roundtrip (local-demo): 2 run(s)</span>
+<span class="r h2">  now: <span class="bad">assertion_failed</span> since <span class="p u">2026-12-18T14:04:23.0151622Z</span> (1 judged run(s))</span>
+<span class="r h4">    failing step retrieve:</span>
+<span class="r h6">      assertion 2 (json_equals_capture): value differs from the expected value</span>
+<span class="r h2">  changed at <span class="p u">2026-12-18T14:04:23.0151622Z</span>: <span class="ok">passed</span> -&gt; <span class="bad">assertion_failed</span> (previous judged run <span class="p u">2026-12-18T14:04:22.9878213Z</span>)</span>
+<span class="r h4">    step retrieve: <span class="ok">passed</span> -&gt; <span class="bad">assertion_failed</span></span>
+<span class="r h6">      assertion 2 (json_equals_capture): <span class="ok">passed</span> -&gt; <span class="bad">failed</span> (value differs from the expected value)</span>
+<span class="r h2">  runs, newest first:</span>
+<span class="r h4">    <span class="p u">2026-12-18T14:04:23.0151622Z</span>  <span class="bad">assertion_failed</span></span>
+<span class="r h4">    <span class="p u">2026-12-18T14:04:22.9878213Z</span>  <span class="ok">passed</span></span></code></pre>
         </div>
       </div>
     </div>
   </div>
 </section>
+  </div>
+</div>
 
 <section class="closing" aria-labelledby="next-title">
-  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <p class="next-label">Next</p>
     <h2 class="title-xl" id="next-title" data-reveal="lines"><span class="line"><span class="rise">Now read</span></span> <span class="line"><span class="rise grad">real contracts.</span></span></h2>
@@ -398,22 +421,53 @@ invoice-roundtrip (local-demo): 2 run(s)
     </p>
   </div>
 </section>
+<p class="copy-status" role="status" data-failed="Not copied. The text is selected instead: copy it with the keyboard." data-failed-link="Not copied. The address is in the address bar."></p>
 </main>
 
 <footer class="footer">
   <div class="wrap footer-grid">
     <nav class="footer-nav" aria-label="Footer">
-      <ul role="list">
-        <li><a href="/">Home</a></li>
-        <li><a href="/how-it-works/">How it works</a></li>
-        <li><a href="/contracts/">Contracts</a></li>
-        <li><a href="/security/">Security</a></li>
-        <li><a href="/quickstart/">Quickstart</a></li>
-        <li><a href="/status/">Status</a></li>
-      </ul>
+      <div>
+        <h2 class="footer-title" id="footer-product">Product</h2>
+        <ul role="list" aria-labelledby="footer-product">
+          <li><a href="/">Home</a></li>
+          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/contracts/">Contracts</a></li>
+          <li><a href="/security/">Security</a></li>
+          <li><a href="/quickstart/">Quickstart</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title" id="footer-resources">Resources</h2>
+        <ul role="list" aria-labelledby="footer-resources">
+          <li><a href="https://github.com/brivenhq/briven/blob/main/README.md">README</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/README.md#contract-format-v2-summary">Contract format</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/result-format.md">Result format</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/history.md">Run history</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/action/README.md">GitHub Action</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/differentiation.md">Comparison with other tools</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/SECURITY.md">Security policy</a></li>
+          <li><a href="https://github.com/brivenhq/briven/security/advisories/new">Report a vulnerability</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title" id="footer-project">Project</h2>
+        <ul role="list" aria-labelledby="footer-project">
+          <li><a href="https://github.com/brivenhq/briven">GitHub</a></li>
+          <li><a href="/status/">Status</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/ROADMAP.md">Roadmap</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/LICENSE-MIT">MIT license</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/LICENSE-APACHE">Apache License 2.0</a></li>
+        </ul>
+      </div>
     </nav>
-    <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
-    <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps one flag in your browser's local storage, so that the intro on the home page plays once.</p>
+    <div class="footer-notes">
+      <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+      <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps three notes in your browser and sends them nowhere: a flag in local storage, so that the intro on the home page plays once, and in session storage, until you close the tab, the system you picked in a code tab and whether you paused the motion.</p>
+      <p class="footer-motion"><label class="pause"><input class="pause-box" type="checkbox"> <span class="pause-mark" aria-hidden="true"></span> Pause motion</label></p>
+    </div>
   </div>
   <p class="wordmark" aria-hidden="true">BRIVEN</p>
 </footer>

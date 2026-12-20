@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" class="t-security">
+<html lang="en" class="t-security long">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#080a1c">
+<meta name="theme-color" content="#060816">
 <title>Briven security model: local by default, keys by name</title>
 <meta name="description" content="How Briven keeps a run safe: loopback by default, one confirmed HTTPS host, keys named by environment variable and never written down, fixed limits, and results without data.">
 <link rel="canonical" href="https://briven.dev/security/">
@@ -37,7 +37,7 @@
     </nav>
     <div class="nav-actions">
       <a class="button small" href="https://github.com/brivenhq/briven"><span class="button-label">GitHub</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span><span class="menu-label menu-close" aria-hidden="true">Close</span></button>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links"><span class="menu-label">Menu</span> <span class="menu-label menu-close" aria-hidden="true">Close</span></button>
     </div>
   </div>
 </header>
@@ -70,11 +70,34 @@
   </div>
 </section>
 
+<div class="doc">
+  <details class="toc-drop">
+    <summary><span class="toc-title">On this page</span> <span class="toc-now"></span></summary>
+    <nav aria-label="On this page">
+      <ol class="toc-list" role="list">
+        <li><a href="#conditions"><span class="toc-num" aria-hidden="true">01</span> Leaving your machine</a></li>
+        <li><a href="#secrets"><span class="toc-num" aria-hidden="true">02</span> Secrets</a></li>
+        <li><a href="#bounds"><span class="toc-num" aria-hidden="true">03</span> Bounds</a></li>
+        <li><a href="#results"><span class="toc-num" aria-hidden="true">04</span> Results</a></li>
+        <li><a href="#open"><span class="toc-num" aria-hidden="true">05</span> In the open</a></li>
+      </ol>
+    </nav>
+  </details>
+  <nav class="toc" aria-label="On this page">
+    <p class="toc-title">On this page</p>
+    <ol class="toc-list" role="list">
+      <li><a href="#conditions"><span class="toc-num" aria-hidden="true">01</span> Leaving your machine</a></li>
+      <li><a href="#secrets"><span class="toc-num" aria-hidden="true">02</span> Secrets</a></li>
+      <li><a href="#bounds"><span class="toc-num" aria-hidden="true">03</span> Bounds</a></li>
+      <li><a href="#results"><span class="toc-num" aria-hidden="true">04</span> Results</a></li>
+      <li><a href="#open"><span class="toc-num" aria-hidden="true">05</span> In the open</a></li>
+    </ol>
+  </nav>
+  <div class="doc-main">
 <section class="section" id="conditions" aria-labelledby="conditions-title">
-  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">01</span><span class="of">/05</span><span class="label-name">Leaving your machine</span></p>
+      <p class="section-label"><span class="num">01</span><span class="of">/05</span> <span class="label-name">Leaving your machine</span><a class="anchor" href="#conditions" aria-label="Link to this section: Leaving your machine" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="conditions-title" data-reveal="lines"><span class="line"><span class="rise">Four things have to be true</span></span> <span class="line"><span class="rise grad">before a request leaves.</span></span></h2>
       <p class="lead" data-reveal="up">Two of them are in the contract and the build. The other two you type yourself, once per run. If anything is missing, the run ends with exit code 2 and a fixed reason, before any request and before the variable is read.</p>
     </div>
@@ -82,50 +105,50 @@
     <ol class="locks persp" role="list" data-reveal="flip">
       <li class="card lock tilt">
         <p class="lock-num">1</p>
-        <h3 class="heading">The binary was built for it</h3>
-        <p class="card-text">A remote run needs a binary built with <code>--features https</code>. The default build contains no TLS code and refuses every remote run.</p>
+        <h3 class="heading" id="the-binary-was-built-for-it">The binary was built for it</h3>
+        <p class="card-text">A remote run needs a binary built with <code class="u">--features https</code>. The default build contains no TLS code and refuses every remote run.</p>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card lock tilt">
         <p class="lock-num">2</p>
-        <h3 class="heading">The contract names one host</h3>
-        <p class="card-text">It says <code>"target": "remote"</code> and names exactly one host in <code>allow_hosts</code>.</p>
+        <h3 class="heading" id="the-contract-names-one-host">The contract names one host</h3>
+        <p class="card-text">It says <code class="u">"target": "remote"</code> and names exactly one host in <code>allow_hosts</code>.</p>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card lock tilt">
         <p class="lock-num">3</p>
-        <h3 class="heading">You confirm that host</h3>
-        <p class="card-text">You pass <code>--allow-host</code> with that same host. One run confirms one host.</p>
+        <h3 class="heading" id="you-confirm-that-host">You confirm that host</h3>
+        <p class="card-text">You pass <code class="u">--allow-host</code> with that same host. One run confirms one host.</p>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card lock tilt">
         <p class="lock-num">4</p>
-        <h3 class="heading">You name the variable</h3>
-        <p class="card-text">If the contract has <code>auth</code>, you pass <code>--allow-env</code> with the name of the variable it reads.</p>
+        <h3 class="heading" id="you-name-the-variable">You name the variable</h3>
+        <p class="card-text">If the contract has <code>auth</code>, you pass <code class="u">--allow-env</code> with the name of the variable it reads.</p>
         <span class="glare" aria-hidden="true"></span>
       </li>
     </ol>
 
     <div class="split">
       <div class="split-text" data-reveal="up">
-        <h3 class="heading">See what you would be confirming</h3>
-        <p><code>briven validate</code> shows it without making a request or reading the variable: the host, the name of the variable, the headers the contract may set, the most requests it can send, and the method and path of each step.</p>
+        <h3 class="heading" id="see-what-you-would-be-confirming">See what you would be confirming</h3>
+        <p><code class="u">briven validate</code> shows it without making a request or reading the variable: the host, the name of the variable, the headers the contract may set, the most requests it can send, and the method and path of each step.</p>
         <p class="note">The command and its output are from the README. The contract is the idempotency contract of the Stripe pack.</p>
       </div>
       <div class="split-main" data-reveal="window">
         <div class="code window">
           <div class="window-bar"><span class="window-title">Terminal</span></div>
-          <pre><code><span class="c">briven</span> validate contracts/stripe-test/payment-intent-idempotency.contract.json</code></pre>
-          <pre><code>valid: contract `stripe-payment-intent-idempotency` with 3 step(s)
-  format: v2
-  target: remote, https://api.stripe.com (a run needs --allow-host api.stripe.com)
-  secret: bearer token from environment variable STRIPE_TEST_KEY (a run needs --allow-env STRIPE_TEST_KEY)
-  headers: idempotency-key
-  requests: at most 3
-  steps:
-    first: POST /v1/payment_intents
-    replay: POST /v1/payment_intents
-    retrieve: GET /v1/payment_intents/{id}</code></pre>
+          <pre><code><span class="r"><span class="c">briven</span> validate <span class="u">contracts/stripe-test/payment-intent-idempotency.contract.json</span></span></code></pre>
+          <pre><code><span class="r">valid: contract `stripe-payment-intent-idempotency` with 3 step(s)</span>
+<span class="r h2">  format: v2</span>
+<span class="r h2">  target: remote, https://api.stripe.com (a run needs <span class="u">--allow-host api.stripe.com</span>)</span>
+<span class="r h2">  secret: bearer token from environment variable STRIPE_TEST_KEY (a run needs <span class="u">--allow-env STRIPE_TEST_KEY</span>)</span>
+<span class="r h2">  headers: idempotency-key</span>
+<span class="r h2">  requests: at most 3</span>
+<span class="r h2">  steps:</span>
+<span class="r h4">    first: POST /v1/payment_intents</span>
+<span class="r h4">    replay: POST /v1/payment_intents</span>
+<span class="r h4">    retrieve: GET /v1/payment_intents/{id}</span></code></pre>
         </div>
       </div>
     </div>
@@ -133,42 +156,41 @@
 </section>
 
 <section class="section" id="secrets" aria-labelledby="secrets-title">
-  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">02</span><span class="of">/05</span><span class="label-name">Secrets</span></p>
+      <p class="section-label"><span class="num">02</span><span class="of">/05</span> <span class="label-name">Secrets</span><a class="anchor" href="#secrets" aria-label="Link to this section: Secrets" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="secrets-title" data-reveal="lines"><span class="line"><span class="rise">A contract never</span></span> <span class="line"><span class="rise grad">contains a secret.</span></span></h2>
       <p class="lead" data-reveal="up">It names an environment variable. This is the line from the Stripe pack, and it is all a contract can say about a key.</p>
     </div>
 
     <div class="code window key-line" data-reveal="window">
-      <div class="window-bar"><span class="window-title">contracts/stripe-test/payment-intent-idempotency.contract.json, line 6</span></div>
-      <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="6"><code><span class="k">"auth"</span><span class="p">:</span> <span class="p">{</span><span class="k">"scheme"</span><span class="p">:</span> <span class="s">"bearer"</span><span class="p">,</span> <span class="k">"token"</span><span class="p">:</span> <span class="p">{</span><span class="k">"env"</span><span class="p">:</span> <span class="s">"STRIPE_TEST_KEY"</span><span class="p">}</span><span class="p">}</span><span class="p">,</span></code></pre>
+      <div class="window-bar"><span class="window-title path"><span class="u">contracts/stripe-test/</span><span class="u">payment-intent-idempotency.contract.json, line 6</span></span></div>
+      <pre data-file="contracts/stripe-test/payment-intent-idempotency.contract.json" data-lines="6"><code class="j"><span class="r"><span class="k">"auth"</span>: {<span class="k">"scheme"</span>: <span class="s">"bearer"</span>, <span class="k">"token"</span>: {<span class="k">"env"</span>: <span class="s">"STRIPE_TEST_KEY"</span>}},</span></code></pre>
     </div>
 
     <ul class="rules" role="list" data-reveal="stagger">
       <li class="rule">
-        <h3 class="heading">Read once, and only by name</h3>
-        <p>The variable is read once, after every other check has passed, and only if you passed <code>--allow-env</code> with its name. A contract cannot make Briven read a variable you did not name.</p>
+        <h3 class="heading" id="read-once-and-only-by-name">Read once, and only by name</h3>
+        <p>The variable is read once, after every other check has passed, and only if you passed <code class="u">--allow-env</code> with its name. A contract cannot make Briven read a variable you did not name.</p>
       </li>
       <li class="rule">
-        <h3 class="heading">Sent in one place</h3>
-        <p>The value is sent only as the <code>Authorization: Bearer</code> header. Before each request, Briven looks for the key in the path, the query, the headers and the body. If a captured value would put it there, the request is not sent and the run ends with exit code 3.</p>
+        <h3 class="heading" id="sent-in-one-place">Sent in one place</h3>
+        <p>The value is sent only as the <code class="u">Authorization: Bearer</code> header. Before each request, Briven looks for the key in the path, the query, the headers and the body. If a captured value would put it there, the request is not sent and the run ends with exit code 3.</p>
       </li>
       <li class="rule">
-        <h3 class="heading">Never in the output</h3>
+        <h3 class="heading" id="never-in-the-output">Never in the output</h3>
         <p>The key is never logged and never part of a result or an error message, even when the API echoes it back. A result is built from fixed strings and from names written in the contract.</p>
       </li>
       <li class="rule">
-        <h3 class="heading">Live keys are refused</h3>
+        <h3 class="heading" id="live-keys-are-refused">Live keys are refused</h3>
         <p>A key that is recognizably live is refused before any request: any value with a part <code>live</code>, <code>prod</code> or <code>production</code>, such as a Stripe key that starts with <code>sk_live_</code>.</p>
       </li>
       <li class="rule">
-        <h3 class="heading">A key stays with its host</h3>
+        <h3 class="heading" id="a-key-stays-with-its-host">A key stays with its host</h3>
         <p>A Stripe test key is accepted only by a contract for <code>api.stripe.com</code>, and a GitHub token only by a contract for <code>api.github.com</code>. A contract you did not write cannot send either one somewhere else, even if you confirm its host.</p>
       </li>
       <li class="rule">
-        <h3 class="heading">Not in the file, ever</h3>
+        <h3 class="heading" id="not-in-the-file-ever">Not in the file, ever</h3>
         <p>A contract whose text holds a Stripe key marker or a GitHub token marker is invalid, wherever the marker is. That catches a pasted Stripe key or GitHub token before the file is run. It is not a secret scanner.</p>
       </li>
     </ul>
@@ -176,21 +198,20 @@
 </section>
 
 <section class="section" id="bounds" aria-labelledby="bounds-title">
-  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">03</span><span class="of">/05</span><span class="label-name">Bounds</span></p>
+      <p class="section-label"><span class="num">03</span><span class="of">/05</span> <span class="label-name">Bounds</span><a class="anchor" href="#bounds" aria-label="Link to this section: Bounds" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="bounds-title" data-reveal="lines"><span class="line"><span class="rise">A remote run</span></span> <span class="line"><span class="rise grad">has fixed limits.</span></span></h2>
       <p class="lead" data-reveal="up">No option raises them, and no option turns certificate verification off.</p>
     </div>
 
     <ul class="stats six" role="list" data-reveal="stagger">
       <li class="stat">
-        <p class="stat-value"><span class="stat-number">5</span><span class="stat-unit">s</span></p>
+        <p class="stat-value"><span class="stat-number">5</span> <span class="stat-unit">s</span></p>
         <p class="stat-text">at most, for one request</p>
       </li>
       <li class="stat">
-        <p class="stat-value"><span class="stat-number">30</span><span class="stat-unit">s</span></p>
+        <p class="stat-value"><span class="stat-number">30</span> <span class="stat-unit">s</span></p>
         <p class="stat-text">at most, for one run</p>
       </li>
       <li class="stat">
@@ -198,11 +219,11 @@
         <p class="stat-text">requests at most, in one run</p>
       </li>
       <li class="stat">
-        <p class="stat-value"><span class="stat-number">250</span><span class="stat-unit">ms</span></p>
+        <p class="stat-value"><span class="stat-number">250</span> <span class="stat-unit">ms</span></p>
         <p class="stat-text">at least, between two requests</p>
       </li>
       <li class="stat">
-        <p class="stat-value"><span class="stat-number">256</span><span class="stat-unit">KiB</span></p>
+        <p class="stat-value"><span class="stat-number">256</span> <span class="stat-unit">KiB</span></p>
         <p class="stat-text">at most, for one response</p>
       </li>
       <li class="stat">
@@ -220,10 +241,9 @@
 </section>
 
 <section class="section" id="results" aria-labelledby="results-title">
-  <div class="aurora side flip" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">04</span><span class="of">/05</span><span class="label-name">Results</span></p>
+      <p class="section-label"><span class="num">04</span><span class="of">/05</span> <span class="label-name">Results</span><a class="anchor" href="#results" aria-label="Link to this section: Results" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="results-title" data-reveal="lines"><span class="line"><span class="rise">A result says what failed,</span></span> <span class="line"><span class="rise grad">never what was in it.</span></span></h2>
       <p class="lead" data-reveal="up">No response bodies, headers, actual values or expected values are included. A failed run can go into a CI log or a chat without taking a response along.</p>
     </div>
@@ -232,17 +252,17 @@
         <ul class="points" role="list">
           <li><strong>What a result names.</strong> The step, the operator and the pointer, as the contract wrote them, and a fixed reason.</li>
           <li><strong>What Briven sends.</strong> The requests the contract lists, to a loopback port or to the one host you confirmed. It makes no other request.</li>
-          <li><strong>Where results go.</strong> To your terminal. With <code>--history</code>, also into a folder you choose, as the same value-free document.</li>
+          <li><strong>Where results go.</strong> To your terminal. With <code class="u">--history</code>, also into a folder you choose, as the same value-free document.</li>
         </ul>
         <p class="note">The output is the failing run of the quickstart, as the README has it. The amounts 1000 and 1001 appear nowhere in it.</p>
       </div>
       <div class="split-main" data-reveal="window">
         <div class="code window">
           <div class="window-bar"><span class="window-title">Terminal</span></div>
-          <pre><code><span class="ok">create: passed</span>
-<span class="bad">retrieve: assertion_failed</span>
-<span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span>
-run: assertion_failed in 3 ms</code></pre>
+          <pre><code><span class="r"><span class="ok">create: passed</span></span>
+<span class="r"><span class="bad">retrieve: assertion_failed</span></span>
+<span class="r h2"><span class="bad">  json_equals_capture "/amount_minor": value differs from the expected value</span></span>
+<span class="r">run: assertion_failed in 3 ms</span></code></pre>
         </div>
       </div>
     </div>
@@ -250,30 +270,29 @@ run: assertion_failed in 3 ms</code></pre>
 </section>
 
 <section class="section" id="open" aria-labelledby="open-title">
-  <div class="aurora side" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <div class="section-head">
-      <p class="section-label"><span class="num">05</span><span class="of">/05</span><span class="label-name">In the open</span></p>
+      <p class="section-label"><span class="num">05</span><span class="of">/05</span> <span class="label-name">In the open</span><a class="anchor" href="#open" aria-label="Link to this section: In the open" data-done="Link copied"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"></path></svg></a></p>
       <h2 class="title" id="open-title" data-reveal="lines"><span class="line"><span class="rise">Open source,</span></span> <span class="line"><span class="rise grad">and open about its limits.</span></span></h2>
     </div>
     <ul class="trio persp" role="list" data-reveal="flip">
       <li class="card tilt">
         <p class="card-tag">License</p>
-        <h3 class="heading">MIT or Apache 2.0</h3>
+        <h3 class="heading" id="mit-or-apache-2-0">MIT or Apache 2.0</h3>
         <p class="card-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. You can read every check described on this page in the source.</p>
         <a class="more" href="https://github.com/brivenhq/briven">Read the source<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card tilt">
         <p class="card-tag">Reporting</p>
-        <h3 class="heading">Report a vulnerability privately</h3>
+        <h3 class="heading" id="report-a-vulnerability-privately">Report a vulnerability privately</h3>
         <p class="card-text">Reports go through GitHub's private vulnerability reporting, not through a public issue. Use fake data only in a report.</p>
         <a class="more" href="https://github.com/brivenhq/briven/security/advisories/new">Report a vulnerability<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
         <span class="glare" aria-hidden="true"></span>
       </li>
       <li class="card tilt">
         <p class="card-tag">Limits</p>
-        <h3 class="heading">What Briven does not do</h3>
+        <h3 class="heading" id="what-briven-does-not-do">What Briven does not do</h3>
         <p class="card-text">It does not protect against other programs running as you. It cannot recognize a live key from a provider that does not mark its keys. It is a 0.1 developer preview, and only the latest commit receives fixes.</p>
         <a class="more" href="https://github.com/brivenhq/briven/blob/main/README.md#limitations">All known limitations<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"></path></svg></a>
         <span class="glare" aria-hidden="true"></span>
@@ -281,9 +300,11 @@ run: assertion_failed in 3 ms</code></pre>
     </ul>
   </div>
 </section>
+  </div>
+</div>
 
 <section class="closing" aria-labelledby="next-title">
-  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span><span class="glow glow-c" data-depth="-0.18"></span></div>
+  <div class="aurora low" aria-hidden="true"><span class="glow glow-a" data-depth="-0.12"></span><span class="glow glow-b" data-depth="-0.24"></span></div>
   <div class="wrap">
     <p class="next-label">Next</p>
     <h2 class="title-xl" id="next-title" data-reveal="lines"><span class="line"><span class="rise">Try it first</span></span> <span class="line"><span class="rise grad">without a key.</span></span></h2>
@@ -294,22 +315,53 @@ run: assertion_failed in 3 ms</code></pre>
     </p>
   </div>
 </section>
+<p class="copy-status" role="status" data-failed="Not copied. The text is selected instead: copy it with the keyboard." data-failed-link="Not copied. The address is in the address bar."></p>
 </main>
 
 <footer class="footer">
   <div class="wrap footer-grid">
     <nav class="footer-nav" aria-label="Footer">
-      <ul role="list">
-        <li><a href="/">Home</a></li>
-        <li><a href="/how-it-works/">How it works</a></li>
-        <li><a href="/contracts/">Contracts</a></li>
-        <li><a href="/security/">Security</a></li>
-        <li><a href="/quickstart/">Quickstart</a></li>
-        <li><a href="/status/">Status</a></li>
-      </ul>
+      <div>
+        <h2 class="footer-title" id="footer-product">Product</h2>
+        <ul role="list" aria-labelledby="footer-product">
+          <li><a href="/">Home</a></li>
+          <li><a href="/how-it-works/">How it works</a></li>
+          <li><a href="/contracts/">Contracts</a></li>
+          <li><a href="/security/">Security</a></li>
+          <li><a href="/quickstart/">Quickstart</a></li>
+          <li><a href="/#faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title" id="footer-resources">Resources</h2>
+        <ul role="list" aria-labelledby="footer-resources">
+          <li><a href="https://github.com/brivenhq/briven/blob/main/README.md">README</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/README.md#contract-format-v2-summary">Contract format</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/result-format.md">Result format</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/history.md">Run history</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/action/README.md">GitHub Action</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/differentiation.md">Comparison with other tools</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/SECURITY.md">Security policy</a></li>
+          <li><a href="https://github.com/brivenhq/briven/security/advisories/new">Report a vulnerability</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="footer-title" id="footer-project">Project</h2>
+        <ul role="list" aria-labelledby="footer-project">
+          <li><a href="https://github.com/brivenhq/briven">GitHub</a></li>
+          <li><a href="/status/">Status</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/docs/ROADMAP.md">Roadmap</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/CONTRIBUTING.md">Contributing</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/LICENSE-MIT">MIT license</a></li>
+          <li><a href="https://github.com/brivenhq/briven/blob/main/LICENSE-APACHE">Apache License 2.0</a></li>
+        </ul>
+      </div>
     </nav>
-    <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
-    <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps one flag in your browser's local storage, so that the intro on the home page plays once.</p>
+    <div class="footer-notes">
+      <p class="footer-text">Briven is open source under the MIT license or the Apache License 2.0, at your option. Source, documentation and issues: <a href="https://github.com/brivenhq/briven">github.com/brivenhq/briven</a>.</p>
+      <p class="footer-text">This site sets no cookies, runs no analytics and loads nothing from other sites: its scripts and fonts are served from this site. It keeps three notes in your browser and sends them nowhere: a flag in local storage, so that the intro on the home page plays once, and in session storage, until you close the tab, the system you picked in a code tab and whether you paused the motion.</p>
+      <p class="footer-motion"><label class="pause"><input class="pause-box" type="checkbox"> <span class="pause-mark" aria-hidden="true"></span> Pause motion</label></p>
+    </div>
   </div>
   <p class="wordmark" aria-hidden="true">BRIVEN</p>
 </footer>

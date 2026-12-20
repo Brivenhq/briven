@@ -1,13 +1,11 @@
 /* Briven site, home page only: the demo, the ticker and smooth scrolling.
    It needs GSAP, ScrollTrigger and Lenis from /vendor/.
 
-   This file holds no command, no output and no number of its own: the
-   terminal types what the page already has, and the amount rolls between the
-   two values on the page. When the mode changes it says so with a
-   `briven:mode` event, which scene.js listens to.
-
-   If a library is missing or the setup throws, the `demo-on` class is taken
-   away and the page shows both runs as they are written. */
+   It holds no command, no output and no number of its own: the terminal
+   types what the page has, and the amount rolls between the page's two
+   values. A change of mode is said with a `briven:mode` event, which
+   scene.js hears. If a library is missing or the setup throws, `demo-on` is
+   taken away and the page shows both runs as they are written. */
 (function () {
   'use strict';
 
@@ -41,10 +39,6 @@
     return element;
   }
 
-  function matches(query) {
-    return window.matchMedia(query).matches;
-  }
-
   function later(fn, wait) {
     var timer = 0;
     return function () {
@@ -53,7 +47,7 @@
     };
   }
 
-  var animate = !matches('(prefers-reduced-motion: reduce)') && root.classList.contains('motion');
+  var animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && root.classList.contains('motion');
   var PINNED = '(min-width: 64em) and (min-height: 43em) and (hover: hover) and (pointer: fine)';
   var lenis = null;
 
@@ -262,11 +256,6 @@
       level = 2;
       gsap.to(badges, { opacity: 1, scale: 1, duration: now ? 0 : 0.5, ease: 'back.out(2.4)', delay: now ? 0 : 0.25, stagger: now ? 0 : 0.22 });
       gsap.to(bodies, { opacity: 1, y: 0, duration: now ? 0 : 0.8, delay: now ? 0 : 0.3, stagger: now ? 0 : 0.22, clearProps: 'transform' });
-      if (!now) {
-        gsap.delayedCall(0.9, function () {
-          print(false);
-        });
-      }
     }
 
     function setMode(next, fast) {
@@ -304,19 +293,20 @@
       return;
     }
 
+    // The command is typed as the requests go out, and the answers follow
+    // by themselves: nothing stands empty while the stage comes in.
     whenSeen(
       stage,
       function () {
         send();
-        if (!matches(PINNED)) {
-          gsap.delayedCall(0.8, respond);
-        }
+        print(false);
+        gsap.delayedCall(0.8, respond);
       },
       'top 72%'
     );
 
     // Wide screens with a mouse: the stage is pinned and the story follows
-    // the scroll position. Request, response, verdict.
+    // the scroll.
     gsap.matchMedia().add(PINNED, function () {
       var beats = all('.beat', stage);
       var rails = beats.map(function (beat) {
@@ -324,7 +314,7 @@
         beat.appendChild(rail);
         return rail;
       });
-      var cuts = [0, 0.3, 0.64, 1];
+      var cuts = [0, 0.24, 0.52, 1];
       var current = -1;
       stage.classList.add('is-pinned');
 
@@ -341,7 +331,7 @@
           respond(false);
         }
         if (index === 2) {
-          setMode('regressed', false);
+          setMode('regressed', true);
         } else if (before === 2) {
           setMode('healthy', true);
         }
@@ -351,7 +341,7 @@
       ScrollTrigger.create({
         trigger: stage,
         start: 'center center',
-        end: '+=220%',
+        end: '+=170%',
         pin: true,
         anticipatePin: 1,
         refreshPriority: 1,
@@ -394,6 +384,7 @@
     var boost = 1;
     var wanted = 1;
     var inView = false;
+    var still = root.classList.contains('still');
 
     function fill() {
       all('[aria-hidden="true"]', track).forEach(function (copy) {
@@ -437,8 +428,12 @@
         wanted = 1 + Math.min(4, Math.abs(velocity) / 400);
       },
     });
+    // The box in the footer stops it.
+    document.addEventListener('briven:still', function () {
+      still = root.classList.contains('still');
+    });
     gsap.ticker.add(function (time, delta) {
-      if (!inView || !width) {
+      if (!inView || !width || still) {
         return;
       }
       boost += (wanted - boost) * 0.1;
@@ -532,14 +527,14 @@
   function cue() {
     var element = one('.scroll-cue');
     if (element) {
-      gsap.to(element, { opacity: 0, ease: 'none', scrollTrigger: { start: 0, end: 240, scrub: true } });
+      // At nothing GSAP also hides it, from the keyboard as from the eye.
+      gsap.to(element, { autoAlpha: 0, ease: 'none', scrollTrigger: { start: 0, end: 240, scrub: true } });
     }
   }
 
-  /* If anything in the setup throws, nothing may stay hidden. The class that
-     folds the demo is taken away, every animation is stopped, and what GSAP
-     wrote on elements is cleared: the page then stands as it is written.
-     The error still reaches the console. */
+  /* If the setup throws, nothing may stay hidden: the class that folds the
+     demo is taken away, every animation is stopped and what GSAP wrote on
+     elements is cleared. The error still reaches the console. */
   function rescue() {
     root.classList.remove('demo-on', 'staged');
     ScrollTrigger.getAll().forEach(function (trigger) {

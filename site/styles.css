@@ -1,7 +1,5 @@
-/* Briven site. The rules are in DESIGN.md: a deep indigo base, six accents,
-   green and red kept for "passed" and "regressed", two typefaces, depth made
-   of transforms, and motion that changes only transform and opacity. Every
-   color is written once, in the palette below. */
+/* Briven site. The rules are in DESIGN.md. Every color is written once,
+   below. */
 
 @font-face {
   font-family: "Geist";
@@ -48,12 +46,12 @@
 }
 
 :root {
-  --bg: #080a1c;
-  --bg-1: #0e1128;
-  --bg-2: #161a3a;
-  --line: #222850;
+  --bg: #060816;
+  --bg-1: #0b0e20;
+  --bg-2: #12152e;
+  --line: #1e2448;
   --line-2: #343c72;
-  --shadow: #02030b;
+  --shadow: #010207;
   --text: #f4f5ff;
   --text-2: #b9bee0;
   --text-3: #8d93bf;
@@ -65,8 +63,8 @@
   --amber: #fbb040;
   --ok: #4ade80;
   --bad: #ff6170;
-  --ok-wash: #183236;
-  --bad-wash: #351e34;
+  --ok-wash: #13282b;
+  --bad-wash: #2a182a;
   --violet-deep: #7c3aed;
   --blue-deep: #2460e4;
   --cyan-deep: #07758b;
@@ -87,7 +85,7 @@
 
   --gutter: clamp(1.25rem, 4vw, 4rem);
   --gap: clamp(1rem, 2vw, 1.5rem);
-  --section: clamp(5rem, 8.5vw, 9.5rem);
+  --section: clamp(4rem, 6.5vw, 7rem);
   --nav: 4rem;
 }
 
@@ -157,6 +155,8 @@
 }
 
 html {
+  /* Every loop reads this, so that one box can stop them all. */
+  --loops: running;
   background: var(--bg);
   color-scheme: dark;
   -webkit-text-size-adjust: 100%;
@@ -168,7 +168,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text-2);
-  font: 400 1rem/1.6 var(--sans);
+  font: 400 1.0625rem/1.6 var(--sans);
   letter-spacing: -0.006em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -215,6 +215,11 @@ button {
   cursor: pointer;
 }
 
+/* What opens when it is pressed. */
+summary {
+  cursor: pointer;
+}
+
 code,
 pre {
   font-family: var(--mono);
@@ -222,14 +227,20 @@ pre {
 
 p code,
 li code,
+dt code,
 dd code,
-td code {
+summary code {
   padding: 0.1em 0.35em;
   border-radius: 6px;
   background: var(--bg-2);
   color: var(--text);
   font-size: 0.875em;
   overflow-wrap: anywhere;
+}
+
+/* A whole piece is a box, and must not make its row taller. */
+code.u {
+  line-height: 1.2;
 }
 
 /* Code in a block is not a word in a sentence. */
@@ -239,7 +250,7 @@ pre code {
   background: none;
   color: inherit;
   font-size: inherit;
-  overflow-wrap: normal;
+  overflow-wrap: inherit;
 }
 
 strong {
@@ -293,7 +304,7 @@ html.js .panel-title {
 .skip {
   position: fixed;
   z-index: 100;
-  top: 0.75rem;
+  top: 0.8125rem;
   left: 0.75rem;
   padding: 0.875rem 1rem;
   border-radius: 10px;
@@ -328,6 +339,7 @@ html.js .panel-title {
   color: var(--text);
   font: 500 var(--fs-display)/0.94 var(--sans);
   letter-spacing: -0.045em;
+  text-wrap: balance;
 }
 
 .title-xl {
@@ -352,7 +364,7 @@ html.js .panel-title {
 }
 
 .lead {
-  max-width: 40em;
+  max-width: 36em;
   color: var(--text-2);
   font: 400 var(--fs-lead)/1.4 var(--sans);
   letter-spacing: -0.012em;
@@ -362,7 +374,7 @@ html.js .panel-title {
 .note {
   max-width: 62ch;
   color: var(--text-3);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
@@ -375,7 +387,7 @@ html.js .panel-title {
 }
 
 /* A line of a headline: a mask, and the part that rises into it. The extra
-   room keeps descenders and the tight tracking inside the mask. */
+   room keeps descenders inside the mask. */
 .line {
   display: block;
   margin: -0.08em -0.06em -0.14em;
@@ -405,8 +417,8 @@ html.js .panel-title {
   color: var(--bad);
 }
 
-/* Gradient text. Solid text is the fallback: the gradient replaces it only
-   where the browser can clip a background to the glyphs. */
+/* Gradient text, where the browser can clip a background to the glyphs. Solid
+   text is the fallback. */
 .grad {
   color: var(--text);
 }
@@ -520,7 +532,7 @@ html.js .panel-title {
 .button.small {
   min-height: 2.75rem;
   padding: 0 0.875rem;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 .button-label {
@@ -532,6 +544,7 @@ html.js .panel-title {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 1.5rem;
   color: var(--lead-b);
   font: 500 0.8125rem/1.2 var(--mono);
   letter-spacing: 0.08em;
@@ -563,7 +576,12 @@ html.js .panel-title {
   position: relative;
   display: grid;
   gap: 1.5rem;
-  margin-bottom: clamp(3rem, 6vw, 5rem);
+  margin-bottom: clamp(2.25rem, 4vw, 3.5rem);
+}
+
+/* A second, plainer paragraph under the lead of a section. */
+.section-text {
+  max-width: 68ch;
 }
 
 .section-label {
@@ -572,8 +590,8 @@ html.js .panel-title {
   gap: 0.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
-  color: var(--text-3);
-  font: 500 0.75rem/1 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -594,9 +612,8 @@ html.js .panel-title {
   color: var(--text-2);
 }
 
-/* Glows: soft blobs in the page's colors. They are not cut off at the
-   end of their section, so one section's light falls into the next. A fine
-   grain lies over the whole page, which keeps the gradients from banding. */
+/* Glows: colored light in a dark room, three behind a first screen's object
+   and two behind a closing headline. A fine grain keeps them from banding. */
 
 body::after {
   content: "";
@@ -605,8 +622,9 @@ body::after {
   inset: 0;
   background-image: url(noise.svg);
   background-size: 240px 240px;
-  opacity: 0.3;
+  opacity: 0.24;
   pointer-events: none;
+  view-transition-name: grain;
 }
 
 .aurora {
@@ -618,63 +636,70 @@ body::after {
 
 .glow {
   position: absolute;
-  width: 62vmax;
-  height: 62vmax;
   border-radius: 50%;
-  opacity: 0.7;
+  opacity: 0.8;
   will-change: transform;
 }
 
+/* On a narrow screen the object stands under the words. */
 .glow-a {
-  top: -28vmax;
-  left: -18vmax;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-a) 86%, transparent), transparent);
+  top: 64%;
+  left: 50%;
+  width: 54vmax;
+  height: 54vmax;
+  margin: -27vmax 0 0 -27vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-a) 60%, transparent), transparent);
   animation: drift-a 26s ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
 .glow-b {
-  top: -12vmax;
-  right: -26vmax;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-b) 78%, transparent), transparent);
+  top: 88%;
+  left: 14%;
+  width: 42vmax;
+  height: 42vmax;
+  margin: -21vmax 0 0 -21vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-b) 52%, transparent), transparent);
   animation: drift-b 32s ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
 .glow-c {
-  bottom: -40vmax;
-  left: 18vmax;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-c) 66%, transparent), transparent);
+  top: 4%;
+  left: 100%;
+  width: 32vmax;
+  height: 32vmax;
+  margin: -16vmax 0 0 -16vmax;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow-c) 44%, transparent), transparent);
   animation: drift-c 38s ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
+@media (min-width: 64em) {
+  .glow-a {
+    top: 46%;
+    left: 78%;
+  }
+
+  .glow-b {
+    top: 84%;
+    left: 56%;
+  }
+}
+
+/* Behind the last headline of a page. */
 .aurora.low .glow {
-  opacity: 0.42;
+  opacity: 0.5;
 }
 
-/* One or two blobs behind a section in the middle of a page. */
-.aurora.side .glow {
-  width: 48vmax;
-  height: 48vmax;
-  opacity: 0.34;
+.aurora.low .glow-a {
+  top: 46%;
+  left: 24%;
 }
 
-.aurora.side .glow-a {
-  top: 10%;
-  left: -24vmax;
-}
-
-.aurora.side .glow-b {
-  top: 30%;
-  right: -24vmax;
-}
-
-.aurora.side.flip .glow-a {
-  right: -24vmax;
-  left: auto;
-}
-
-.aurora.side.flip .glow-b {
-  right: auto;
-  left: -24vmax;
+.aurora.low .glow-b {
+  top: 70%;
+  left: 62%;
 }
 
 @keyframes drift-a {
@@ -683,7 +708,7 @@ body::after {
   }
 
   to {
-    transform: translate3d(9vmax, 7vmax, 0) scale(1.18);
+    transform: translate3d(4vmax, 3vmax, 0) scale(1.12);
   }
 }
 
@@ -693,7 +718,7 @@ body::after {
   }
 
   to {
-    transform: translate3d(-11vmax, 9vmax, 0) scale(0.92);
+    transform: translate3d(-5vmax, 4vmax, 0) scale(0.92);
   }
 }
 
@@ -703,12 +728,12 @@ body::after {
   }
 
   to {
-    transform: translate3d(8vmax, -10vmax, 0) scale(1.2);
+    transform: translate3d(4vmax, -5vmax, 0) scale(1.15);
   }
 }
 
-/* Windows: code, terminals, response cards. Glass with a lit top edge and
-   two shadows, so that they stand above the page. */
+/* Windows: code, terminals, response cards. Glass with a lit top edge and two
+   shadows. */
 
 .window {
   position: relative;
@@ -722,6 +747,7 @@ body::after {
 
 .window-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   min-height: 3rem;
@@ -742,16 +768,23 @@ body::after {
 }
 
 .window-title {
-  margin-right: auto;
-  color: var(--text-3);
-  font: 500 0.75rem/1.2 var(--mono);
+  flex: 1 1 0;
+  max-width: 100%;
+  color: var(--text-2);
+  font: 500 0.8125rem/1.2 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
-/* A line that is longer than its window goes on in the next row: nothing
-   is cut off, and nothing scrolls sideways. */
+/* The name of a file, as it is written. */
+.path {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A line longer than its window goes on in the next row: nothing is cut off
+   or scrolls sideways. */
 .window pre {
   padding: 1rem;
   color: var(--text);
@@ -782,6 +815,9 @@ body::after {
   color: var(--pink);
 }
 
+/* A block of JSON has the color of its punctuation; all else in it has its
+   own. */
+.j,
 .p,
 .cm {
   color: var(--text-3);
@@ -795,15 +831,30 @@ body::after {
   color: var(--violet);
 }
 
-/* Numbered lines, each with its number in the file, and the lines a note
-   points at. */
-.l {
+/* Each line of a block is a row. A row it wraps into starts two columns in
+   from its first character. */
+.l,
+.r {
   --hang: 0ch;
-  position: relative;
+  --in: var(--hang);
   display: inline-block;
   width: 100%;
-  padding-left: calc(3.5em + var(--hang) + 2ch);
-  text-indent: calc(-2ch - var(--hang));
+  padding-left: calc(var(--in) + 2ch);
+  text-indent: calc(-2ch - var(--in));
+}
+
+/* A numbered line, with its number in the file. */
+.l {
+  position: relative;
+  padding-left: calc(3.5em + var(--in) + 2ch);
+}
+
+/* A piece that goes to the next row whole, as an option with its value. One
+   longer than a row breaks inside. */
+.u {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
 }
 
 .l::before {
@@ -818,8 +869,7 @@ body::after {
   user-select: none;
 }
 
-/* A line that is indented in its file: a row it wraps into starts under
-   its own first character, two columns in. */
+/* How far a line is indented in its file. */
 .h2 {
   --hang: 2ch;
 }
@@ -840,20 +890,39 @@ body::after {
   --hang: 9ch;
 }
 
-/* On a narrow screen that would leave a wrapped row too little room. */
+/* On a narrow screen a row keeps at most six columns of indent, a file's name
+   stands under the button, and the dots go. */
 @media (max-width: 39.99em) {
+  .l,
+  .r {
+    --in: min(var(--hang), 6ch);
+  }
+
   .l {
-    padding-left: calc(3em + 2ch);
-    text-indent: -2ch;
+    padding-left: calc(3em + var(--in) + 2ch);
   }
 
   .window pre {
     font-size: 0.8125rem;
   }
+
+  .window-bar::before {
+    display: none;
+  }
+
+  .path {
+    display: contents;
+    font-size: 0.75rem;
+  }
+
+  .path > .u + .u {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 
 .m {
-  background: color-mix(in srgb, var(--lead-a) 9%, transparent);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--lead-a) 60%, transparent);
 }
 
@@ -876,7 +945,7 @@ body::after {
   place-items: center;
   min-width: 5.75rem;
   min-height: 2.25rem;
-  padding: 0 0.75rem;
+  padding: 0 0.8125rem;
   border: 1px solid var(--line-2);
   border-radius: 10px;
   background: var(--bg-2);
@@ -888,6 +957,10 @@ body::after {
 
 html.js .copy {
   display: inline-grid;
+}
+
+.window-bar .copy {
+  margin-left: auto;
 }
 
 .copy::before {
@@ -929,8 +1002,8 @@ html.js .copy {
   transform: none;
 }
 
-/* Cards that lean toward the pointer. main.js sets the angles and moves the
-   light; without it a card is flat and still. */
+/* Cards that lean toward the pointer: main.js sets the angles and moves the
+   light. */
 
 .persp {
   perspective: 1400px;
@@ -983,7 +1056,7 @@ html.js .copy {
   border: 1px solid var(--line-2);
   border-radius: 18px;
   background: linear-gradient(160deg, var(--bg-2), var(--bg-1) 60%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent), 0 30px 60px -30px color-mix(in srgb, var(--shadow) 90%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent), 0 30px 60px -30px color-mix(in srgb, var(--shadow) 90%, transparent);
 }
 
 /* The edge in the lead colors, shown on hover. */
@@ -998,7 +1071,7 @@ html.js .copy {
   mask: linear-gradient(var(--text), var(--text)) padding-box, linear-gradient(var(--text), var(--text));
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: 0.35;
+  opacity: 0.22;
   pointer-events: none;
   transition: opacity 300ms var(--ease-out);
 }
@@ -1010,7 +1083,7 @@ html.js .copy {
 
 .card-tag {
   color: var(--lead-b);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1024,8 +1097,8 @@ html.js .copy {
   color: var(--text-2);
 }
 
-/* Starting states for motion. boot.js sets `js` and `motion` before the
-   first paint, and takes them away again if main.js never starts. */
+/* Starting states for motion. boot.js sets `js` and `motion` before the first
+   paint. */
 
 html.js.motion [data-reveal="up"],
 html.js.motion [data-reveal="stagger"] > * {
@@ -1034,10 +1107,13 @@ html.js.motion [data-reveal="stagger"] > * {
   transition: opacity 900ms var(--ease-out), translate 900ms var(--ease-out);
 }
 
+/* A window turns about its top edge, so a tall one comes in as soon as its
+   top is reached. */
 html.js.motion [data-reveal="window"] {
   opacity: 0;
+  transform-origin: 50% 0;
   translate: 0 40px -80px;
-  rotate: x 16deg;
+  rotate: x 12deg;
   transition: opacity 900ms var(--ease-out), translate 1100ms var(--ease-out), rotate 1100ms var(--ease-out);
 }
 
@@ -1112,9 +1188,8 @@ html.js.motion [data-reveal="flip"] > :nth-child(n + 6) {
   transform-origin: left;
 }
 
-/* Navigation: the same on every page. Without scripts it is a plain bar at
-   the top of the page; with them it stays at the top of the window, and
-   below 1024 px its links are a sheet behind a button. */
+/* Navigation, the same on every page. With scripts it stays at the top, and
+   below 1024 px its links are a sheet. */
 
 .nav {
   position: relative;
@@ -1205,15 +1280,15 @@ html.js .nav {
   padding: 0 0.875rem;
   border-radius: 999px;
   color: var(--text-2);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-/* The pill behind a link: faint on hover, the lead gradient on the page the
-   visitor is on. Between pages it slides from one link to the other. */
+/* The pill behind a link: faint on hover, the lead gradient on the current
+   page. */
 .nav-links a::after {
   content: "";
   position: absolute;
@@ -1240,7 +1315,6 @@ html.js .nav {
 .nav-links a[aria-current="page"]::after {
   background: linear-gradient(100deg, var(--lead-a), var(--lead-b));
   opacity: 1;
-  view-transition-name: nav-marker;
 }
 
 .nav-actions {
@@ -1260,7 +1334,7 @@ html.js .nav {
   border-radius: 10px;
   background: color-mix(in srgb, var(--bg-2) 70%, transparent);
   color: var(--text);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1304,7 +1378,7 @@ html.js .nav {
     display: none;
     align-content: center;
     padding: calc(var(--nav) + 1.5rem) var(--gutter) 2.5rem;
-    background: radial-gradient(90vmax 60vmax at 110% -10%, color-mix(in srgb, var(--glow-b) 56%, transparent), transparent 70%), radial-gradient(80vmax 60vmax at -20% 110%, color-mix(in srgb, var(--glow-a) 56%, transparent), transparent 70%), var(--bg);
+    background: radial-gradient(70vmax 46vmax at 110% -10%, color-mix(in srgb, var(--glow-b) 28%, transparent), transparent 70%), radial-gradient(60vmax 44vmax at -20% 110%, color-mix(in srgb, var(--glow-a) 28%, transparent), transparent 70%), var(--bg);
     overflow-y: auto;
   }
 
@@ -1428,9 +1502,9 @@ html.js .nav {
   }
 }
 
-/* Between pages. The old page sinks back and the new one rises; the bar is
-   a group of its own, so it stays, and its marker slides. A browser without
-   cross-document view transitions ignores all of this. */
+/* Between pages the old page sinks back and the new one rises. The bar's text
+   and the grain take no part: the new page's stand there at once, so the text
+   is never a picture that fades or moves. Only the bar's backing fades. */
 
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
@@ -1446,9 +1520,17 @@ html.js .nav {
   animation: page-in 620ms var(--ease-out) both;
 }
 
-::view-transition-group(nav-marker) {
-  animation-duration: 520ms;
-  animation-timing-function: var(--ease-out);
+::view-transition-group(nav),
+::view-transition-group(nav-back),
+::view-transition-group(grain),
+::view-transition-new(nav),
+::view-transition-new(grain) {
+  animation: none;
+}
+
+::view-transition-old(nav),
+::view-transition-old(grain) {
+  display: none;
 }
 
 @keyframes page-out {
@@ -1465,15 +1547,15 @@ html.js .nav {
   }
 }
 
-/* The first screen of a page other than the home page: words on the left,
-   the page's object on the right. */
+/* The first screen of the other pages: words on the left, the page's object
+   on the right. */
 
 .page-hero {
   position: relative;
   display: grid;
   align-items: center;
-  min-height: min(100svh, 62rem);
-  padding: calc(var(--nav) + clamp(3rem, 8vw, 7rem)) 0 clamp(4rem, 8vw, 7rem);
+  min-height: min(88svh, 52rem);
+  padding: calc(var(--nav) + clamp(2.5rem, 6vw, 5rem)) 0 clamp(3rem, 6vw, 5rem);
 }
 
 .page-hero-inner {
@@ -1487,7 +1569,7 @@ html.js .nav {
 .eyebrow {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.8125rem;
   margin-bottom: 1.75rem;
   color: var(--text-2);
   font: 500 0.75rem/1 var(--mono);
@@ -1559,8 +1641,8 @@ html.motion .enter.e3 {
   }
 }
 
-/* Hero objects: one per page, built from boxes in 3D. They lean a little
-   toward the pointer (main.js sets --rx and --ry on the object). */
+/* Hero objects: one per page, built from boxes in 3D. They lean toward the
+   pointer (main.js sets --rx and --ry). */
 
 .object {
   position: relative;
@@ -1617,6 +1699,7 @@ html.motion .enter.e3 {
   background: linear-gradient(135deg, color-mix(in srgb, var(--lead-a) 34%, var(--bg-1)), var(--bg-1));
   box-shadow: 0 0 3em color-mix(in srgb, var(--lead-a) 40%, transparent), inset 0 0 1.4em color-mix(in srgb, var(--lead-b) 22%, transparent);
   animation: bob 6s ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
 .o-node:nth-child(1) {
@@ -1672,6 +1755,7 @@ html.motion .enter.e3 {
   background: var(--text);
   box-shadow: 0 0 1.4em 0.3em var(--lead-b);
   animation: travel 3600ms var(--ease-in-out) infinite;
+  animation-play-state: var(--loops);
 }
 
 @keyframes travel {
@@ -1707,10 +1791,11 @@ html.motion .enter.e3 {
   width: 23em;
   font-size: 1em;
   animation: bob 7s ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
-/* The cards are a drawing of contract text, not text to read: a line that
-   is longer than its card runs off the edge. */
+/* The cards are a drawing of contract text, not text to read: a long line
+   runs off its card's edge. */
 .o-card pre {
   padding: 0.9em 1.1em 1.1em;
   font-size: 0.74em;
@@ -1763,6 +1848,7 @@ html.motion .enter.e3 {
   inset: 0;
   transform-style: preserve-3d;
   animation: spin 32s linear infinite;
+  animation-play-state: var(--loops);
 }
 
 .o-layer {
@@ -1853,6 +1939,7 @@ html.motion .enter.e3 {
   position: absolute;
   width: 25em;
   animation: bob 7s ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
 .o-term .window-bar {
@@ -1904,6 +1991,7 @@ html.motion .enter.e3 {
   background: linear-gradient(135deg, color-mix(in srgb, var(--lead-a) 40%, var(--bg-1)), color-mix(in srgb, var(--lead-b) 18%, var(--bg-1)));
   box-shadow: 0 0 4em color-mix(in srgb, var(--lead-a) 35%, transparent);
   animation: bob 8s ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
 .o-plate:nth-child(2) {
@@ -1928,7 +2016,7 @@ html.motion .enter.e3 {
 
 .footer {
   position: relative;
-  padding-top: clamp(4rem, 8vw, 7rem);
+  padding-top: clamp(3rem, 5vw, 4.5rem);
   border-top: 1px solid var(--line);
   overflow: hidden;
 }
@@ -1937,39 +2025,119 @@ html.motion .enter.e3 {
   position: relative;
   z-index: 1;
   display: grid;
+  gap: 2.5rem var(--gap);
+}
+
+/* Three columns of links: the pages, the documents, the project. */
+.footer-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2rem var(--gap);
 }
 
-.footer-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
+.footer-title {
+  margin-bottom: 0.5rem;
+  color: var(--lead-b);
+  font: 500 0.8125rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .footer-nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  color: var(--text);
-  font: 500 0.75rem/1 var(--mono);
-  letter-spacing: 0.08em;
+  min-height: 2.25rem;
+  color: var(--text-2);
+  font-size: 1rem;
+  line-height: 1.3;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .footer-nav a:hover {
-  color: var(--lead-b);
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--lead-b);
+  text-underline-offset: 0.25em;
+}
+
+.footer-notes {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
 }
 
 .footer-text {
-  max-width: 46ch;
+  max-width: 52ch;
   color: var(--text-3);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
+/* The box that stops what moves by itself: a checkbox under a drawn one, so
+   it works without scripts. */
+.pause {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem;
+  color: var(--text-2);
+  font: 500 0.8125rem/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pause:hover {
+  color: var(--text);
+}
+
+.pause-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.125rem;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.pause-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--text-3);
+  border-radius: 5px;
+  background: var(--bg-2);
+}
+
+.pause:hover .pause-mark {
+  border-color: var(--lead-b);
+}
+
+.pause-box:checked + .pause-mark {
+  border-color: var(--lead-b);
+  background: var(--lead-b);
+}
+
+.pause-box:checked + .pause-mark::after {
+  content: "";
+  width: 0.3125rem;
+  height: 0.5625rem;
+  margin-top: -0.125rem;
+  border-right: 2px solid var(--bg);
+  border-bottom: 2px solid var(--bg);
+  transform: rotate(45deg);
+}
+
+.pause-box:focus-visible + .pause-mark {
+  outline: 2px solid var(--lead-b);
+  outline-offset: 3px;
+}
+
 .wordmark {
-  margin: clamp(2.5rem, 6vw, 5rem) 0 -0.14em;
+  margin: clamp(2rem, 4vw, 3.5rem) 0 -0.14em;
   color: var(--line-2);
   font: 700 27vw/0.8 var(--sans);
   letter-spacing: -0.055em;
@@ -1988,9 +2156,15 @@ html.motion .enter.e3 {
   }
 }
 
+@media (min-width: 40em) {
+  .footer-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 64em) {
   .footer-grid {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   }
 }
 
@@ -2076,9 +2250,8 @@ html.intro-on .enter.e3 {
   animation-delay: 1170ms;
 }
 
-/* The zone holds the hero and the demo. The field stays in the window for
-   as long as the zone is passing, so the switch and the field are seen
-   together. */
+/* The zone holds the hero and the demo. The field stays in the window while
+   the zone passes, so the switch and the field are seen together. */
 
 .zone {
   position: relative;
@@ -2094,8 +2267,8 @@ html.intro-on .enter.e3 {
   pointer-events: none;
 }
 
-/* The hero starts at the top of the field. The field keeps its own height
-   in the zone, so it leaves the window together with the zone. */
+/* The hero starts at the top of the field, which keeps its height in the zone
+   and leaves the window with it. */
 .field + .hero {
   margin-top: -100vh;
   margin-top: -100lvh;
@@ -2184,8 +2357,8 @@ html.field-on .field-still {
   background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 45%, transparent), transparent 18%, transparent 84%, color-mix(in srgb, var(--bg) 80%, transparent));
 }
 
-/* The words stand at the top, and the field is the floor under them: its
-   far edge is drawn just below the words (scene.js measures where). */
+/* The words stand at the top and the field is the floor under them: scene.js
+   draws its far edge just below the words. */
 .hero {
   position: relative;
   z-index: 1;
@@ -2231,37 +2404,138 @@ html.field-on .field-still {
   isolation: isolate;
 }
 
-/* The glow behind "200" and "wrong". */
+/* The glow behind "200" and "wrong" ends inside its line, which cuts off what
+   leaves it. */
 .sig-ok::after,
 .sig-bad::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 26% 4%;
+  inset: 34% 6% 24%;
   border-radius: 50%;
   background: currentColor;
-  filter: blur(0.5em);
-  opacity: 0.26;
+  filter: blur(0.16em);
+  opacity: 0.42;
 }
 
+/* Under the headline: what it is, how to get it, where to go. On a wide
+   window the commands stand beside the rest. */
 .hero-foot {
   display: grid;
-  gap: 2rem var(--gap);
-  margin-top: clamp(2rem, 4vw, 3.5rem);
+  grid-template-areas: "lead" "try" "actions" "facts";
+  gap: 1.25rem var(--gap);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
 }
 
-.hero-cta .note {
-  margin-top: 1.25rem;
+.hero-foot > .lead {
+  grid-area: lead;
+}
+
+.hero-foot > .actions {
+  grid-area: actions;
+}
+
+.try {
+  grid-area: try;
+  min-width: 0;
+}
+
+.hero-facts {
+  grid-area: facts;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.5rem;
+  overflow-x: clip;
   color: var(--text-2);
+  font: 500 0.8125rem/1.4 var(--mono);
+  letter-spacing: 0.04em;
 }
 
+/* A stroke before each fact, drawn, so that it is never read out. The one
+   that starts a row falls outside the list. */
+.hero-facts li {
+  margin-left: -1.5rem;
+}
+
+.hero-facts li::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 0.875em;
+  margin: 0 0.75rem 0 calc(0.75rem - 1px);
+  background: var(--lead-b);
+  vertical-align: -0.08em;
+  transform: rotate(16deg);
+}
+
+/* The commands: two tabs in the bar of one window. */
+html.js .try .tabs {
+  display: flex;
+  margin: 0;
+  padding: 0.375rem 0.375rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.try .tab {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+}
+
+.try .panel + .panel {
+  margin-top: 0;
+}
+
+/* On a wide window the tabs and the copy button share one bar. */
+@media (min-width: 48em) {
+  html.js .try .tabs {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  html.js .try .panel {
+    position: static;
+  }
+
+  html.js .try .window-bar {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  html.js .try .window-bar::before,
+  html.js .try .window-title {
+    display: none;
+  }
+}
+
+.try pre {
+  padding-block: 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.try-note {
+  padding: 0.75rem 1.125rem 0.875rem;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* At the foot of the first screen, not of the hero: the hero is taller
+   than a short window. */
 .scroll-cue {
   position: absolute;
-  bottom: 1.5rem;
+  top: calc(100vh - 3.875rem);
+  top: calc(100svh - 3.875rem);
   left: 50%;
   display: none;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.8125rem;
   padding: 0.5rem 0.875rem 0.5rem 1.125rem;
   border: 1px solid var(--line-2);
   border-radius: 999px;
@@ -2292,6 +2566,7 @@ html.field-on .field-still {
   inset: 0;
   background: linear-gradient(180deg, var(--lead-a), var(--lead-b));
   animation: cue 2000ms var(--ease-in-out) infinite;
+  animation-play-state: var(--loops);
 }
 
 @keyframes cue {
@@ -2310,14 +2585,15 @@ html.field-on .field-still {
 
 @media (min-width: 64em) {
   .hero-foot {
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    align-items: end;
+    grid-template-areas: "lead try" "actions try" "facts try";
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
   }
 
-  .hero-cta {
-    justify-self: end;
-  }
+}
 
+@media (min-width: 64em) and (min-height: 50em) {
   .scroll-cue {
     display: inline-flex;
   }
@@ -2338,8 +2614,8 @@ html.field-on .field-still {
   gap: 2rem var(--gap);
 }
 
-/* The story and the switch share the window with the field, so they stand
-   on a panel of their own. */
+/* The story and the switch share the window with the field, so they stand on
+   a panel. */
 .story {
   display: grid;
   gap: 2rem;
@@ -2372,8 +2648,8 @@ html.field-on .field-still {
 }
 
 .beat-label {
-  color: var(--text-3);
-  font: 500 0.75rem/1 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -2408,8 +2684,8 @@ html.field-on .field-still {
   color: var(--text-2);
 }
 
-/* The dock exists for narrow screens, where it is the box the floating switch
-   stays inside. Everywhere else it generates no box of its own. */
+/* On narrow screens the dock is the box the floating switch stays inside.
+   Elsewhere it generates no box. */
 .mode-dock {
   display: contents;
 }
@@ -2423,8 +2699,8 @@ html.demo-on .mode {
 }
 
 .mode-title {
-  color: var(--text-3);
-  font: 500 0.75rem/1 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -2437,8 +2713,8 @@ html.demo-on .mode {
 }
 
 .mode-side {
-  color: var(--text-3);
-  font: 500 0.75rem/1 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -2516,7 +2792,7 @@ html.demo-on .mode {
 .mode-status {
   min-height: 3em;
   max-width: 38ch;
-  margin-top: 0.875rem;
+  margin-top: 0.9375rem;
   color: var(--text-2);
   font-size: 0.875rem;
   line-height: 1.5;
@@ -2568,7 +2844,7 @@ html.demo-on .response[data-state="regressed"] {
   border-radius: 6px;
   background: var(--ok-wash);
   color: var(--ok);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -2591,6 +2867,7 @@ html.demo-on .response[data-state="regressed"] {
   filter: blur(12px);
   opacity: 0.22;
   animation: breathe 2400ms ease-in-out infinite alternate;
+  animation-play-state: var(--loops);
 }
 
 @keyframes breathe {
@@ -2605,8 +2882,8 @@ html.demo-on .response[data-state="regressed"] {
 
 .state-tag {
   flex-basis: 100%;
-  color: var(--text-3);
-  font: 500 0.75rem/1.2 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1.2 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -2623,8 +2900,8 @@ html.demo-on .state-tag {
   color: var(--bad);
 }
 
-/* The amount is rebuilt by home.js as two stacked copies, plain and red,
-   whose last digit rolls from the healthy value to the regressed one. */
+/* home.js rebuilds the amount as two stacked copies, plain and red, whose
+   last digit rolls to the regressed value. */
 .roll {
   position: relative;
   isolation: isolate;
@@ -2688,7 +2965,7 @@ html.demo-on .state-tag {
   border-radius: 6px;
   background: var(--ok-wash);
   color: var(--ok);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -2734,6 +3011,7 @@ html.demo-on .state-tag {
   height: 1.25em;
   background: var(--lead-b);
   animation: blink 1000ms steps(1, end) infinite;
+  animation-play-state: var(--loops);
 }
 
 .cmd.is-idle::before {
@@ -2767,7 +3045,7 @@ html.demo-on .state-tag {
 .run figcaption {
   margin-bottom: 0.375rem;
   color: var(--text-2);
-  font: 400 0.875rem/1.5 var(--sans);
+  font: 400 0.9375rem/1.5 var(--sans);
 }
 
 .window .run pre {
@@ -2830,9 +3108,8 @@ html.demo-on .stage[data-mode="regressed"] .run[data-state="regressed"] {
 }
 
 @media (max-width: 63.99em) {
-  /* The switch floats over the cards and the terminal, and only there: its
-     dock covers the screen's row and the short row after it, and the switch
-     sticks to the bottom of the window while the dock is in view. */
+  /* The switch floats over the cards and the terminal only: its dock covers
+     their rows, and it sticks to the window's bottom. */
   html.demo-on .stage {
     grid-template-rows: auto auto 3.75rem;
     row-gap: 0;
@@ -2899,8 +3176,8 @@ html.demo-on .stage[data-mode="regressed"] .run[data-state="regressed"] {
     align-items: center;
   }
 
-  /* The terminal stands in front of the two responses, and the whole screen
-     leans a little with the pointer. */
+  /* The terminal stands in front of the two responses, and the screen leans
+     with the pointer. */
   .screen {
     transform-style: preserve-3d;
   }
@@ -3016,7 +3293,7 @@ html.demo-on.motion .marquee-track {
 .diagram text {
   fill: var(--text);
   stroke: none;
-  font: 500 11px var(--mono);
+  font: 500 12px var(--mono);
 }
 
 .d-wire {
@@ -3070,8 +3347,8 @@ html.demo-on.motion .marquee-track {
 }
 
 .column-label {
-  color: var(--text-3);
-  font: 500 0.75rem/1 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -3114,8 +3391,8 @@ html.demo-on.motion .marquee-track {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(60% 75% at 88% 0%, color-mix(in srgb, var(--glow-a) 30%, transparent), transparent 74%), radial-gradient(55% 65% at 0% 100%, color-mix(in srgb, var(--glow-b) 30%, transparent), transparent 70%);
-  opacity: 0.6;
+  background: radial-gradient(50% 60% at 92% 0%, color-mix(in srgb, var(--glow-a) 28%, transparent), transparent 74%), radial-gradient(40% 50% at 0% 100%, color-mix(in srgb, var(--glow-b) 28%, transparent), transparent 70%);
+  opacity: 0.45;
   pointer-events: none;
   transition: opacity 400ms var(--ease-out);
 }
@@ -3137,7 +3414,6 @@ html.demo-on.motion .marquee-track {
   width: 100%;
   max-width: 17rem;
   height: 6rem;
-  margin-bottom: auto;
   fill: none;
   stroke: var(--lead-a);
   stroke-width: 1.5;
@@ -3180,7 +3456,8 @@ html.demo-on.motion .marquee-track {
 }
 
 .teaser .more {
-  margin-top: 1.5rem;
+  margin-top: auto;
+  padding-top: 1.5rem;
 }
 
 /* The link covers its card. */
@@ -3266,8 +3543,8 @@ html.demo-on.motion .marquee-track {
 .tick-file {
   display: block;
   margin-top: 0.25rem;
-  color: var(--text-3);
-  font: 400 0.75rem/1.4 var(--mono);
+  color: var(--text-2);
+  font: 400 0.8125rem/1.4 var(--mono);
   overflow-wrap: anywhere;
 }
 
@@ -3291,7 +3568,7 @@ html.demo-on.motion .marquee-track {
 
 .notice-tag {
   color: var(--lead-b);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -3316,7 +3593,9 @@ html.demo-on.motion .marquee-track {
 
 .closing {
   position: relative;
-  padding-block: clamp(7rem, 14vw, 14rem);
+  padding-block: clamp(4.5rem, 8vw, 8rem);
+  border-top: 1px solid var(--line);
+  overflow: hidden;
 }
 
 .closing .wrap {
@@ -3339,7 +3618,7 @@ html.demo-on.motion .marquee-track {
 .next-label {
   margin-bottom: 1.5rem;
   color: var(--text-2);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -3381,8 +3660,8 @@ html.demo-on.motion .marquee-track {
 
 .echo-label {
   padding: 0.75rem 1rem 0;
-  color: var(--text-3);
-  font: 500 0.6875rem/1 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -3467,8 +3746,8 @@ html.demo-on.motion .marquee-track {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(80% 90% at 100% 0%, color-mix(in srgb, var(--glow-a) 30%, transparent), transparent 72%);
-  opacity: 0.55;
+  background: radial-gradient(60% 70% at 100% 0%, color-mix(in srgb, var(--glow-a) 28%, transparent), transparent 72%);
+  opacity: 0.4;
   pointer-events: none;
   transition: opacity 400ms var(--ease-out);
 }
@@ -3554,326 +3833,132 @@ html.demo-on.motion .marquee-track {
 }
 
 /* A window at rest leans a little into the page, and straightens when it is
-   pointed at or used. Only where a pointer can do that. */
+   pointed at or used. */
 @media (min-width: 64em) and (hover: hover) and (pointer: fine) {
   html.motion .split-main > .window,
-  html.motion .step-code > .window:first-child,
+  html.motion .step-code > .window:not(.echo),
   html.motion .key-line {
     transform: rotateY(-4deg) rotateX(1.5deg);
-    transform-origin: 0 50%;
+    transform-origin: 100% 50%;
     transition: transform 700ms var(--ease-out);
   }
 
   html.motion .split-main > .window:hover,
   html.motion .split-main > .window:focus-within,
-  html.motion .step-code > .window:first-child:hover,
-  html.motion .step-code > .window:first-child:focus-within,
+  html.motion .step-code > .window:not(.echo):hover,
+  html.motion .step-code > .window:not(.echo):focus-within,
   html.motion .key-line:hover,
   html.motion .key-line:focus-within {
     transform: none;
   }
 }
 
-/* How it works: the walk. Written as a column of four stations. On a wide
-   and tall window main.js turns it into a walk: the section is pinned, the
-   stations stand one behind the other, and --p (0, 1, 2 or 3) is the station
-   at the camera. It jumps to the next one, and the transitions here make
-   the move. --lean moves what stands behind that station while its stretch
-   is scrolled through, and --along moves the floor. */
+/* How it works: the run, as four steps down a line that fills as the steps
+   come in. */
 
-.walk {
-  position: relative;
-  padding-block: var(--section);
-}
-
-.walk-head {
-  position: relative;
-  z-index: 1;
+.flow {
   display: grid;
-  gap: 1.5rem;
-  margin-bottom: clamp(3rem, 6vw, 5rem);
+  gap: clamp(2.5rem, 5vw, 4rem);
 }
 
-.walk-steps,
-.walk-floor {
-  display: none;
-}
-
-.walk-world {
+.flow-step {
   position: relative;
-  z-index: 1;
   display: grid;
-  gap: clamp(3.5rem, 7vw, 6rem);
+  gap: 1.5rem var(--gap);
+  padding-left: 3.25rem;
 }
 
-.station {
-  --i: 0;
-  display: grid;
-  gap: 1.75rem var(--gap);
-  align-items: center;
-}
-
-.station:nth-child(2) {
-  --i: 1;
-}
-
-.station:nth-child(3) {
-  --i: 2;
-}
-
-.station:nth-child(4) {
-  --i: 3;
-}
-
-.station-text {
-  min-width: 0;
-}
-
-.station-text > * + * {
-  margin-top: 1rem;
-}
-
-.station-text > p {
-  max-width: 48ch;
-}
-
-.station-num {
-  color: var(--lead-b);
-  font: 500 0.75rem/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.station-num span {
-  margin-left: 0.625rem;
-  color: var(--text-2);
-}
-
-.station .heading {
-  font-size: clamp(1.5rem, 2.6vw, 2.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-
-@media (min-width: 64em) {
-  .station {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  }
-}
-
-html.walk-on .walk {
-  height: 460vh;
-  padding-block: 0;
-}
-
-html.walk-on .walk-pin {
-  position: sticky;
-  top: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100vh;
-  padding-top: calc(var(--nav) + 0.75rem);
-  overflow: hidden;
-}
-
-html.walk-on .walk-head {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 0.875rem 2rem;
-  margin-bottom: 0;
-}
-
-html.walk-on .walk-head .section-label {
-  grid-column: 1 / -1;
-  padding-top: 0.875rem;
-}
-
-html.walk-on .walk-head .num {
-  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
-}
-
-html.walk-on .walk-head .title {
-  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
-}
-
-html.walk-on .walk-steps {
-  position: relative;
-  display: flex;
-  gap: 1.75rem;
-  padding-bottom: 0.875rem;
-}
-
-.walk-step {
-  color: var(--text-3);
-  font: 500 0.75rem/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.walk-step.is-done {
-  color: var(--text-2);
-}
-
-.walk-step.is-current {
-  color: var(--lead-b);
-}
-
-/* The track under the four names, and the part of it that is done. */
-html.walk-on .walk-steps::before,
-html.walk-on .walk-steps::after {
+/* The line from this step to the next, and the part of it that is done. */
+.flow-step::before,
+.flow-step::after {
   content: "";
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  border-radius: 2px;
+  top: 2.5rem;
+  bottom: calc(-1 * clamp(2.5rem, 5vw, 4rem));
+  left: 1rem;
+  width: 1px;
   background: var(--line-2);
 }
 
-html.walk-on .walk-steps::after {
-  background: linear-gradient(90deg, var(--lead-a), var(--lead-b));
-  transform: scaleX(calc((var(--p, 0) + 1) / 4));
-  transform-origin: left;
-  transition: transform 900ms var(--ease-in-out);
+.flow-step::after {
+  background: linear-gradient(180deg, var(--lead-a), var(--lead-b));
+  transform-origin: 50% 0;
 }
 
-html.walk-on .walk-view {
-  position: relative;
-  perspective: 1400px;
-  perspective-origin: 50% 18%;
+.flow-step:last-child::before,
+.flow-step:last-child::after {
+  display: none;
 }
 
-/* The floor: a grid that lies flat and runs toward the camera. */
-html.walk-on .walk-floor {
-  position: absolute;
-  inset: 40% 0 0;
-  display: block;
-  perspective: 700px;
-  perspective-origin: 50% 0;
-  -webkit-mask-image: linear-gradient(180deg, transparent, var(--text) 40%, var(--text) 70%, transparent);
-  mask-image: linear-gradient(180deg, transparent, var(--text) 40%, var(--text) 70%, transparent);
-  opacity: 0.45;
+html.js.motion [data-reveal="step"]::after {
+  transform: scaleY(0);
+  transition: transform 1100ms var(--ease-out) 200ms;
 }
 
-html.walk-on .walk-floor::before {
-  content: "";
-  position: absolute;
-  top: -75rem;
-  right: -60%;
-  left: -60%;
-  height: 150rem;
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--lead-a) 60%, transparent) 1px, transparent 1px), linear-gradient(180deg, color-mix(in srgb, var(--lead-b) 60%, transparent) 1px, transparent 1px);
-  background-size: 7.5rem 7.5rem;
-  transform: rotateX(78deg) translateY(calc(var(--along, 0) * 15rem));
-  transform-origin: 50% 50%;
-  transition: transform 400ms var(--ease-out);
+html.js.motion [data-reveal="step"].is-in::after {
+  transform: scaleY(1);
 }
 
-html.walk-on .walk-world {
-  position: absolute;
-  inset: 0;
-  display: block;
-  transform-style: preserve-3d;
+.flow-text,
+.flow-step > .window {
+  min-width: 0;
 }
 
-/* A station is a panel. The one at the camera fills the view; the ones still
-   to come stand behind it, each a step higher, so that their top edges and
-   their names show above it. A station that has been passed comes at the
-   camera and is gone.
-
-   Nothing here is shown half: a panel to come is a dimmed surface with its
-   name at full strength and the rest of its text not shown at all, and the
-   text comes in while the panel does. */
-html.walk-on .station {
-  --d: calc(var(--i) - var(--p, 0));
-  --e: calc(var(--d) - clamp(0, var(--d), 1) * var(--lean, 0));
-  position: absolute;
-  top: 19%;
-  right: var(--gutter);
-  bottom: 1.5rem;
-  left: var(--gutter);
-  align-items: start;
-  padding: clamp(1.25rem, 2.2vw, 2rem);
-  border: 1px solid var(--line-2);
-  border-radius: 22px;
-  background: linear-gradient(165deg, var(--bg-2), var(--bg-1) 55%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 16%, transparent), 0 -24px 70px -34px color-mix(in srgb, var(--lead-b) 70%, transparent), 0 40px 80px -30px var(--shadow);
-  opacity: clamp(0, 1 + (var(--d) + 0.12) * 5, 1);
-  transform: translate3d(0, calc(var(--e) * -13.5%), calc(var(--e) * -34rem));
-  transition: transform 900ms var(--ease-in-out), opacity 500ms var(--ease-in-out);
-  pointer-events: none;
-  will-change: transform, opacity;
+.flow-text > * + * {
+  margin-top: 0.875rem;
 }
 
-html.walk-on .station.is-current {
-  pointer-events: auto;
+.flow-text > p {
+  max-width: 68ch;
 }
 
-/* The haze between the camera and a panel to come. */
-html.walk-on .station::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--bg);
-  opacity: clamp(0, var(--d) * 0.3, 0.66);
-  transition: opacity 900ms var(--ease-in-out);
-  pointer-events: none;
-}
-
-html.walk-on .station-num {
-  position: relative;
-}
-
-html.walk-on .station-text > :not(.station-num),
-html.walk-on .station > .window > * {
-  opacity: clamp(0, (0.82 - var(--d)) * 3, 1);
-  transition: opacity 600ms var(--ease-in-out);
-}
-
-/* The words keep to the top and the note to the bottom, and the window is
-   as tall as the panel. */
-html.walk-on .station-text {
+.flow-num {
   display: flex;
-  flex-direction: column;
-  height: 100%;
+  align-items: center;
+  min-height: 2.125rem;
+  color: var(--lead-b);
+  font: 500 0.8125rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-html.walk-on .station-text .note {
-  margin-top: auto;
-  padding-top: 1rem;
+.flow-dot {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border: 1px solid var(--lead-a);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--text);
+  letter-spacing: 0;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--lead-a) 40%, transparent);
 }
 
-html.walk-on .station > .window {
-  height: 100%;
+.flow-step .heading {
+  font-size: clamp(1.375rem, 2vw, 2rem);
+  letter-spacing: -0.025em;
 }
 
-/* Code in a panel is sized by the height of the window, so that sixteen
-   lines fit in a short one. */
-html.walk-on .station .window pre {
-  padding: 1.6vh 1rem;
-  font-size: clamp(0.6875rem, 1.5vh, 0.9375rem);
+.flow-step > .window pre {
+  font-size: 0.8125rem;
 }
 
-html.walk-on .station .window-bar {
-  min-height: 4.6vh;
+/* On a narrow window the code takes the whole width, over the line. */
+@media (max-width: 39.99em) {
+  .flow-step > .window {
+    z-index: 1;
+    margin-left: -3.25rem;
+  }
 }
 
-html.walk-on .station .window {
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 14%, transparent);
-}
-
-html.walk-on .station .heading {
-  font-size: clamp(1.5rem, 3.6vh, 2.5rem);
-}
-
-/* Inside the walk the parts of a station do not wait to be scrolled to. */
-html.walk-on .station [data-reveal] {
-  opacity: 1;
-  translate: none;
-  rotate: none;
-  transition: none;
+@media (min-width: 64em) {
+  .flow-step {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: start;
+  }
 }
 
 /* How it works: the two formats, the parts of format v2, the exit codes. */
@@ -3918,25 +4003,28 @@ html.walk-on .station [data-reveal] {
 
 .mini-label {
   margin-bottom: 0.5rem;
-  color: var(--text-3);
-  font: 500 0.6875rem/1.3 var(--mono);
+  color: var(--text-2);
+  font: 500 0.8125rem/1.3 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+/* The exit codes, as rows: the code, what it means, and what a CI job does
+   with it. */
 .exits {
   display: grid;
-  gap: var(--gap);
+  gap: 0.75rem;
 }
 
 .exit-card {
-  padding: clamp(1.5rem, 2.2vw, 2rem);
+  display: grid;
+  gap: 0.875rem var(--gap);
+  padding: 1.25rem clamp(1.25rem, 2vw, 1.75rem);
 }
 
 .exit-num {
-  margin-bottom: 1.5rem;
   color: var(--text);
-  font: 500 clamp(4.5rem, 8vw, 7.5rem)/0.85 var(--sans);
+  font: 500 clamp(3rem, 4.5vw, 4.25rem)/0.85 var(--sans);
   letter-spacing: -0.05em;
   font-feature-settings: "tnum";
 }
@@ -3949,9 +4037,34 @@ html.walk-on .station [data-reveal] {
   color: var(--bad);
 }
 
-@media (min-width: 40em) {
-  .exits {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.exit-card .heading {
+  margin-top: 0;
+}
+
+.exit-ci {
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.exit-ci-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--lead-b);
+  font: 500 0.8125rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 48em) {
+  .exit-card {
+    grid-template-columns: 4.5rem minmax(0, 6fr) minmax(0, 5fr);
+    align-items: start;
+  }
+
+  .exit-ci {
+    padding-left: var(--gap);
+    border-left: 1px solid var(--line-2);
   }
 }
 
@@ -3959,12 +4072,6 @@ html.walk-on .station [data-reveal] {
   .versions,
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 80em) {
-  .exits {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -4018,8 +4125,8 @@ html.walk-on .station [data-reveal] {
 .pack-file {
   margin-top: auto;
   padding-top: 1.5rem;
-  color: var(--text-3);
-  font: 400 0.75rem/1.4 var(--mono);
+  color: var(--text-2);
+  font: 400 0.8125rem/1.4 var(--mono);
   overflow-wrap: anywhere;
 }
 
@@ -4107,7 +4214,7 @@ html.walk-on .station [data-reveal] {
 
 .note-lines {
   color: var(--lead-b);
-  font: 500 0.6875rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -4159,7 +4266,7 @@ html.walk-on .station [data-reveal] {
 
 .fault-hit {
   color: var(--text-3);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .faults.compact {
@@ -4288,17 +4395,18 @@ html.walk-on .station [data-reveal] {
   }
 }
 
-@media (min-width: 80em) {
-  .locks {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+/* The shorter of two columns stays in view while the taller passes. */
+@media (min-width: 80em) and (min-height: 40em) {
+  .split-text,
+  .split-main {
+    position: sticky;
+    top: calc(var(--nav) + 1.5rem);
   }
+}
 
+@media (min-width: 80em) {
   .rules {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .stats.six {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .stats.four {
@@ -4306,8 +4414,20 @@ html.walk-on .station [data-reveal] {
   }
 }
 
-/* Quickstart: the tabs and the steps. Without scripts there are no tabs:
-   both systems are shown, each under its name. */
+/* Six figures, and the four cards of the keys, stand in one row only where a
+   column holds the longest. */
+@media (min-width: 110em) {
+  .locks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stats.six {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Quickstart: the tabs and the steps. Without scripts both systems are shown,
+   each under its name. */
 
 .tabs {
   display: none;
@@ -4332,7 +4452,7 @@ html.js .tabs {
   border-radius: 999px;
   background: none;
   color: var(--text-2);
-  font: 500 0.75rem/1 var(--mono);
+  font: 500 0.8125rem/1 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -4396,6 +4516,10 @@ html.js .panel:not(.is-active) {
   perspective: 1600px;
 }
 
+.step-code > .window + .window {
+  margin-top: 0.75rem;
+}
+
 .step-text > * + * {
   margin-top: 0.875rem;
 }
@@ -4438,9 +4562,10 @@ html.js .panel:not(.is-active) {
 }
 
 .lane-note {
+  min-height: 3em;
   margin-top: 0.625rem;
   color: var(--text-3);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
 }
 
@@ -4574,6 +4699,490 @@ html.js .panel:not(.is-active) {
   }
 }
 
+/* What makes a long page quick to use. */
+
+/* A long page's list of sections: a rail that stays in view, or on a narrow
+   window a bar that opens over the page. */
+
+.doc {
+  position: relative;
+  width: 100%;
+  max-width: calc(105rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.doc .section > .wrap {
+  max-width: none;
+  padding-inline: 0;
+}
+
+.doc-main {
+  min-width: 0;
+}
+
+.toc {
+  display: none;
+}
+
+.toc-title {
+  color: var(--text-2);
+  font: 500 0.8125rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.toc-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0 0.5rem 0.875rem;
+  border-left: 1px solid var(--line-2);
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.toc-list a:hover {
+  color: var(--text);
+}
+
+.toc-list a[aria-current] {
+  border-left-color: var(--lead-b);
+  color: var(--text);
+}
+
+.toc-num {
+  color: var(--text-3);
+  font: 500 0.75rem/1 var(--mono);
+  font-feature-settings: "tnum";
+}
+
+.toc-list a[aria-current] .toc-num {
+  color: var(--lead-b);
+}
+
+.toc-drop {
+  position: sticky;
+  z-index: 30;
+  top: var(--nav);
+  margin-inline: calc(-1 * var(--gutter));
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+/* Without scripts nothing closes the list after a choice, so it does not
+   follow the page. */
+html:not(.js) .toc-drop {
+  position: static;
+}
+
+.toc-drop summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 var(--gutter);
+  list-style: none;
+}
+
+.toc-drop summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The bar is as wide as the window, so its ring is drawn inside it. */
+.toc-drop summary:focus-visible {
+  outline-offset: -4px;
+}
+
+.toc-drop summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0.25rem 0 auto;
+  border-right: 1.5px solid var(--lead-b);
+  border-bottom: 1.5px solid var(--lead-b);
+  transform: rotate(45deg);
+  transition: transform 250ms var(--ease-out);
+}
+
+.toc-drop[open] summary::after {
+  transform: translateY(0.25rem) rotate(225deg);
+}
+
+.toc-now {
+  min-width: 0;
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.toc-drop nav {
+  max-height: 60vh;
+  padding: 0.75rem var(--gutter) 1rem;
+  overflow-y: auto;
+}
+
+/* With scripts the list drops over the page and moves nothing. */
+html.js .toc-drop nav {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 1.5rem 2rem var(--shadow);
+}
+
+.toc-drop .toc-list a {
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+@media (min-width: 80em) {
+  .doc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 13.5rem;
+    column-gap: clamp(2.5rem, 4vw, 4.5rem);
+  }
+
+  .doc-main {
+    grid-area: 1 / 1;
+  }
+
+  .toc {
+    position: sticky;
+    top: calc(var(--nav) + 1.5rem);
+    grid-area: 1 / 2;
+    display: grid;
+    gap: 1rem;
+    align-self: start;
+    margin-top: calc(var(--section) + 1.25rem);
+  }
+
+  .toc-drop {
+    display: none;
+  }
+}
+
+/* A section that a link leads to stops with its label just below the bars. */
+.section[id] {
+  scroll-margin-top: calc(1rem - var(--section));
+}
+
+/* Below 80em a long page has a second bar, and the window's padding covers
+   both. In a low window it does not follow the page. */
+@media (max-width: 79.99em) {
+  html.js.long {
+    scroll-padding-top: 7.5rem;
+  }
+}
+
+@media (max-width: 79.99em) and (max-height: 30em) {
+  html.js.long {
+    scroll-padding-top: 5rem;
+  }
+
+  .toc-drop {
+    position: static;
+  }
+}
+
+/* A section that the list has led to gets the focus, and shows no ring. */
+.section:focus {
+  border-radius: 0;
+  outline: none;
+}
+
+/* The link of a section to itself, at the end of its label. */
+/* A target of 44 px around a mark of 28 px. The mark is a drawing: the link's
+   label says where it leads. */
+.anchor {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  color: var(--lead-b);
+  text-decoration: none;
+}
+
+.anchor .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0.375rem;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+}
+
+.anchor:hover .icon,
+.anchor.is-done .icon {
+  border-color: var(--lead-b);
+  color: var(--text);
+}
+
+/* What the page says once the address is copied, under the mark. */
+.anchor.is-done::after {
+  content: attr(data-done);
+  position: absolute;
+  top: 100%;
+  right: 0.5rem;
+  color: var(--text);
+  font: 500 0.8125rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A copy button with its own words, outside a window's bar. */
+.copy.text {
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+}
+
+/* Home: when to use it. */
+
+.uses {
+  display: grid;
+  gap: var(--gap);
+}
+
+.use {
+  padding: clamp(1.25rem, 2vw, 1.75rem);
+}
+
+.use .heading {
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+}
+
+.use .more {
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+
+.card-text {
+  font-size: 1rem;
+}
+
+@media (min-width: 40em) {
+  .uses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 80em) {
+  .uses {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Questions that open. Without scripts they open just the same. */
+
+.faq {
+  max-width: 62rem;
+  border-top: 1px solid var(--line-2);
+}
+
+.faq-item {
+  border-bottom: 1px solid var(--line-2);
+}
+
+.faq-item summary {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 4rem;
+  padding: 1rem 0;
+  color: var(--text);
+  font: 500 clamp(1.125rem, 1.5vw, 1.375rem)/1.3 var(--sans);
+  letter-spacing: -0.015em;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary:hover {
+  color: var(--lead-b);
+}
+
+/* A plus that turns into a minus. */
+.faq-item summary::after {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-left: auto;
+  background: linear-gradient(var(--lead-b), var(--lead-b)) 50% 50% / 100% 1.5px no-repeat, linear-gradient(var(--lead-b), var(--lead-b)) 50% 50% / 1.5px 100% no-repeat;
+  transition: transform 300ms var(--ease-out);
+}
+
+.faq-item[open] summary::after {
+  background: linear-gradient(var(--lead-b), var(--lead-b)) 50% 50% / 100% 1.5px no-repeat;
+  transform: rotate(180deg);
+}
+
+.faq-answer {
+  display: grid;
+  gap: 0.875rem;
+  max-width: 68ch;
+  padding: 0 0 1.75rem;
+}
+
+.faq-answer .more {
+  justify-self: start;
+  min-height: 2.75rem;
+}
+
+/* Contracts: what a card offers, and the files in full. */
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.125rem;
+}
+
+.pack-card > .pack-file + .card-actions {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-2);
+}
+
+.card-actions .more {
+  min-height: 2.5rem;
+}
+
+.files {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+.files-title {
+  margin-bottom: 0.5rem;
+}
+
+.file {
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: var(--bg-1);
+}
+
+.file summary,
+.file-link a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.125rem;
+  color: var(--text);
+  text-decoration: none;
+  list-style: none;
+}
+
+.file summary::-webkit-details-marker {
+  display: none;
+}
+
+.file summary::before,
+.file-link a::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: -0.375rem;
+  border-right: 1.5px solid var(--lead-b);
+  border-bottom: 1.5px solid var(--lead-b);
+  transform: rotate(-45deg);
+  transition: transform 250ms var(--ease-out);
+}
+
+.file[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.file summary:hover .file-name,
+.file-link a:hover .file-name {
+  color: var(--lead-b);
+}
+
+.file-name {
+  flex: 1 1 0;
+  min-width: 0;
+  font: 500 0.875rem/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.file-size {
+  color: var(--text-2);
+  font: 500 0.8125rem/1.4 var(--mono);
+  letter-spacing: 0.04em;
+}
+
+.file > .window {
+  margin: 0 0.5rem 0.5rem;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.file > .window pre {
+  font-size: 0.8125rem;
+}
+
+.annot + .split {
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+/* Quickstart: what you see, and what to do about it. */
+
+.fixes {
+  display: grid;
+  border-top: 1px solid var(--line-2);
+}
+
+.fix {
+  display: grid;
+  gap: 0.5rem var(--gap);
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.fix dt {
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fix-when {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--lead-b);
+  font: 500 0.8125rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fix dd {
+  max-width: 68ch;
+  margin: 0;
+}
+
+@media (min-width: 64em) {
+  .fix {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: start;
+  }
+}
+
 /* Made by the scripts */
 
 .v {
@@ -4614,13 +5223,80 @@ html.lenis body {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+
+  /* Nothing moves, so there is nothing to pause. */
+  .footer-motion {
+    display: none;
+  }
 }
 
+/* The box in the footer stops the loops: with scripts through a class,
+   without them through the box itself. */
+html.still {
+  --loops: paused;
+}
+
+html:has(.pause-box:checked) {
+  --loops: paused;
+}
+
+/* Forced colors take backgrounds away. Every state that a background alone
+   showed gets the system's colors. */
 @media (forced-colors: active) {
   .grad,
-  .wordmark {
+  .wordmark,
+  .lock-num,
+  .step-num,
+  .stat-number,
+  .stat-number .count {
     background-image: none;
     color: CanvasText;
     -webkit-text-fill-color: CanvasText;
+  }
+
+  .tab[aria-selected="true"],
+  .nav-links a[aria-current="page"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+
+  .tab[aria-selected="true"]::before,
+  .nav-links a[aria-current="page"]::after {
+    background: Highlight;
+    opacity: 1;
+  }
+
+  .switch-thumb {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .toc-list a[aria-current] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .faq-item summary::after {
+    forced-color-adjust: none;
+    background: linear-gradient(CanvasText, CanvasText) 50% 50% / 100% 1.5px no-repeat, linear-gradient(CanvasText, CanvasText) 50% 50% / 1.5px 100% no-repeat;
+  }
+
+  .faq-item[open] summary::after {
+    background: linear-gradient(CanvasText, CanvasText) 50% 50% / 100% 1.5px no-repeat;
+  }
+
+  .pause-box:checked + .pause-mark {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .pause-box:checked + .pause-mark::after {
+    border-color: HighlightText;
+  }
+
+  .field-canvas {
+    visibility: hidden;
   }
 }

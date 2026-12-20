@@ -1,23 +1,14 @@
 /* Briven site, home page only: the signal field behind the hero and the
-   demo. WebGL 1, written by hand, with no library.
+   demo. WebGL 1, written by hand, with no library. DESIGN.md says what the
+   field shows: strands of responses, some of which turn red and break into
+   steps when home.js says that the mode is "regressed".
 
-   The field is a sheet of strands in perspective: each strand is one response
-   on its way back, and the green packets on it are its "200 OK". While the
-   demo's mock is healthy the strands flow together. When home.js says that
-   the mode is "regressed", about one strand in six turns red and breaks into
-   steps, and its packets stay green: the status still says that all is well.
-
-   This file runs twice. The page runs it as a script, which reads the layout,
-   the pointer and the demo's mode. It then starts the same file as a worker
-   and hands it the canvas. Asking a browser for a WebGL context can hold a
-   thread for a long time, and in the worker that thread is not the page's:
-   the page stays free to scroll and to answer. A browser that cannot draw
-   from a worker draws in the page instead.
-
-   The page has a drawn still of the same field under the canvas. It stays if
-   WebGL is missing or slow, if this file fails, and until the first frame is
-   on the canvas. With reduced motion the canvas shows single frames: one at
-   the start, and one whenever the mode or the size of the window changes.
+   This file runs twice. The page runs it as a script, then starts it again
+   as a worker and hands it the canvas, so that asking for a WebGL context
+   never holds the page. A browser that cannot draw from a worker draws in
+   the page. The drawn still under the canvas stays until the first frame,
+   and for good if WebGL is missing or this file fails. With reduced motion,
+   or while the box in the footer is checked, the canvas shows single frames.
 
    Colors are read from the stylesheet's palette, so none is written here. */
 (function () {
@@ -198,11 +189,10 @@
     return out;
   }
 
-  // The drawing. It runs where the canvas is: in the worker, or in the page.
-  // `first` and every later message say where the page stands, `tell` takes
-  // 'shown', 'hidden' or 'none', and what comes back takes the next message.
-  // `self` is the worker there and the window here: both have the frame
-  // timer and the clock.
+  // The drawing. It runs where the canvas is: in the worker or in the page,
+  // and `self` is either. `first` and every later message say where the page
+  // stands, `tell` takes 'shown', 'hidden' or 'none', and what comes back
+  // takes the next message.
   function field(canvas, first, tell) {
     var reduce = first.setup.reduce;
     var STRANDS = first.setup.touch ? 34 : 60;
@@ -218,6 +208,7 @@
     var last = 0;
     var frameId = 0;
     var running = false;
+    var still = false;
     var started = false;
     var shown = false;
     var bad = 0;
@@ -237,8 +228,8 @@
     // Where the far edge of the field stands while the hero is in the window:
     // 0 is the top of the window and 1 its foot.
     var floor = 0.66;
-    // How far the page has moved through the hero and the demo, from 0 to 1,
-    // and how far the hero has left the window, from 0 to 1, eased.
+    // How far the page has moved through the hero and the demo, and how
+    // far the hero has left the window, eased: both from 0 to 1.
     var along = 0;
     var left = 0;
 
@@ -349,9 +340,9 @@
       // A narrow window gets a wider lens, so that the strands still cross it.
       var fov = Math.min(1.25, 2 * Math.atan(Math.tan(0.34) / Math.min(1, aspect / 1.5)));
       var eye = [lookX * 0.7, 2.8 + along * 1.6 - lookY * 0.25, 6 - along * 0.9];
-      // At the top of the page the camera looks out over the field, with the
-      // field's far edge under the words. As the hero leaves, the camera tilts
-      // down until the field fills the window behind the demo.
+      // At the top the camera looks out over the field, whose far edge is
+      // under the words. As the hero leaves it tilts down until the field
+      // fills the window behind the demo.
       var out = 2.8 - 8 * Math.tan(Math.atan2(2.8, 16) + Math.atan((1 - 2 * floor) * Math.tan(fov / 2)));
       var down = 0.25 - along * 1.4;
       var view = multiply(perspective(fov, aspect, 0.1, 60), lookAt(eye, [0, out + (down - out) * left, -2]));
@@ -393,7 +384,7 @@
 
     function frame(now) {
       frameId = 0;
-      if (!running) {
+      if (!running || still) {
         last = 0;
         return;
       }
@@ -428,8 +419,10 @@
       if (!started) {
         return;
       }
-      if (reduce) {
+      if (reduce || still) {
+        // One frame of the field as it stands, in the mode it is told.
         bad = badTarget;
+        fade = 1;
         render();
       } else if (!frameId && running) {
         frameId = self.requestAnimationFrame(frame);
@@ -482,6 +475,7 @@
         shock = badTarget && !reduce ? 1 : 0;
       }
       running = said.run;
+      still = said.still;
       wake();
     }
 
@@ -499,7 +493,7 @@
   }
 
   // In the worker: the first message brings the canvas, the later ones say
-  // what changed. What goes back is one of the three words, nothing else.
+  // what changed. Only one of the three words goes back.
   if (typeof document === 'undefined') {
     var drawn = null;
     self.onmessage = function (event) {
@@ -551,7 +545,7 @@
     var room = zone.height - window.innerHeight;
     var along = room > 0 ? Math.max(0, Math.min(1, -zone.top / room)) : 0;
     var left = Math.max(0, Math.min(1, -zone.top / (window.innerHeight * 0.85)));
-    var said = { place: [along, left * left * (3 - 2 * left)], aim: [aimX, aimY], mode: mode, run: inView && !document.hidden };
+    var said = { place: [along, left * left * (3 - 2 * left)], aim: [aimX, aimY], mode: mode, run: inView && !document.hidden, still: root.classList.contains('still') };
     if (resized) {
       resized = false;
       // The far edge of the field stands just under the words of the hero.
@@ -596,8 +590,8 @@
     }
   }
 
-  // The page draws. If a worker had the canvas, the page needs a new one:
-  // a canvas that was handed over cannot be taken back.
+  // The page draws. A canvas that a worker had cannot be taken back, so
+  // the page gets a new one.
   function inPage() {
     if (worker) {
       worker.terminate();
@@ -647,6 +641,8 @@
     mode = event.detail.mode === 'regressed' ? 1 : 0;
     say();
   });
+  // The box in the footer stops the field on the frame it shows.
+  document.addEventListener('briven:still', say);
 
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (entries) {

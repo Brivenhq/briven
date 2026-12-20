@@ -1,13 +1,11 @@
 /* Briven site: what every page shares. No library is needed here.
 
-   Everything a visitor can read is written in the pages. This file opens and
-   closes the menu, brings sections in as they are reached, leans cards
-   toward the pointer, moves layers at their own speed, runs the walk on the
-   "How it works" page, and makes tabs and copy buttons work.
-
-   Motion changes only transform and opacity (see DESIGN.md). With reduced
-   motion, or when this file starts late, nothing is hidden or animated, and
-   the menu, the tabs and the copy buttons still work. */
+   Everything a visitor can read is written in the pages. This file works
+   the menu, the tabs, the copy buttons, the list of a long page and the box
+   that pauses motion; it brings sections in, leans cards toward the pointer
+   and moves layers. Motion changes only transform and opacity (see
+   DESIGN.md). With reduced motion, or when this file starts late, nothing
+   is hidden or animated and the controls still work. */
 (function () {
   'use strict';
 
@@ -52,13 +50,13 @@
   }
 
   var reduce = matches('(prefers-reduced-motion: reduce)');
-  // boot.js takes `motion` away when this file starts late. The page has then
+  // boot.js takes `motion` away when this file starts late: the page has
   // been shown as it is written, and nothing may hide it again.
   var animate = !reduce && root.classList.contains('motion');
   var fine = matches('(hover: hover) and (pointer: fine)');
 
-  /* One frame per scroll or resize, shared by everything that follows the
-     scroll position. Each watcher reads first and writes after. */
+  /* One frame per scroll or resize, shared by all that follows the scroll
+     position. Each watcher reads first and writes after. */
   var watchers = [];
   var queued = false;
   var moved = 0;
@@ -110,6 +108,7 @@
   function navigation() {
     var header = one('.nav');
     var toggle = one('.menu-toggle');
+    var words = all('.menu-label', toggle);
     var links = all('.nav-links a');
     var rest = all('.skip, main, footer');
     var open = false;
@@ -124,6 +123,9 @@
       }
       open = next;
       toggle.setAttribute('aria-expanded', String(open));
+      // The button is named by the word it shows.
+      words[0].setAttribute('aria-hidden', String(open));
+      words[1].setAttribute('aria-hidden', String(!open));
       root.classList.toggle('menu-open', open);
       rest.forEach(function (element) {
         element.inert = open;
@@ -131,9 +133,8 @@
       if (open) {
         header.classList.remove('is-closing');
         header.classList.add('is-open');
-        // The sheet covers the page, and its links stand before the button
-        // in the document: the next thing for a keyboard or a screen reader
-        // is the first of them.
+        // The sheet covers the page, and its links stand before the button:
+        // the first of them is next for the keyboard.
         links[0].focus({ preventScroll: true });
       } else {
         // Focus does not stay on a link that is about to be hidden.
@@ -191,9 +192,8 @@
     whenSeen(all('[data-reveal]'), function (element) {
       element.classList.add('is-in');
     });
-    // What takes focus is shown at once. The Tab key can bring a link or a
-    // button to the lower edge of the window, where its block has not come
-    // in yet.
+    // What takes focus is shown at once: the Tab key can reach a control
+    // whose block has not come in yet.
     document.addEventListener('focusin', function (event) {
       var block = event.target.closest('[data-reveal]:not(.is-in)');
       while (block) {
@@ -295,184 +295,259 @@
     });
   }
 
-  /* The walk on "How it works": on a wide, tall window the four stations
-     stand one behind the other and the scroll position moves the camera from
-     one to the next. Everywhere else they are a column.
+  /* Tabs. Without this file every panel is shown under its title. The tabs
+     for the two systems move together, and the choice is kept for the visit. */
+  function tabs() {
+    var lists = all('.tabs').map(function (list) {
+      return { list: list, items: all('.tab', list), os: list.hasAttribute('data-os') };
+    });
 
-     The camera always rests at a station: --p is a whole number. Past the
-     middle between two stations it jumps to the next one, and the
-     stylesheet's transition makes the move, so no scroll position leaves two
-     stations half shown. Scrolling through a station's stretch moves only
-     what is behind it (--lean) and the floor (--along). */
-  function walk() {
-    var section = one('.walk');
-    if (!section) {
-      return;
-    }
-    var wide = window.matchMedia('(min-width: 64em) and (min-height: 43em)');
-    var stations = all('.station', section);
-    var steps = all('.walk-step', section);
-    var last = stations.length - 1;
-    var on = false;
-    var current = -1;
-
-    function room() {
-      return section.offsetHeight - window.innerHeight;
-    }
-
-    function update() {
-      if (!on) {
-        return;
-      }
-      var space = room();
-      var raw = space > 0 ? clamp(-section.getBoundingClientRect().top / space, 0, 1) * last : 0;
-      var index = clamp(Math.floor(raw + 0.5), 0, last);
-      section.style.setProperty('--p', String(index));
-      section.style.setProperty('--lean', ((raw - index) * 0.3).toFixed(4));
-      section.style.setProperty('--along', raw.toFixed(4));
-      if (index !== current) {
-        current = index;
-        stations.forEach(function (station, n) {
-          station.classList.toggle('is-current', n === index);
-        });
-        steps.forEach(function (step, n) {
-          step.classList.toggle('is-current', n === index);
-          step.classList.toggle('is-done', n < index);
-        });
+    function show(set, index, focus) {
+      set.items.forEach(function (item, n) {
+        var chosen = n === index;
+        item.setAttribute('aria-selected', String(chosen));
+        item.tabIndex = chosen ? 0 : -1;
+        document.getElementById(item.getAttribute('aria-controls')).classList.toggle('is-active', chosen);
+      });
+      if (focus) {
+        set.items[index].focus();
       }
     }
 
-    function set() {
-      on = animate && wide.matches;
-      root.classList.toggle('walk-on', on);
-      current = -1;
-      if (on) {
-        update();
-      } else {
-        section.style.removeProperty('--p');
-        section.style.removeProperty('--lean');
-        section.style.removeProperty('--along');
-        stations.concat(steps).forEach(function (element) {
-          element.classList.remove('is-current', 'is-done');
-        });
-      }
-    }
-
-    // Focus that lands in a station brings that station to the camera.
-    stations.forEach(function (station, index) {
-      station.addEventListener('focusin', function () {
-        if (on && index !== current) {
-          window.scrollTo(0, window.scrollY + section.getBoundingClientRect().top + room() * (index / last));
+    function select(set, index, focus) {
+      lists.forEach(function (other) {
+        if (other === set || (set.os && other.os)) {
+          show(other, index, focus && other === set);
         }
       });
-    });
-    wide.addEventListener('change', set);
-    onScroll(update);
-    set();
-  }
-
-  /* Tabs. Without this file every panel is shown, each under its title. */
-  function tabs() {
-    all('.tabs').forEach(function (list) {
-      var items = all('.tab', list);
-
-      function select(tab, focus) {
-        items.forEach(function (item) {
-          var chosen = item === tab;
-          item.setAttribute('aria-selected', String(chosen));
-          item.tabIndex = chosen ? 0 : -1;
-          document.getElementById(item.getAttribute('aria-controls')).classList.toggle('is-active', chosen);
-        });
-        list.setAttribute('data-active', String(items.indexOf(tab)));
-        if (focus) {
-          tab.focus();
+      if (set.os) {
+        try {
+          window.sessionStorage.setItem('briven:os', index ? '1' : '0');
+        } catch (error) {
+          // Storage is blocked: the choice holds for this page.
         }
       }
+    }
 
-      items.forEach(function (tab, index) {
+    lists.forEach(function (set) {
+      var count = set.items.length;
+      set.items.forEach(function (tab, index) {
         tab.addEventListener('click', function () {
-          select(tab, false);
+          select(set, index, false);
         });
         tab.addEventListener('keydown', function (event) {
-          var to = null;
-          if (event.key === 'ArrowRight') {
-            to = items[(index + 1) % items.length];
-          } else if (event.key === 'ArrowLeft') {
-            to = items[(index + items.length - 1) % items.length];
-          } else if (event.key === 'Home') {
-            to = items[0];
-          } else if (event.key === 'End') {
-            to = items[items.length - 1];
-          }
-          if (to) {
+          var to = { ArrowRight: (index + 1) % count, ArrowLeft: (index + count - 1) % count, Home: 0, End: count - 1 }[event.key];
+          if (to !== undefined) {
             event.preventDefault();
-            select(to, true);
+            select(set, to, true);
           }
         });
       });
+    });
 
-      // Start on the visitor's own system.
-      if (list.hasAttribute('data-os') && !/win/i.test(navigator.platform || navigator.userAgent || '')) {
-        select(items[1], false);
+    // Start on what the visitor chose before, or on their own system.
+    var kept = null;
+    try {
+      kept = window.sessionStorage.getItem('briven:os');
+    } catch (error) {
+      kept = null;
+    }
+    var first = kept === '0' || kept === '1' ? Number(kept) : /win/i.test(navigator.platform || navigator.userAgent || '') ? 0 : 1;
+    lists.forEach(function (set) {
+      if (set.os && first) {
+        show(set, first, false);
       }
     });
   }
 
-  function write(text, source) {
+  // No clipboard, as on a page not served securely: a refusal like others.
+  function write(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text);
     }
-    // No clipboard API, as on a page opened from a file in some browsers.
-    return new Promise(function (resolve, reject) {
-      var range = document.createRange();
-      var selection = window.getSelection();
-      range.selectNodeContents(source);
-      selection.removeAllRanges();
-      selection.addRange(range);
-      if (document.execCommand('copy')) {
-        selection.removeAllRanges();
-        resolve();
-      } else {
-        reject(new Error('copy refused'));
-      }
-    });
+    return Promise.reject(new Error('no clipboard'));
   }
 
+  /* A button copies the block it names, or the code of its window. The mark
+     of a section stands in no window and copies its own address. */
   function copying() {
     var status = one('.copy-status');
-    all('.copy').forEach(function (button) {
-      var code = one('code', button.closest('.code'));
+    var clearing = 0;
+
+    // One line for every button, which empties itself.
+    function say(words, wait) {
+      status.textContent = words;
+      window.clearTimeout(clearing);
+      clearing = window.setTimeout(function () {
+        status.textContent = '';
+      }, wait);
+    }
+
+    all('.copy, .anchor').forEach(function (button) {
+      var from = button.getAttribute('data-from');
+      var block = button.closest('.code');
+      var code = from ? document.getElementById(from) : block ? one('code', block) : null;
       var timer = 0;
       button.addEventListener('click', function () {
-        write(code.textContent, code).then(
+        write(code ? code.textContent : button.href).then(
           function () {
             button.classList.add('is-done');
-            if (status) {
-              status.textContent = one('.copy-done', button).textContent;
-            }
+            say(button.getAttribute('data-done') || one('.copy-done', button).textContent, 1600);
             window.clearTimeout(timer);
             timer = window.setTimeout(function () {
               button.classList.remove('is-done');
-              if (status) {
-                status.textContent = '';
-              }
             }, 1600);
           },
           function () {
-            // The browser refused: leave the text selected for Ctrl+C.
-            var range = document.createRange();
-            range.selectNodeContents(code);
-            window.getSelection().removeAllRanges();
-            window.getSelection().addRange(range);
+            // Refused. A block is left selected for the keyboard, in a
+            // file once it has opened and got its colors.
+            var file = code && code.closest('details');
+            var pick = function () {
+              var range = document.createRange();
+              var chosen = window.getSelection();
+              range.selectNodeContents(code);
+              chosen.removeAllRanges();
+              chosen.addRange(range);
+            };
+            if (file && !file.open) {
+              file.addEventListener('toggle', pick, { once: true });
+              file.open = true;
+            } else if (code) {
+              pick();
+            }
+            say(status.getAttribute(code ? 'data-failed' : 'data-failed-link'), 6000);
           }
         );
       });
     });
   }
 
-  // Numbers count up to the value the page has. The value itself stays in the
-  // document for assistive technology while the visible copy moves. A number
-  // that is a name, such as a port, is marked `data-fixed` and stands still.
+  /* The list of a long page marks the section being read, and the list
+     that opens closes when one of its links is taken. */
+  function contents() {
+    var links = all('.toc a, .toc-drop a');
+    var drop = one('.toc-drop');
+    var now = one('.toc-now');
+    var sections = all('.doc-main > section');
+    var current = null;
+    if (!drop || !sections.length) {
+      return;
+    }
+    // The section being read is the last that began above a line: three
+    // tenths down the window, or in a low one just under where a link
+    // lands a section.
+    onScroll(function (y, height) {
+      var line = Math.max(height * 0.3, (parseFloat(window.getComputedStyle(root).scrollPaddingTop) || 0) + 24);
+      var reading = null;
+      sections.forEach(function (section) {
+        if (section.getBoundingClientRect().top <= line) {
+          reading = section;
+        }
+      });
+      if (reading && reading.getBoundingClientRect().bottom <= line) {
+        reading = null;
+      }
+      var id = reading ? reading.id : '';
+      var name = '';
+      if (id === current) {
+        return;
+      }
+      current = id;
+      links.forEach(function (link) {
+        if (id && link.hash === '#' + id) {
+          link.setAttribute('aria-current', 'location');
+          name = link.lastChild.textContent.trim();
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+      now.textContent = name;
+    });
+    all('a', drop).forEach(function (link) {
+      link.addEventListener('click', function () {
+        var target = document.getElementById(link.hash.slice(1));
+        drop.open = false;
+        // The list closes around the focused link: the section takes the
+        // focus, and the keyboard goes on from there.
+        if (target) {
+          target.tabIndex = -1;
+          target.focus({ preventScroll: true });
+        }
+      });
+    });
+    drop.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && drop.open) {
+        drop.open = false;
+        // The bar is in view already, so the page stays.
+        one('summary', drop).focus({ preventScroll: true });
+      }
+    });
+  }
+
+  /* The box in the footer stops what moves by itself: the stylesheet reads
+     the class, home.js and scene.js hear the event, and the choice is kept
+     for the visit. */
+  function pausing() {
+    var box = one('.pause-box');
+    var kept = null;
+    if (!box) {
+      return;
+    }
+    try {
+      kept = window.sessionStorage.getItem('briven:still');
+    } catch (error) {
+      kept = null;
+    }
+
+    function set(on) {
+      box.checked = on;
+      root.classList.toggle('still', on);
+      document.dispatchEvent(new CustomEvent('briven:still'));
+    }
+
+    // Only the two digits count. With no note, a box that the browser
+    // restored stays as it is.
+    set(kept === '1' || (kept !== '0' && box.checked));
+    box.addEventListener('change', function () {
+      set(box.checked);
+      try {
+        window.sessionStorage.setItem('briven:still', box.checked ? '1' : '0');
+      } catch (error) {
+        // Storage is blocked: the choice holds for this page.
+      }
+    });
+  }
+
+  /* A file shown whole is plain text. When first opened, its JSON gets the
+     colors of the other blocks; the text stays, so a copy is still the file. */
+  function files() {
+    all('.file').forEach(function (file) {
+      file.addEventListener('toggle', function () {
+        var code = one('code', file);
+        if (!file.open || code.firstElementChild) {
+          return;
+        }
+        var text = code.textContent;
+        var token = /("(?:[^"\\]|\\.)*")(?=(\s*:)?)|(-?\d[\d.eE+-]*)|true|false|null/g;
+        var last = 0;
+        var found = token.exec(text);
+        code.textContent = '';
+        code.classList.add('j');
+        while (found) {
+          var part = make('span', found[1] ? (found[2] ? 'k' : 's') : found[3] ? 'n' : 'b');
+          part.textContent = found[0];
+          code.appendChild(document.createTextNode(text.slice(last, found.index)));
+          code.appendChild(part);
+          last = token.lastIndex;
+          found = token.exec(text);
+        }
+        code.appendChild(document.createTextNode(text.slice(last)));
+      });
+    });
+  }
+
+  // Numbers count up to the page's value, which stays in the document for
+  // assistive technology. A name, such as a port, is `data-fixed`.
   function counts() {
     var numbers = all('.stat-number:not([data-fixed])').filter(function (element) {
       return /^\d+$/.test(element.textContent.trim());
@@ -487,27 +562,31 @@
       element.appendChild(shown);
       element.appendChild(kept);
     });
-    whenSeen(numbers, function (element) {
-      var shown = one('.count', element);
-      var target = Number(one('.sr', element).textContent);
-      var start = 0;
+    whenSeen(
+      numbers,
+      function (element) {
+        var shown = one('.count', element);
+        var target = Number(one('.sr', element).textContent);
+        var start = 0;
 
-      function step(now) {
-        if (!start) {
-          start = now;
+        function step(now) {
+          if (!start) {
+            start = now;
+          }
+          var part = clamp((now - start - 150) / 1200, 0, 1);
+          shown.textContent = String(Math.round(target * (1 - Math.pow(2, -10 * part)) / (1 - Math.pow(2, -10))));
+          if (part < 1) {
+            window.requestAnimationFrame(step);
+          }
         }
-        var part = clamp((now - start - 150) / 1200, 0, 1);
-        shown.textContent = String(Math.round(target * (1 - Math.pow(2, -10 * part)) / (1 - Math.pow(2, -10))));
-        if (part < 1) {
-          window.requestAnimationFrame(step);
-        }
-      }
-      window.requestAnimationFrame(step);
-    });
+        window.requestAnimationFrame(step);
+      },
+      '0px'
+    );
   }
 
-  /* Notes on a block of code. Pointing at a note lights the lines it is
-     about, and on a wide window each note stands next to its lines. */
+  /* Notes on a block of code. Pointing at a note lights its lines, and on
+     a wide window each note stands next to them. */
   function annotations() {
     var wide = window.matchMedia('(min-width: 64em)');
     var boxes = all('.annot').map(function (box) {
@@ -538,8 +617,8 @@
       return { box: box, notes: notes, list: one('.notes', box) };
     });
 
-    // Where an element starts inside the box, as the layout has it: a window
-    // that is still coming in is moved and turned, and its lines with it.
+    // Where an element starts inside the box as the layout has it: a window
+    // that is still coming in is moved and turned.
     function topIn(element, box) {
       var top = 0;
       while (element && element !== box) {
@@ -588,11 +667,10 @@
     }
   }
 
-  /* If anything in the setup throws, nothing may stay hidden: the classes
-     that hide are taken away and the page stands as it is written. The error
-     still reaches the console. */
+  /* If the setup throws, nothing may stay hidden: the classes that hide
+     go. The error still reaches the console. */
   function rescue() {
-    root.classList.remove('js', 'motion', 'live', 'demo-on', 'intro-on', 'menu-open', 'walk-on');
+    root.classList.remove('js', 'motion', 'live', 'demo-on', 'intro-on', 'menu-open');
     all('main, footer').forEach(function (element) {
       element.inert = false;
     });
@@ -603,6 +681,9 @@
     navigation();
     tabs();
     copying();
+    contents();
+    pausing();
+    files();
     annotations();
     if (animate) {
       reveals();
@@ -613,7 +694,6 @@
         tilt();
       }
     }
-    walk();
     window.addEventListener('scroll', request, { passive: true });
     window.addEventListener('resize', request);
     request();

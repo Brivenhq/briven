@@ -4,9 +4,14 @@ Everything in `site/` follows this file. Change it first, then the code.
 Values that a test checks are marked *(tested)*; the tests are in
 `crates/cli/tests/site.rs`.
 
-This is the second version. Feedback round 1 (2026-12-19) replaced the
+This is the third version. Feedback round 1 (2026-12-19) replaced the
 single near-black page with one rationed accent by a multi-page site with
-depth and a full family of colors, and removed the custom cursor.
+depth and a full family of colors, and removed the custom cursor. Feedback
+round 2 (2026-12-19) kept that direction and asked for two things: a tad
+darker, and more practical. Section 2 has the darker palette and where the
+glows now are; section 9 has the practical parts. An independent review of
+accessibility and of the policy followed it; what it changed is marked
+*(review)* below.
 
 ## 0. Plan
 
@@ -14,11 +19,11 @@ depth and a full family of colors, and removed the custom cursor.
 
 | URL | File | Lead colors | Its reason to exist |
 | --- | --- | --- | --- |
-| `/` | `index.html` | violet → cyan | The hook: the headline, the 3D signal field, the interactive demo, and a teaser for each deeper page. A trailer. |
-| `/how-it-works/` | `how-it-works/index.html` | cyan → teal | The whole story, contract → run → compare → exit code, as a walk through four stations; then the contract format, exit codes and run history. |
-| `/contracts/` | `contracts/index.html` | amber → pink | The two contract packs with their real JSON, annotated, and the one Stripe test-mode run. |
+| `/` | `index.html` | violet → cyan | The hook: the headline with the install commands under it, the 3D signal field, the interactive demo, when to use Briven, a teaser for each deeper page, and the questions a developer asks before installing. A trailer. |
+| `/how-it-works/` | `how-it-works/index.html` | cyan → teal | The whole story, contract → run → compare → exit code, as four steps in their order; then the contract format, the exit codes to look up, and run history. |
+| `/contracts/` | `contracts/index.html` | amber → pink | The two contract packs with their real JSON to read, copy and open on GitHub, one of them annotated, the one Stripe test-mode run, and the smallest contract to start from. |
 | `/security/` | `security/index.html` | teal → blue | What has to be true before a request leaves the machine, and what a result can never contain. Calm. |
-| `/quickstart/` | `quickstart/index.html` | pink → violet | Install, first run, the regression, the GitHub Action. Copy buttons. |
+| `/quickstart/` | `quickstart/index.html` | pink → violet | Install, first run, the regression, the exit codes, the GitHub Action, and what to do when a step does not work. Copy buttons. |
 | `/status/` | `status/index.html` | blue → violet | What works today, what is early, what has not been done. No dates but the ones the repository records. |
 | any other | `404.html` | violet → cyan | Not found, with the way back to every page. |
 
@@ -33,7 +38,7 @@ file in the package, and "only the modules you need" needs a bundler, which
 this site does not have. `ogl@1.0.11` ships source modules only: the scene
 would load about twenty files and 150 kB, and the package has no license
 file to copy. The scene needs two shader programs, one matrix and two
-buffers: `scene.js` is 23,643 bytes of the site's own code, with no license
+buffers: `scene.js` is 23,290 bytes of the site's own code, with no license
 to track. The cost of that choice: no physically based materials, no
 refraction, no shadows and no post-processing pass, so a glass object was
 not an option and the scene is light that adds up, not lit surfaces; and
@@ -48,7 +53,7 @@ green. That is the product in one picture: the status still says fine, the
 behavior does not. The scene stays behind the demo as the page scrolls, so
 the switch and the field are seen together.
 
-**Palette.** A deep indigo base, six accents, and green and red kept for
+**Palette.** A dark ink-navy base, six accents, and green and red kept for
 *passed* and *regressed*. Hex values in section 2.
 
 **Files.**
@@ -60,7 +65,8 @@ site/
   quickstart/index.html    status/index.html
   styles.css      one stylesheet for every page
   boot.js         before first paint: motion classes, intro flag, failsafe
-  main.js         every page but 404: menu, reveals, tilt, parallax, the walk, tabs, copy
+  main.js         every page but 404: menu, reveals, tilt, parallax, tabs, copy,
+                  the list of a long page, the files that open
   home.js         home only: the demo, the ticker (uses GSAP, ScrollTrigger, Lenis)
   scene.js        home only: the WebGL signal field
   favicon.svg  noise.svg
@@ -74,8 +80,8 @@ bytes, every other page at most 150,000)*:
 
 | Page | Scripts | Bytes |
 | --- | --- | --- |
-| Home | `boot.js`, the three libraries, `main.js`, `home.js`, `scene.js` | 206,601 |
-| Every other page | `boot.js`, `main.js` | 22,087 |
+| Home | `boot.js`, the three libraries, `main.js`, `home.js`, `scene.js` | 209,107 |
+| Every other page | `boot.js`, `main.js` | 24,840 |
 | 404 | none | 0 |
 
 ## 1. Concept: signal with depth
@@ -99,14 +105,50 @@ repository cannot back.
 
 Dark only; the site does not follow the system color scheme.
 
+**A dark site with colored light in it.** Round 2 asked for "neon in a
+dark room, not purple wallpaper". Four things changed, and nothing else:
+
+- The base is darker: the three surfaces, the hairline, the shadow and the
+  two washes lost about a fifth of their lightness. Text and accents kept
+  their values, so every contrast rose.
+- The glows are where a page has something to light: one aurora behind
+  the first screen and a weaker one behind the closing lines *(tested)*.
+  No numbered section holds a glow any more; there the page is the canvas,
+  and color comes from headline gradients, code, card edges and marks.
+- The glows are smaller and weaker. The three circles of a first screen
+  were 62vmax wide each and are 54, 42 and 32vmax; its strongest point
+  went from 0.602 of a glow's color to 0.480; and its light as a whole
+  (strength times area, summed over the three) is about 40% of what it
+  was. The sheet of the menu went from 56% to 28%, and the light at the
+  corner of a card from 30% to 28%.
+- The grain is fainter: 24% opacity, and was 30%. The grain is white, so
+  it lifts a dark canvas more than it lifts anything else. Under it
+  `--bg` is drawn as about `rgb(17, 19, 32)`; in round 1 it was drawn as
+  about `rgb(21, 23, 40)`. That is the canvas a visitor sees, and it lost
+  a fifth of its lightness (12.1% to 9.6%, measured on the rendered
+  pages). With the old grain the darker tokens would have taken off an
+  eighth.
+
+| Token | Round 1 | Round 2 |
+| --- | --- | --- |
+| `--bg` | `#080a1c` | `#060816` |
+| `--bg-1` | `#0e1128` | `#0b0e20` |
+| `--bg-2` | `#161a3a` | `#12152e` |
+| `--line` | `#222850` | `#1e2448` |
+| `--shadow` | `#02030b` | `#010207` |
+| `--ok-wash` | `#183236` | `#13282b` |
+| `--bad-wash` | `#351e34` | `#2a182a` |
+
+The palette now:
+
 | Token | Value | Role |
 | --- | --- | --- |
-| `--bg` | `#080a1c` | Canvas: deep indigo, never flat black. |
-| `--bg-1` | `#0e1128` | Raised surface: cards, windows. |
-| `--bg-2` | `#161a3a` | Second step: wells, chips, hover fill. |
-| `--line` | `#222850` | Hairline. Decorative. |
+| `--bg` | `#060816` | Canvas: dark ink-navy, never flat black. |
+| `--bg-1` | `#0b0e20` | Raised surface: cards, windows. |
+| `--bg-2` | `#12152e` | Second step: wells, chips, hover fill. |
+| `--line` | `#1e2448` | Hairline. Decorative. |
 | `--line-2` | `#343c72` | Stronger hairline. Decorative. |
-| `--shadow` | `#02030b` | The color of shadows. Never under text. |
+| `--shadow` | `#010207` | The color of shadows. Never under text. |
 | `--text` | `#f4f5ff` | Headings and primary text. |
 | `--text-2` | `#b9bee0` | Running text. |
 | `--text-3` | `#8d93bf` | Labels, metadata, edges of controls. |
@@ -118,8 +160,8 @@ Dark only; the site does not follow the system color scheme.
 | `--amber` | `#fbb040` | Accent. |
 | `--ok` | `#4ade80` | Passed, `200 OK`. Reserved. |
 | `--bad` | `#ff6170` | Regressed, `assertion_failed`. Reserved. |
-| `--ok-wash` | `#183236` | Green at 16% on `--bg-1`: badge fill. |
-| `--bad-wash` | `#351e34` | Red at 16% on `--bg-1`: failing line, switch when on. |
+| `--ok-wash` | `#13282b` | A dark green: badge fill. |
+| `--bad-wash` | `#2a182a` | A dark red: failing line, switch when on. |
 | `--violet-deep` | `#7c3aed` | The color of a violet glow. Never text. |
 | `--blue-deep` | `#2460e4` | The color of a blue glow. Never text. |
 | `--cyan-deep` | `#07758b` | The color of a cyan glow. Never text. |
@@ -148,21 +190,46 @@ and on the two washes:
 
 | Text | on `--bg` | on `--bg-1` | on `--bg-2` | on `--ok-wash` | on `--bad-wash` |
 | --- | --- | --- | --- | --- | --- |
-| `--text` | 18.08 | 17.13 | 15.57 | 12.50 | 13.96 |
-| `--text-2` | 10.75 | 10.19 | 9.26 | 7.43 | 8.30 |
-| `--text-3` | 6.59 | 6.25 | 5.68 | 4.56 | 5.09 |
-| `--violet` | 7.21 | 6.83 | 6.21 | | |
-| `--blue` | 8.13 | 7.71 | 7.01 | | |
-| `--cyan` | 10.85 | 10.29 | 9.35 | | |
-| `--teal` | 10.54 | 9.99 | 9.08 | | |
-| `--pink` | 7.63 | 7.23 | 6.57 | | |
-| `--amber` | 10.64 | 10.08 | 9.16 | | |
-| `--ok` | 11.26 | 10.67 | 9.70 | 7.78 | |
-| `--bad` | 6.72 | 6.37 | 5.79 | | 5.19 |
+| `--text` | 18.36 | 17.63 | 16.51 | 14.17 | 15.33 |
+| `--text-2` | 10.91 | 10.48 | 9.81 | 8.42 | 9.11 |
+| `--text-3` | 6.70 | 6.43 | 6.02 | 5.17 | 5.59 |
+| `--violet` | 7.32 | 7.03 | 6.58 | | |
+| `--blue` | 8.26 | 7.93 | 7.43 | | |
+| `--cyan` | 11.02 | 10.58 | 9.91 | | |
+| `--teal` | 10.70 | 10.28 | 9.62 | | |
+| `--pink` | 7.75 | 7.44 | 6.96 | | |
+| `--amber` | 10.80 | 10.37 | 9.71 | | |
+| `--ok` | 11.43 | 10.98 | 10.28 | 8.82 | |
+| `--bad` | 6.83 | 6.55 | 6.14 | | 5.70 |
 
-`--bg` as text on an accent, as on a filled button or the navigation
-marker, is 6.72 or more. `--line-2` on `--bg` is 1.90, which is why no text
-has the color of a hairline.
+Every figure is higher than in round 1, because the surfaces are darker
+and the text is not. `--bg` as text on an accent, as on a filled button or
+the navigation marker, is 6.83 or more. `--line-2` on `--bg` is 1.93, which
+is why no text has the color of a hairline.
+
+**As drawn.** The grain lies over the text and over the surface alike, and
+lays 4.4% white over both on average (measured on the rendered pages). That
+takes between 2% and 12% off a figure, most where the surface is lightest.
+The test takes every pair in this section both ways, plain and under 4.5%
+white, and each is at least 4.5:1 *(tested)*. Under the grain:
+
+| Text | on `--bg` | on `--bg-1` | on `--bg-2` | on `--ok-wash` | on `--bad-wash` |
+| --- | --- | --- | --- | --- | --- |
+| `--text` | 17.05 | 16.12 | 14.84 | 12.49 | 13.62 |
+| `--text-2` | 10.40 | 9.84 | 9.06 | 7.62 | 8.31 |
+| `--text-3` | 6.57 | 6.21 | 5.72 | 4.81 | 5.25 |
+| `--violet` | 7.12 | 6.73 | 6.20 | | |
+| `--blue` | 7.98 | 7.54 | 6.94 | | |
+| `--cyan` | 10.41 | 9.85 | 9.07 | | |
+| `--teal` | 10.14 | 9.58 | 8.82 | | |
+| `--pink` | 7.46 | 7.05 | 6.49 | | |
+| `--amber` | 10.26 | 9.70 | 8.94 | | |
+| `--ok` | 10.80 | 10.21 | 9.41 | 7.91 | |
+| `--bad` | 6.58 | 6.22 | 5.73 | | 5.26 |
+
+`--bg` as text on an accent is 6.58 or more under the grain. These are
+figures for the mean of the grain: a single pixel of it is lighter or
+darker than that, as the pixels of any texture are.
 
 Gradients are measured along their whole length, at eleven points
 *(tested)*. As text on the surface with the least contrast (`--bg-2`), and
@@ -170,46 +237,55 @@ as a fill under `--bg` text:
 
 | Pair | Gradient text, lowest | `--bg` text on the gradient, lowest |
 | --- | --- | --- |
-| violet → cyan | 6.21 | 7.21 |
-| cyan → teal | 9.08 | 10.54 |
-| amber → pink | 6.57 | 7.63 |
-| teal → blue | 7.01 | 8.13 |
-| pink → violet | 6.18 | 7.18 |
-| blue → violet | 6.21 | 7.21 |
+| violet → cyan | 6.58 | 7.32 |
+| cyan → teal | 9.62 | 10.70 |
+| amber → pink | 6.96 | 7.75 |
+| teal → blue | 7.43 | 8.26 |
+| pink → violet | 6.56 | 7.29 |
+| blue → violet | 6.58 | 7.32 |
+
+Under the grain the lowest of these are 6.18 and 7.09.
 
 **Glows.** A glow is a circle of a deeper color that fades to nothing at
 its rim, and text stands on it without a panel. Where a glow is strongest,
 the canvas under the text is a mix of the glow's color and `--bg`. How
-strong that is: the share of the color at the middle of the circle (86% for
+strong that is: the share of the color at the middle of the circle (60% for
 the strongest of the three) times the opacity of the glow *(tested, with
 these numbers)*:
 
 | Kind | Strength | Where |
 | --- | --- | --- |
-| hero | 0.602 | Behind the first screen of a page. |
-| low | 0.361 | Behind a section that holds small text on the open canvas; the 404 page. |
-| side | 0.292 | At the edge of a section. |
+| hero | 0.480 | Behind the first screen of a page: three circles, the largest behind the hero's object. |
+| low | 0.300 | Behind the closing lines of a page, and on the 404 page: two circles. |
+
+A page has these two and no other *(tested)*. Round 1 had a third kind,
+at the edge of most sections; it is gone, and no numbered section holds a
+glow. On the home page the field of the first screen stays in the window
+while the demo passes, as before.
 
 Two rules follow, and both are tested for every glow color:
 
-- **R1.** `--text` and `--text-2` keep 4.5:1 on the strongest hero glow.
-- **R2.** `--text-3` keeps 4.5:1 on a low and on a side glow. It does not on
-  a hero glow, so on a first screen `--text-3` stands only on a surface
-  (a card, a window, the bar), never on the open canvas.
+- **R1.** `--text` and `--text-2` keep 4.5:1 on the strongest hero glow
+  (under the grain 9.55 and 5.83 or more).
+- **R2.** `--text-3` keeps 4.5:1 on a low glow (under the grain 4.77 or
+  more). It does not on a hero glow, so on a first screen `--text-3`
+  stands only on a surface (a card, a window, the bar), never on the open
+  canvas.
 
-| Glow color | `--text`, hero | `--text-2`, hero | `--text-3`, hero | `--text-3`, low | `--text-3`, side |
-| --- | --- | --- | --- | --- | --- |
-| `--violet-deep` | 9.32 | 5.54 | 3.40 (not used) | 4.73 | 5.14 |
-| `--blue-deep` | 8.98 | 5.34 | 3.27 (not used) | 4.62 | 5.04 |
-| `--cyan-deep` | 8.94 | 5.31 | 3.26 (not used) | 4.62 | 5.05 |
-| `--teal-deep` | 8.87 | 5.28 | 3.24 (not used) | 4.61 | 5.04 |
-| `--pink-deep` | 8.62 | 5.12 | 3.14 (not used) | 4.62 | 5.08 |
-| `--amber-deep` | 8.77 | 5.21 | 3.20 (not used) | 4.63 | 5.08 |
+| Glow color | `--text`, hero | `--text-2`, hero | `--text-3`, hero | `--text-3`, low |
+| --- | --- | --- | --- | --- |
+| `--violet-deep` | 11.30 | 6.72 | 4.12 (not used) | 5.21 |
+| `--blue-deep` | 10.96 | 6.51 | 4.00 (not used) | 5.11 |
+| `--cyan-deep` | 10.92 | 6.49 | 3.98 (not used) | 5.11 |
+| `--teal-deep` | 10.86 | 6.46 | 3.96 (not used) | 5.10 |
+| `--pink-deep` | 10.72 | 6.37 | 3.91 (not used) | 5.13 |
+| `--amber-deep` | 10.81 | 6.43 | 3.94 (not used) | 5.12 |
 
-The same colors light a corner of a card, at 30% at most: `--text-3` on
-`--bg-1` under such a light is 4.66 or more *(tested)*. The sheet of the
-menu is lit at 56%, below a hero glow, and its small text is `--text-2`
-(5.50 or more).
+The same colors light a corner of a card and the sheet of the menu, at 28%
+at most *(tested)*: `--text-3` under such a light is 4.94 or more on
+`--bg-1` and 5.23 or more on `--bg`, and under the grain 4.61 and 4.89.
+At 30%, which it was, the first of these fell to 4.49 under the grain.
+Nothing is lit more strongly than that outside a first screen.
 
 **What the tests cannot see** is how the glows, the scene and the text
 actually overlap in a browser. That was measured on the rendered pages: a
@@ -234,11 +310,18 @@ Rules:
   `--cyan`, numbers `--amber`, `true`, `false` and `null` `--pink`,
   punctuation `--text-3`; in shell blocks the program `--cyan`, options
   `--violet`, arguments `--text`, comments `--text-3`. Never green or red.
-- **Glows drift** slowly behind every hero and behind key sections; they
+- **Glows drift** slowly behind every first screen and every closing; they
   stand still with reduced motion.
+- **Surfaces.** A card runs from `--bg-2` at one corner to `--bg-1`, and
+  a window is `--bg-1` glass. Both have a crisp 1 px edge of `--line-2`
+  and a faint lit top edge, which is what makes them stand off the canvas
+  now that it is darker. Under a mouse the edge of a card brightens in the
+  page's lead colors.
 - **Grain.** `noise.svg`, a tile of SVG turbulence, lies over each page at
-  low opacity so that the gradients do not band. It is a local file, so
-  the content security policy needs nothing new for it.
+  24% opacity so that the gradients do not band *(tested)*. It is white
+  and nothing else, so it is also a thin veil: the contrast figures above
+  are given with it. It is a local file, so the content security policy
+  needs nothing new for it.
 - Interactive edges that carry meaning (the switch, focus rings) use
   `--text-3` or brighter: at least 3:1 against what is next to them.
 
@@ -264,10 +347,26 @@ metrics are adjusted so that the swap does not move the layout.
 | `title` | `clamp(2rem, 4.9vw, 4.75rem)` | Section headline (`h2`) |
 | `heading` | `clamp(1.25rem, 1.7vw, 1.75rem)` | Card and column heading (`h3`) |
 | `lead` | `clamp(1.125rem, 1.5vw, 1.5rem)` | Subheads, introductions |
-| `body` | 1rem | Running text |
-| `small` | 0.875rem | Notes, footer |
-| `label` | 0.75rem, uppercase, mono, +0.08em | Eyebrows, metadata, tabs, buttons |
-| `code` | 0.875rem mono (0.8125rem below 640 px) | Code, JSON, terminal |
+| `body` | 1.0625rem (17 px) | Running text |
+| `small` | 0.9375rem (15 px) | Notes, footer, text inside a small card |
+| `label` | 0.8125rem (13 px), uppercase, mono, +0.08em | Eyebrows, metadata, tabs, buttons |
+| `code` | 0.875rem mono (0.8125rem below 640 px and in the four steps) | Code, JSON, terminal |
+
+Round 2 raised running text from 16 px to 17 px and the mono labels from
+11 px and 12 px to 13 px, and gave the labels `--text-2` where they had
+`--text-3`: no label is smaller than 12 px, and a label on the open canvas
+is 10.9:1. A paragraph is three sentences at most and starts with its
+point.
+
+**A known limit** *(review)*. The steps from `lead` up are fluid: they
+follow the window's width down to a floor in `rem`, so the browser's zoom
+enlarges them late. By the tokens, from a window 1440 px wide: running
+text, labels and code double at 200% zoom; a subhead and a card's heading
+are twice their size at 250%, and a section headline at 500%; the
+headline of a page (107 px to begin with) reaches 1.9 times at 500%, the
+most a browser offers, and the home headline 1.7 times. WCAG 1.4.4 read
+strictly asks every text to reach 200%. The oversized headlines of the
+brief are kept as they are, and this is the price.
 
 ## 4. Space and layout
 
@@ -277,15 +376,45 @@ Base unit 4 px. Steps: `4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 · 128 
 | --- | --- |
 | Page gutter | `clamp(1.25rem, 4vw, 4rem)` |
 | Content width | at most 1680 px, centered |
-| Section padding, top and bottom | `clamp(5rem, 8.5vw, 9.5rem)` |
+| Section padding, top and bottom | `clamp(4rem, 6.5vw, 7rem)` |
 | Inside a card | 24 px |
-| Reading measure | at most 62 characters for running text |
+| Reading measure | at most 68 characters for running text |
 
 Designed at 390 px, 768 px, 1440 px and 1920 px. Below 1024 px the
-navigation is a full-screen sheet. The demo is pinned, and the walk on
-`/how-it-works/` flies, only in a window at least 1024 px wide and 688 px
-tall; the demo is pinned only for a mouse, and is a tap on the switch
-everywhere else.
+navigation is a full-screen sheet. The demo is pinned only in a window at
+least 1024 px wide and 688 px tall, and only for a mouse; it is a tap on
+the switch everywhere else. Nothing else on the site is pinned.
+
+Round 2 took a quarter off the space between sections and made the first
+screen of a deeper page 88% of the window's height at most, so that the
+next section shows under it. No section leaves a window's height empty: a
+block that enters from below takes its place in the layout from the start
+and turns about its top edge, so a tall one never waits out of sight.
+
+**A long page** (`/how-it-works/`, `/contracts/`, `/security/`,
+`/quickstart/`) has a list of its sections *(tested)*. From 1280 px it is
+a rail at the right of the sections, 216 px wide, that stays in the window
+and marks the section being read. Below that it is one line under the bar,
+"On this page" with the name of the section being read, that opens into
+the list. The list drops over the page and moves nothing; taking a link
+closes it and hands the keyboard to the section, and Escape closes it and
+hands the keyboard back to the line *(tested, review)*. Both lists are
+named "On this page": only one of them is ever shown.
+
+**Two columns.** Where text stands beside a window of code, the shorter
+of the two stays in the window while the taller passes (from 1280 px, in
+a window at least 640 px tall). Before, a short text left a blank column
+beside a long file: on `/contracts/` 608 px of it.
+
+**Where a link lands** *(tested, review)*. A section that a link leads to
+stops with its label 16 px below what stays at the top of the window: the
+bar (`scroll-padding-top: 5rem`), and on a long page below 1280 px the bar
+and the line under it (`7.5rem`). A section gives back the room above its
+label (`scroll-margin-top: calc(1rem - var(--section))`). In a window
+lower than 480 px the line under the bar does not follow the page, so
+that two bars never take a third of the window. The section being read is
+the last one that began above a line three tenths down the window, or, in
+a low window, just under where a link lands one.
 
 ## 5. Shape
 
@@ -305,8 +434,8 @@ The page is a space, not a sheet.
 - **Windows.** Code blocks, the terminal and the response cards are
   *windows*: `--bg-1` glass with a lit top edge, a 1 px edge, and two
   shadows of `--shadow` (a tight one and a wide one). They enter by
-  rotating up from the floor (16° about the x axis) inside a parent with
-  `perspective`, and on a wide window some rest at a slight angle.
+  turning up about their top edge (12° about the x axis) inside a parent
+  with `perspective`, and on a wide window some rest at a slight angle.
 - **Tilt.** A card under a mouse leans toward the pointer: at most 7° on
   each axis *(tested: 8° at most)*, with a light that follows the pointer
   and an edge in the lead colors. It eases back when the pointer leaves.
@@ -318,14 +447,13 @@ The page is a space, not a sheet.
   contract cards stacked in space (`/contracts/`), a turning wireframe
   shield (`/security/`), two terminal windows (`/quickstart/`), three
   plates (`/status/`). The home page has the WebGL field.
-- **The walk** on `/how-it-works/`: four stations stand one behind the
-  other along the z axis over a floor of lines, and scrolling moves the
-  camera from one to the next. The camera always rests at a station: past
-  the middle between two it moves on to the next, so no scroll position
-  leaves two stations half shown. The station at the camera is flat and
-  sharp; the ones behind it are hazed panels that show only their number
-  and name. Without the space for it (narrow, short, reduced motion, no
-  script) the stations are four cards in a column.
+- **The four steps** on `/how-it-works/`: contract, run, compare, exit
+  code, one under the other along a line that fills as each step comes
+  into the window, each with its words at the left and a window of real
+  code or output at the right. Round 1 flew a camera through four stations
+  in a pinned scene; it left a large empty panel under short steps, so
+  round 2 replaced it with steps of their own height. The hero's pipeline
+  keeps the idea of a path in space.
 
 **The WebGL field** (`scene.js`):
 
@@ -371,10 +499,10 @@ Motion explains the story or confirms an action.
 | Token | Value | Used for |
 | --- | --- | --- |
 | `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entrances, hover, tilt |
-| `--ease-in-out` | `cubic-bezier(0.65, 0.05, 0, 1)` | Wipes, the intro, the switch, the walk |
+| `--ease-in-out` | `cubic-bezier(0.65, 0.05, 0, 1)` | Wipes, the intro, the switch |
 
 Durations: 150 ms press, 250 ms hover, 400 ms switch and tabs, 900 ms to
-1100 ms a reveal and a move of the walk. Stagger 80 ms.
+1100 ms a reveal. Stagger 80 ms.
 
 1. **Only `transform`, its parts `translate`, `rotate` and `scale`, and
    `opacity` are animated or transitioned.** *(tested)* A change of color
@@ -396,16 +524,31 @@ Durations: 150 ms press, 250 ms hover, 400 ms switch and tabs, 900 ms to
 
 **`prefers-reduced-motion: reduce`**: no intro, no view transition, no
 smooth scrolling, no pinning, no tilt, no parallax, no drifting glows, no
-typing, no counting, no walk, no running WebGL animation. Everything is in
-its final state from the first frame, and every control still works.
+typing, no counting, no running WebGL animation. Everything is in its
+final state from the first frame, and every control still works.
+
+**Pause motion** *(tested, review)*. A visitor who has not asked the
+system for reduced motion can still stop what moves by itself without
+end (WCAG 2.2.2): the footer of every page has a box, *Pause motion*.
+Twelve rules of the stylesheet loop (the glows, the objects of the
+heroes, the scroll cue, the caret, the light on the switch), and each
+reads `animation-play-state: var(--loops)`. `--loops` is `running` on
+`html` and `paused` under `html.still`, a class that `main.js` sets
+from the box, and under `html:has(.pause-box:checked)`, which needs no
+script: so the box also works on the 404 page and with scripts off. With
+scripts the ticker of the home page stops, the field draws one frame and
+stands, and the choice is kept for the visit. What a visitor starts (the
+demo, a tab, a tilt, a count) is not paused: it ends by itself. Under
+reduced motion the box is not shown, because nothing is left to pause.
 
 **No JavaScript**: the same final state. States that hide something exist
 only under classes that `boot.js` sets *(tested)*, and `boot.js` removes
 them again if `main.js` has not started after four seconds.
 
 **No custom cursor.** The system cursor is never hidden or replaced.
-Links, buttons and the two words beside the switch use `cursor: pointer`;
-those are the only `cursor` declarations in the stylesheet *(tested)*, and
+Links, buttons, the line that opens a question or a file (`summary`) and
+the two words beside the switch use `cursor: pointer`; those are the only
+`cursor` declarations in the stylesheet *(tested)*, and
 no script names a cursor. Hover feedback is on the element: a lift, a
 glow, an edge in the lead colors, an underline, a tilt. No button is
 magnetic.
@@ -419,6 +562,14 @@ loosens it:
 default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'
 ```
 
+- Feedback round 2 added nothing to it. A copy button copies text that is
+  on the page, so the contracts page holds seven contract files whole
+  instead of fetching them: fetching would need `connect-src`. The files
+  are plain text in the page, colored by `main.js` when one is opened,
+  with `createElement` and `textContent` and no HTML from a string.
+  The choice of a system in a code tab is kept in session storage, which
+  no directive governs; so is, since the review, whether the visitor
+  paused the motion.
 - Feedback round 1 added nothing to it. The WebGL scene needs no `blob:`,
   no `data:` and no `'unsafe-eval'`; its worker is the site's own
   `scene.js`, which `script-src 'self'` covers; the grain and the tab
@@ -452,10 +603,22 @@ button (`aria-expanded`, the rest of the page inert, Escape closes it and
 returns focus): numbered links in display type that rise one after
 another, and the sheet lifts away when it closes. Opening it moves focus
 to its first link, because the links stand before the button in the
-document. The two buttons of the bar are 44 px tall.
+document. The button is named by the word it shows, `Menu` or `Close`:
+the other word is hidden from assistive technology too *(tested,
+review)*. The two buttons of the bar are 44 px tall.
 
-**Footer.** The same on every page *(tested)*: the page links, the license,
-what the site stores, and the wordmark `BRIVEN` as wide as the page.
+**Footer.** The same on every page *(tested)*. Three columns of links,
+each a list under a title: *Product* (the pages and the questions),
+*Resources* (the README, the contract format, the result format, run
+history, the GitHub Action, the comparison with other tools, the security
+policy, the form for reporting a vulnerability) and *Project* (GitHub,
+Status, the roadmap, contributing, the two licenses). Every link leads to
+a file or a heading that the repository has *(tested)*; it has no changelog
+and no release, so the footer links none. Beside the columns: the license,
+what the site keeps in the browser, and the box that pauses motion
+(section 7): a real checkbox, see-through over a drawn one of 18 px, in a
+label that is its name and a target 36 px tall *(tested)*. Under them the
+wordmark `BRIVEN`, as wide as the page.
 
 **Button.** 48 px tall (44 px in the bar), radius 10 px, `label` type. Primary: the lead
 gradient under `--bg` text, with a glow of the lead colors below it that
@@ -463,13 +626,68 @@ grows on hover. Secondary: glass with a 1 px edge. Hover lifts by 2 px;
 press scales to 0.97. Focus: 2 px `--lead-b` outline, 3 px offset.
 
 **Section header.** A number in the lead gradient (`02`), the count
-(`/04`) and the section's name in `label` style, then the `h2`.
+(`/04`) and the section's name in `label` style, then the `h2`. At the
+end of the label stands the section's **mark**: a `#` in a 28 px box
+inside a 44 px target, a link to the section itself *(tested)*. Clicking it
+goes there and copies the address, and "Link copied" shows under it for
+1600 ms. The mark is a drawing, and the link's name is "Link to this
+section" with the section's name. Every heading of every page has an `id`
+*(tested)*, so any of them can be linked to.
 
 **Window.** See Depth. A bar with three dots and a title in `label` style.
-On the quickstart, a `Copy` button that reads `Copied` with a check for
-1600 ms while a polite live region says so. A line that is longer than its
-window goes on in the next row, under its own indentation: nothing is cut
-off and nothing scrolls sideways.
+A line that is longer than its window goes on in the next row, under its
+own indentation: nothing is cut off and nothing scrolls sideways. A word
+that is longer than a row, such as the address in `git clone` on a narrow
+phone, breaks where the row ends; until round 2's last pass it ran out
+of the window and was cut off there. A title breaks between words. Where
+its longest word does not fit beside a button, the button goes under it.
+
+**Copy button.** On the home page, the contracts page and the quickstart.
+It reads `Copy` (or `Copy JSON` on a contract's card) and, for 1600 ms
+after a copy, `Copied` with a check, while a polite live region at the end
+of the main region says so. Its name starts with the word on it and says
+what is copied, and no two on a page have the same name *(tested)*. It
+copies the code of the window it stands in, or the block it names with
+`data-from`; the words it shows and says are on the page, not in the
+script *(tested)*. Where the browser refuses the clipboard, or has none,
+the live region says so for six seconds in words the page holds, and the
+text is left selected for the keyboard, in a file that is opened first.
+For the mark of a section it says that the address is in the address
+bar. One line says every copy and one timer empties it *(tested,
+review)*.
+
+**Command block** (home, first screen). The install commands, the first
+four lines of the README's quickstart *(tested)*, in a window with a tab
+for each kind of system and a copy button, beside the headline's
+subhead. Under the subhead two buttons, *Get started* (to the quickstart)
+and *View on GitHub*, and one line of facts: open source, Rust CLI, runs
+locally, MIT OR Apache-2.0.
+
+**When to use it** (home). Four small cards, each one situation and a link
+to the page that says more, and one line on when Briven is not the tool.
+
+**Questions** (home, `/#faq`, linked from every footer). Seven questions,
+each a `details` element with its `summary`, so they open without a
+script *(tested)*; a plus that turns to a minus. The answers say what the
+repository's documents say, with what they concede *(tested)*, and each
+ends in a link to the page that has the rest.
+
+**Exit codes** (`/how-it-works/`, `/quickstart/`). The same four rows on
+both pages *(tested)*: the code as a large figure (green for 0, red for 1,
+no color for 2 and 3), the name the README gives it, what it means, and
+beside that what a CI job does with it.
+
+**Contract card** (`/contracts/`). As before, and now with two actions:
+*Copy JSON*, which copies the whole file, and *View on GitHub*, which
+leads to it. Under each pack's cards its files open one by one
+(`details`), each whole *(tested)*; one is explained line by line
+instead. *Write your own* shows the smallest contract that checks
+something, which is in no file of the repository: the tests run it and the
+two commands under it with the real binary *(tested)*.
+
+**Troubleshooting** (`/quickstart/`). A list of what a visitor sees and
+what to do about it, nine rows. Every message it quotes is one the README
+quotes *(tested)*.
 
 **Code from a file.** A block that shows lines of a file of the repository
 holds exactly those lines *(tested)*, with the number each has in the file
@@ -479,7 +697,11 @@ holds exactly those lines *(tested)*, with the number each has in the file
 badge stays green in both states, the switch is a `button` with
 `role="switch"`, the amount's last digit rolls and turns red, and the
 terminal types the command and prints the output that the page already
-holds. The script holds no command and no output. *(tested)*
+holds. The script holds no command and no output. *(tested)* Once the
+stage is seen, the command is typed and the answers arrive by themselves,
+so no card and no terminal stands empty while the stage comes in
+*(tested)*. Where the stage is pinned, the scroll moves the three beats of
+the story on, over 1.7 windows of scrolling (round 2 took a quarter off).
 
 **Annotated code** (`/contracts/`). The file's text, unchanged *(tested)*,
 with notes beside it that name the lines they explain; pointing at a note
@@ -489,18 +711,40 @@ lights its lines.
 
 **Statistic.** A number that counts up once, a `label`, one line of text.
 Only numbers that the repository backs *(tested)*. A number that is a
-name, such as a port, stands still.
+name, such as a port, stands still. A number and its unit are two words.
+Six of them stand in one row only from 1760 px, where each has room for
+its unit beside the rail of a long page; below that in two rows of three
+*(tested, review)*.
 
 **Tabs.** `role="tablist"`, arrow keys, one tab stop. Without scripts both
-panels are shown, each under its heading.
+panels are shown, each under its heading or the title of its window. The
+tabs for the two kinds of system, on the home page and in the quickstart,
+move together and start on the visitor's own system; a choice is kept in
+session storage (`briven:os`) until the tab of the browser is closed
+*(tested)*.
 
-**Scroll cue.** A pill at the foot of the home page's first screen, on a
-surface of its own so that its small type keeps its contrast over the
-scene.
+**Scroll cue.** A pill at the foot of the home page's first screen, in a
+window at least 1024 px wide and 800 px tall, on a surface of its own so
+that its small type keeps its contrast over the scene. It fades as the
+page moves, and faded out it is hidden from the keyboard as well
+*(tested, review)*.
 
 **Intro.** First visit, home page only: the canvas covers the page, the
-wordmark's letters rise, the cover lifts. Under 1.2 s, CSS only. A flag in
-local storage (`briven:intro`) skips it afterwards; nothing else is stored.
+wordmark's letters rise, the cover lifts. Under 1.2 s, CSS only, and it
+takes no click while it covers the page. It ends at once when the visitor
+presses a key, clicks, taps or scrolls *(tested)*. A flag in local storage
+(`briven:intro`) skips it afterwards. That flag, the choice of a system
+in a code tab (`briven:os`) and whether the motion is paused
+(`briven:still`) are the three things the site keeps in a browser
+*(tested)*, the last two for the visit only, and the footer of every page
+says so.
+
+**Forced colors** *(tested, review)*. A system that forces its own colors
+takes every background away. What a background alone showed is drawn
+again in the system's colors: the page the visitor is on and the tab that
+is picked (`Highlight`), the thumb of the switch, the plus of a question,
+the check of the box. Gradient text is plain text, the section being read
+is underlined in the list, and the field is not drawn.
 
 ## 10. Voice
 
