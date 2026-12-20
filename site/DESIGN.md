@@ -11,7 +11,8 @@ round 2 (2026-12-19) kept that direction and asked for two things: a tad
 darker, and more practical. Section 2 has the darker palette and where the
 glows now are; section 9 has the practical parts. An independent review of
 accessibility and of the policy followed it; what it changed is marked
-*(review)* below.
+*(review)* below. A last fix round (2026-12-19) took the view transitions
+between pages out again: section 7, item 4.
 
 ## 0. Plan
 
@@ -64,7 +65,8 @@ site/
   how-it-works/index.html  contracts/index.html  security/index.html
   quickstart/index.html    status/index.html
   styles.css      one stylesheet for every page
-  boot.js         before first paint: motion classes, intro flag, failsafe
+  boot.js         before first paint: motion classes, intro flag, the bar's
+                  backing, failsafe
   main.js         every page but 404: menu, reveals, tilt, parallax, tabs, copy,
                   the list of a long page, the files that open
   home.js         home only: the demo, the ticker (uses GSAP, ScrollTrigger, Lenis)
@@ -511,18 +513,23 @@ Durations: 150 ms press, 250 ms hover, 400 ms switch and tabs, 900 ms to
    floor. Cards rise and settle. Each thing enters once.
 3. Above the fold nothing waits for a script: the navigation, the hero
    text and the glows enter with CSS animations.
-4. **Between pages** the browser's cross-document view transition is on
-   (`@view-transition { navigation: auto; }`) *(tested)*: the old page
-   sinks back and fades, the new one rises, and three parts keep their
-   place under names of their own: the bar's background (`nav-back`), the
-   bar (`nav`) and the marker of the current page (`nav-marker`), which
-   slides to the new page's link. Browsers without it navigate as usual.
-   There is no router.
+4. **Between pages nothing is animated** *(tested)*. The site had the
+   browser's cross-document view transition. While it ran, the bar was
+   shown as a picture and its text went soft, so the last fix round took
+   it out, with every `view-transition-name`. A page loads as pages do,
+   and its `<main>` alone comes in, once: 450 ms, `--ease-out`, opacity
+   0 to 1 and a rise of 12 px. On the home page it only fades: the demo
+   is pinned to the window, and a `<main>` that moves would take that
+   pin over and shift what the script measures. The bar, its backing and
+   the grain never animate on navigation. `boot.js` sets the backing
+   from the scroll position (`is-stuck` on `<html>`), so it is right at
+   the first paint: it comes at once and fades only when it goes. There
+   is no router.
 5. One pinned scene on the site: the demo on the home page.
 6. Smooth scrolling (Lenis) is on the home page only and eases wheel input
    only.
 
-**`prefers-reduced-motion: reduce`**: no intro, no view transition, no
+**`prefers-reduced-motion: reduce`**: no intro, no load animation, no
 smooth scrolling, no pinning, no tilt, no parallax, no drifting glows, no
 typing, no counting, no running WebGL animation. Everything is in its
 final state from the first frame, and every control still works.
@@ -573,7 +580,7 @@ default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-sr
 - Feedback round 1 added nothing to it. The WebGL scene needs no `blob:`,
   no `data:` and no `'unsafe-eval'`; its worker is the site's own
   `scene.js`, which `script-src 'self'` covers; the grain and the tab
-  icon are files of the site; view transitions are CSS.
+  icon are files of the site; the view transitions it had then were CSS.
 - A policy in a `meta` element binds the page, not a worker: a worker
   takes its policy from the HTTP headers of its own file, and this site
   sends none. So the worker is held by what the file does, not by the
@@ -595,7 +602,8 @@ default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-sr
 ## 9. Components
 
 **Navigation.** The same markup on every page *(tested)*. Fixed, 64 px
-tall, glass over the page once it has scrolled. Logo left, to `/`. Five
+tall, glass over the page once it has scrolled, which `boot.js` says
+before the first paint *(tested)*. Logo left, to `/`. Five
 page links in `label` style; the link of the current page has
 `aria-current="page"` and stands on a pill in the lead colors. GitHub
 right. Below 1024 px the links are a full-screen sheet behind a `Menu`

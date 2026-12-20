@@ -534,7 +534,7 @@
 
   /* If the setup throws, nothing may stay hidden: the class that folds the
      demo is taken away, every animation is stopped and what GSAP wrote on
-     elements is cleared. The error still reaches the console. */
+     elements is cleared. */
   function rescue() {
     root.classList.remove('demo-on', 'staged');
     ScrollTrigger.getAll().forEach(function (trigger) {

@@ -103,8 +103,8 @@
     });
   }
 
-  /* Navigation: the bar gets its background once the page has moved, and
-     below 1024 px the links are a sheet behind a button. */
+  /* Navigation: below 1024 px the links are a sheet behind a button.
+     (boot.js gives the bar its background once the page has moved.) */
   function navigation() {
     var header = one('.nav');
     var toggle = one('.menu-toggle');
@@ -112,10 +112,6 @@
     var links = all('.nav-links a');
     var rest = all('.skip, main, footer');
     var open = false;
-
-    onScroll(function (y) {
-      header.classList.toggle('is-stuck', y > 12);
-    });
 
     function setOpen(next) {
       if (next === open) {
@@ -295,8 +291,8 @@
     });
   }
 
-  /* Tabs. Without this file every panel is shown under its title. The tabs
-     for the two systems move together, and the choice is kept for the visit. */
+  /* Tabs. Those for the two systems move together, and the choice is kept
+     for the visit. */
   function tabs() {
     var lists = all('.tabs').map(function (list) {
       return { list: list, items: all('.tab', list), os: list.hasAttribute('data-os') };
@@ -485,8 +481,7 @@
   }
 
   /* The box in the footer stops what moves by itself: the stylesheet reads
-     the class, home.js and scene.js hear the event, and the choice is kept
-     for the visit. */
+     the class, and home.js and scene.js hear the event. */
   function pausing() {
     var box = one('.pause-box');
     var kept = null;
@@ -519,7 +514,7 @@
   }
 
   /* A file shown whole is plain text. When first opened, its JSON gets the
-     colors of the other blocks; the text stays, so a copy is still the file. */
+     colors of the other blocks; the text stays. */
   function files() {
     all('.file').forEach(function (file) {
       file.addEventListener('toggle', function () {

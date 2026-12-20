@@ -5,7 +5,8 @@
    and `intro-on` (the intro has not been seen in this browser; a key, a
    click, a tap or a scroll ends it at once). If main.js, or home.js for the
    demo, has not started after four seconds, the classes are taken away
-   again and the page shows as it is written. */
+   again and the page shows as it is written. `is-stuck` says that the
+   page is not at its top, so the bar has its backing from the first paint. */
 (function () {
   'use strict';
 
@@ -25,6 +26,11 @@
       root.classList.remove('demo-on');
     }
   }, 4000);
+  function stick() {
+    root.classList.toggle('is-stuck', window.scrollY > 12);
+  }
+  stick();
+  window.addEventListener('scroll', stick, { passive: true });
 
   try {
     reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

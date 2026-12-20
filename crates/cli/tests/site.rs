@@ -3558,23 +3558,17 @@ fn motion_changes_only_transform_and_opacity_and_stops_when_asked() {
         );
     }
 
-    // Between two pages the browser itself makes the move: the stylesheet
-    // asks for it, no script does, and only for a visitor who has not asked
-    // for reduced motion. A browser that does not know the rule loads the
-    // next page as it always did.
-    let between: Vec<&Rule> = rules
-        .iter()
-        .filter(|rule| rule.selector == "@view-transition")
-        .collect();
-    assert_eq!(between.len(), 1);
-    assert_eq!(
-        between[0].within,
-        ["@media (prefers-reduced-motion: no-preference)"]
-    );
-    assert_eq!(
-        between[0].declarations,
-        [("navigation".to_owned(), "auto".to_owned())]
-    );
+    // Between two pages nothing is animated: the browser loads the next
+    // page as it always did. The site once had the browser cross-fade the
+    // two pages (a cross-document view transition), which showed the bar
+    // as a picture for the length of the move, and its text went soft. So
+    // the stylesheet asks for no such transition and names nothing for
+    // one, no page asks for one, and no script makes a move of its own.
+    assert!(!css.contains("view-transition"), "a view transition");
+    for page in &PAGES {
+        let source = text(&format!("site/{}", page.file));
+        assert!(!source.contains("view-transition"), "{}", page.file);
+    }
     let own = own_scripts();
     for router in [
         "startViewTransition",
@@ -3585,19 +3579,137 @@ fn motion_changes_only_transform_and_opacity_and_stops_when_asked() {
     ] {
         assert!(!own.contains(router), "a script of the site has `{router}`");
     }
-    // The bar keeps its place while the page under it changes: it and its
-    // marker have names of their own, each on one element of a page.
-    let kept: Vec<(&str, &str)> = rules
+    // What a page does when it is loaded: its main region comes in once,
+    // in under half a second, and only for a visitor who has not asked for
+    // reduced motion. It fades in and rises by 12 px. The animation has no
+    // fill mode, so it ends: one that held its last frame would keep the
+    // region a layer of its own for good, and what is pinned to the window
+    // inside it would be pinned to the region instead.
+    let no_preference = ["@media (prefers-reduced-motion: no-preference)"];
+    let of_main: Vec<&Rule> = rules
         .iter()
-        .filter_map(|rule| Some((rule.selector.as_str(), rule.get("view-transition-name")?)))
+        .filter(|rule| {
+            let main = rule
+                .selector
+                .split(", ")
+                .any(|part| part == "main" || part.ends_with(" main"));
+            let animated = rule
+                .declarations
+                .iter()
+                .any(|(property, _)| property.starts_with("animation"));
+            main && animated
+        })
         .collect();
+    assert_eq!(of_main.len(), 2, "two rules animate a main region");
+    let (every, at_home) = (of_main[0], of_main[1]);
+    assert_eq!(every.selector, "main");
+    assert_eq!(every.within, no_preference);
     assert_eq!(
-        kept,
+        every.declarations,
+        [(
+            "animation".to_owned(),
+            "main-in 450ms var(--ease-out)".to_owned()
+        )]
+    );
+    let frames = |name: &str| -> Vec<&Rule> {
+        let within = format!("@keyframes {name}");
+        rules
+            .iter()
+            .filter(|rule| rule.within == [within.as_str()])
+            .collect()
+    };
+    let rise = frames("main-in");
+    assert_eq!(rise.len(), 1, "main-in has one step");
+    assert_eq!(rise[0].selector, "from");
+    assert_eq!(
+        rise[0].declarations,
         [
-            (".nav::before", "nav-back"),
-            (".nav-bar", "nav"),
-            (".nav-links a[aria-current=\"page\"]::after", "nav-marker"),
+            ("opacity".to_owned(), "0".to_owned()),
+            ("transform".to_owned(), "translateY(12px)".to_owned()),
         ]
+    );
+    // On the home page the region only fades. The demo there is pinned to
+    // the window by the home page's script, and a region that moves would
+    // take over that pin while it moves and shift what the script measures.
+    assert_eq!(at_home.selector, "[data-page=\"home\"] main");
+    assert_eq!(at_home.within, no_preference);
+    assert_eq!(
+        at_home.declarations,
+        [("animation-name".to_owned(), "main-fade".to_owned())]
+    );
+    let fade = frames("main-fade");
+    assert_eq!(fade.len(), 1, "main-fade has one step");
+    assert_eq!(fade[0].selector, "from");
+    assert_eq!(
+        fade[0].declarations,
+        [("opacity".to_owned(), "0".to_owned())]
+    );
+    assert!(script("home.js").contains("pin: true,"));
+    // The bar, its backing and the grain take no part in that. The bar
+    // does not stand in the main region, and neither does the intro of the
+    // home page, which covers the whole window with the bar; and no rule
+    // gives the bar, its backing or the grain an animation.
+    for page in &PAGES {
+        let elements = elements(page.file);
+        for class in ["nav", "intro"] {
+            let found = with_class(&elements, class);
+            let wanted = usize::from(class == "nav" || page.file == HOME);
+            assert_eq!(found.len(), wanted, "{}: `{class}`", page.file);
+            for (at, _) in found {
+                assert!(
+                    !inside(&elements, at, |parent| parent.name == "main"),
+                    "{}: `{class}` stands in the main region",
+                    page.file
+                );
+            }
+        }
+    }
+    for rule in &rules {
+        let of_the_bar = rule.selector.split(", ").any(|part| {
+            part == "body::after"
+                || part.contains(".nav::before")
+                || part.ends_with(".nav")
+                || part.ends_with(".nav-bar")
+        });
+        if !of_the_bar {
+            continue;
+        }
+        for (property, value) in &rule.declarations {
+            assert!(
+                !property.starts_with("animation"),
+                "{}: {property}: {value}",
+                rule.selector
+            );
+        }
+    }
+    // The bar's backing is right at the first paint. The first script of a
+    // page, which runs before anything is painted, says from where the
+    // page stands whether the backing is there, and keeps saying so, for
+    // every visitor: before it reads the setting for reduced motion and
+    // leaves. No other script does. The backing comes at once, so a page
+    // that opens further down never shows it coming, and fades only when
+    // it goes.
+    let first = script("boot.js");
+    let sticks = "  function stick() {\n    \
+                  root.classList.toggle('is-stuck', window.scrollY > 12);\n  }\n  \
+                  stick();\n  \
+                  window.addEventListener('scroll', stick, { passive: true });\n";
+    let stuck = first.find(sticks).expect("boot.js sets `is-stuck`");
+    let leaves = first.find("return;").expect("boot.js leaves early");
+    assert!(stuck < leaves, "boot.js sets `is-stuck` before it leaves");
+    for name in ["main.js", "home.js", "scene.js"] {
+        assert!(!script(name).contains("is-stuck"), "{name} has `is-stuck`");
+    }
+    assert_eq!(value_of(&rules, ".nav::before", "opacity"), "0");
+    assert_eq!(
+        value_of(&rules, ".nav::before", "transition"),
+        "opacity 300ms var(--ease-out)"
+    );
+    let shown = ".is-stuck .nav::before, .nav.is-open::before";
+    assert_eq!(value_of(&rules, shown, "opacity"), "1");
+    assert_eq!(
+        value_of(&rules, ".is-stuck .nav::before", "transition"),
+        "none"
     );
 
     // What the home page's script moves: positions, scale and opacity, and

@@ -624,7 +624,6 @@ body::after {
   background-size: 240px 240px;
   opacity: 0.24;
   pointer-events: none;
-  view-transition-name: grain;
 }
 
 .aurora {
@@ -1213,12 +1212,18 @@ html.js .nav {
   backdrop-filter: blur(18px) saturate(160%);
   opacity: 0;
   transition: opacity 300ms var(--ease-out);
-  view-transition-name: nav-back;
 }
 
-.nav.is-stuck::before,
+.is-stuck .nav::before,
 .nav.is-open::before {
   opacity: 1;
+}
+
+/* boot.js sets the class from where the page is, before the first paint.
+   The backing comes at once and fades only when it goes, so a page that
+   opens further down never shows it coming. */
+.is-stuck .nav::before {
+  transition: none;
 }
 
 .nav-bar {
@@ -1228,7 +1233,6 @@ html.js .nav {
   align-items: center;
   gap: 0.25rem 1.5rem;
   min-height: var(--nav);
-  view-transition-name: nav;
 }
 
 .brand {
@@ -1502,48 +1506,32 @@ html.js .nav {
   }
 }
 
-/* Between pages the old page sinks back and the new one rises. The bar's text
-   and the grain take no part: the new page's stand there at once, so the text
-   is never a picture that fades or moves. Only the bar's backing fades. */
+/* A page's content comes in once as the page loads: it fades in and rises
+   a little. The bar, its backing and the grain do not move when a page is
+   opened. On the home page the content only fades: the demo there is
+   pinned to the window, and a main region that moves would take over that
+   pin and shift what the scripts measure. */
 
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
+  main {
+    animation: main-in 450ms var(--ease-out);
+  }
+
+  [data-page="home"] main {
+    animation-name: main-fade;
   }
 }
 
-::view-transition-old(root) {
-  animation: page-out 260ms var(--ease-in-out) both;
-}
-
-::view-transition-new(root) {
-  animation: page-in 620ms var(--ease-out) both;
-}
-
-::view-transition-group(nav),
-::view-transition-group(nav-back),
-::view-transition-group(grain),
-::view-transition-new(nav),
-::view-transition-new(grain) {
-  animation: none;
-}
-
-::view-transition-old(nav),
-::view-transition-old(grain) {
-  display: none;
-}
-
-@keyframes page-out {
-  to {
-    opacity: 0;
-    transform: scale(0.965);
-  }
-}
-
-@keyframes page-in {
+@keyframes main-in {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(1.02);
+    transform: translateY(12px);
+  }
+}
+
+@keyframes main-fade {
+  from {
+    opacity: 0;
   }
 }
 
